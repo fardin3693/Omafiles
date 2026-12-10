@@ -2337,17 +2337,17 @@ mod tests {
     fn searched_network_merges_auto_and_exclusions() {
         let p = PathBuf::from;
         let mut s = Settings {
-            search_network: vec![p(r"\\nas\manual")],
-            net_places: vec![p(r"\\nas\recent"), p(r"\\nas\manual")],
-            search_network_excluded: vec![p(r"\\nas\recent")],
+            search_network: vec![p("//nas/manual")],
+            net_places: vec![p("//nas/recent"), p("//nas/manual")],
+            search_network_excluded: vec![p("//nas/recent")],
             ..Settings::default()
         };
         assert_eq!(
-            s.searched_network(&[p(r"X:\"), p(r"Y:\")]),
-            [p(r"\\nas\manual"), p(r"X:\"), p(r"Y:\")]
+            s.searched_network(&[p("X:/"), p("Y:/")]),
+            [p("//nas/manual"), p("X:/"), p("Y:/")]
         );
         s.search_network_auto = false;
-        assert_eq!(s.searched_network(&[p(r"X:\")]), [p(r"\\nas\manual")]);
+        assert_eq!(s.searched_network(&[p("X:/")]), [p("//nas/manual")]);
     }
 
     /// A UTF-8 BOM from Notepad or PowerShell still loads instead of falling back to defaults,
@@ -2464,7 +2464,7 @@ mod tests {
     #[test]
     fn an_old_single_window_session_becomes_the_first_window() {
         let old = br#"{
-            "session": {"tabs": [{"panes": ["C:\\a", "C:\\b"]}, {"panes": ["C:\\c"]}], "active": 1},
+            "session": {"tabs": [{"panes": ["C:/a", "C:/b"]}, {"panes": ["C:/c"]}], "active": 1},
             "window": {"x": 10, "y": 20, "width": 900, "height": 700}
         }"#;
         let s = parse_settings(old, Path::new("settings.json")).unwrap();
@@ -2473,7 +2473,7 @@ mod tests {
         assert_eq!(windows[0].session, s.session);
         assert_eq!(windows[0].session.active, 1);
         assert_eq!(windows[0].place, s.window);
-        assert_eq!(windows[0].first_folder(), Some(&PathBuf::from(r"C:\a")));
+        assert_eq!(windows[0].first_folder(), Some(&PathBuf::from("C:/a")));
 
         let tab = |path: &str| SessionTab {
             panes: vec![PathBuf::from(path)],
@@ -2497,8 +2497,8 @@ mod tests {
             place: None,
         };
         let new = Settings {
-            session: window(r"C:\front").session,
-            session_windows: vec![window(r"C:\front"), window(r"C:\behind")],
+            session: window("C:/front").session,
+            session_windows: vec![window("C:/front"), window("C:/behind")],
             ..Settings::default()
         };
         let bytes = serde_json::to_vec(&new).unwrap();
@@ -2664,14 +2664,14 @@ mod tests {
             recent: vec![PathBuf::from(p)],
             ..Settings::default()
         };
-        save_change(&path, &with_recent(r"C:\new"), 2, &written);
-        save_change(&path, &with_recent(r"C:\old"), 1, &written);
-        assert_eq!(load(&path).unwrap().recent, [PathBuf::from(r"C:\new")]);
+        save_change(&path, &with_recent("C:/new"), 2, &written);
+        save_change(&path, &with_recent("C:/old"), 1, &written);
+        assert_eq!(load(&path).unwrap().recent, [PathBuf::from("C:/new")]);
         // The same change again is no newer either.
-        save_change(&path, &with_recent(r"C:\again"), 2, &written);
-        assert_eq!(load(&path).unwrap().recent, [PathBuf::from(r"C:\new")]);
-        save_change(&path, &with_recent(r"C:\newer"), 3, &written);
-        assert_eq!(load(&path).unwrap().recent, [PathBuf::from(r"C:\newer")]);
+        save_change(&path, &with_recent("C:/again"), 2, &written);
+        assert_eq!(load(&path).unwrap().recent, [PathBuf::from("C:/new")]);
+        save_change(&path, &with_recent("C:/newer"), 3, &written);
+        assert_eq!(load(&path).unwrap().recent, [PathBuf::from("C:/newer")]);
         assert_eq!(*written.lock(), 3);
     }
 
@@ -2710,11 +2710,11 @@ mod tests {
         let mut mine = Settings {
             density: Density::Compact,
             show_hidden: true,
-            recent: vec![PathBuf::from(r"C:\work")],
+            recent: vec![PathBuf::from("C:/work")],
             ..Settings::default()
         };
         mine.session.tabs.push(SessionTab {
-            panes: vec![PathBuf::from(r"C:\tab")],
+            panes: vec![PathBuf::from("C:/tab")],
             active_pane: 0,
             ratio: 0.5,
             pinned: false,
@@ -2750,12 +2750,12 @@ mod tests {
         assert!(back.session.tabs.is_empty() && back.recent.is_empty());
 
         let other = Settings {
-            recent: vec![PathBuf::from(r"D:\other")],
+            recent: vec![PathBuf::from("D:/other")],
             ..Settings::default()
         };
         let applied = other.imported(back);
         assert_eq!(applied.density, Density::Compact);
-        assert_eq!(applied.recent, vec![PathBuf::from(r"D:\other")]);
+        assert_eq!(applied.recent, vec![PathBuf::from("D:/other")]);
 
         assert!(matches!(
             parse_export(b"{\"name\": \"package\"}"),
@@ -2776,20 +2776,20 @@ mod tests {
         let places = vec![
             Place {
                 label: "User".into(),
-                path: PathBuf::from(r"C:\home"),
+                path: PathBuf::from("C:/home"),
                 kind: PlaceKind::Folder(KnownFolder::Profile),
             },
             Place {
                 label: "Desktop".into(),
-                path: PathBuf::from(r"C:\home\Desktop"),
+                path: PathBuf::from("C:/home/Desktop"),
                 kind: PlaceKind::Folder(KnownFolder::Desktop),
             },
         ];
-        let p = |n: usize| PathBuf::from(format!(r"D:\p{n}"));
+        let p = |n: usize| PathBuf::from(format!("D:/p{n}"));
         let mut s = Settings::default();
         // Default tiles (Desktop) count as pinned; the profile folder is not a tile.
-        assert!(s.is_pinned(Path::new(r"C:\home\Desktop"), &places));
-        assert!(!s.is_pinned(Path::new(r"C:\home"), &places));
+        assert!(s.is_pinned(Path::new("C:/home/Desktop"), &places));
+        assert!(!s.is_pinned(Path::new("C:/home"), &places));
 
         for n in 1..FAVORITES_MAX {
             s.pin(&p(n), &places);
@@ -2817,10 +2817,10 @@ mod tests {
         // Unpinning works for tiles, list entries and defaults.
         s.toggle_pin(&p(3), &places);
         s.toggle_pin(&p(100), &places);
-        s.unpin(Path::new(r"C:\home\Desktop"), &places);
+        s.unpin(Path::new("C:/home/Desktop"), &places);
         assert!(s.pinned.is_empty());
         assert!(!s.is_pinned(&p(100), &places));
-        assert!(!s.is_pinned(Path::new(r"C:\home\Desktop"), &places));
+        assert!(!s.is_pinned(Path::new("C:/home/Desktop"), &places));
         // Removed from the tiles: p100 and Desktop (p3 was in the list at that point).
         assert_eq!(s.tiles(&places).len(), FAVORITES_MAX - 2);
     }
@@ -2828,7 +2828,7 @@ mod tests {
     /// Dragging reorders within an area and moves across areas; onto full tiles a list entry swaps.
     #[test]
     fn dragging_pins_reorders_and_moves_between_areas() {
-        let p = |n: usize| PathBuf::from(format!(r"D:\p{n}"));
+        let p = |n: usize| PathBuf::from(format!("D:/p{n}"));
         let mut s = Settings {
             favorites: Some(vec![p(0), p(1), p(2)]),
             pinned: vec![p(10), p(11)],
@@ -2868,7 +2868,7 @@ mod tests {
     /// Folders dragged onto the sidebar go in at an insertion point, whether pinned before or not.
     #[test]
     fn inserting_pins_adds_or_moves_them_to_the_insertion_point() {
-        let p = |n: usize| PathBuf::from(format!(r"D:\p{n}"));
+        let p = |n: usize| PathBuf::from(format!("D:/p{n}"));
         let mut s = Settings {
             favorites: Some(vec![p(0), p(1), p(2)]),
             pinned: vec![p(10)],
@@ -2962,22 +2962,22 @@ mod tests {
         let dir = tmp_dir.path().to_path_buf();
         let path = dir.join("settings.json");
         let mut s = Settings::default();
-        s.toggle_pin(Path::new(r"C:\a"), &[]);
-        s.remember(Path::new(r"C:\b"));
-        s.remember(Path::new(r"C:\c"));
-        s.remember(Path::new(r"C:\b"));
+        s.toggle_pin(Path::new("C:/a"), &[]);
+        s.remember(Path::new("C:/b"));
+        s.remember(Path::new("C:/c"));
+        s.remember(Path::new("C:/b"));
         s.density = Density::Compact;
         save(&path, &s).unwrap();
         assert_eq!(load(&path), Some(s.clone()));
         assert_eq!(
             s.recent,
-            [PathBuf::from(r"C:\b"), PathBuf::from(r"C:\c")],
+            [PathBuf::from("C:/b"), PathBuf::from("C:/c")],
             "most recent first, no duplicates"
         );
         // Old settings files with missing fields get defaults.
-        std::fs::write(&path, br#"{"pinned":["D:\\x"]}"#).unwrap();
+        std::fs::write(&path, br#"{"pinned":["D:/x"]}"#).unwrap();
         let old = load(&path).unwrap();
-        assert_eq!(old.pinned, [PathBuf::from(r"D:\x")]);
+        assert_eq!(old.pinned, [PathBuf::from("D:/x")]);
         assert_eq!(old.tab_layout, TabLayout::Vertical);
         assert!(
             old.show_extensions
@@ -2994,13 +2994,13 @@ mod tests {
         // `--restore-explorer` flips only that switch in the file.
         std::fs::write(
             &path,
-            br#"{"pinned":["D:\\x"],"open_folders_in_arke":true}"#,
+            br#"{"pinned":["D:/x"],"open_folders_in_arke":true}"#,
         )
         .unwrap();
         assert!(turn_off_takeover(&path));
         let off = load(&path).unwrap();
         assert!(!off.open_folders_in_arke);
-        assert_eq!(off.pinned, [PathBuf::from(r"D:\x")], "other settings stay");
+        assert_eq!(off.pinned, [PathBuf::from("D:/x")], "other settings stay");
         std::fs::write(&path, b"{ broken").unwrap();
         assert!(
             !turn_off_takeover(&path),
@@ -3096,11 +3096,11 @@ mod tests {
         };
         s.save_remote_place(place("sftp://a@nas", None));
         s.save_remote_place(place("https://dav.example.com/files", None));
-        s.save_remote_place(place("sftp://a@nas", Some(r"C:\k\id_ed25519")));
+        s.save_remote_place(place("sftp://a@nas", Some("C:/k/id_ed25519")));
         assert_eq!(s.remote_places.len(), 2, "same URL replaces");
         assert_eq!(
             s.remote_places[0],
-            place("sftp://a@nas", Some(r"C:\k\id_ed25519"))
+            place("sftp://a@nas", Some("C:/k/id_ed25519"))
         );
         let json = serde_json::to_string(&s).unwrap();
         assert!(json.contains("remote_places") && !json.contains("password"));
@@ -3116,15 +3116,15 @@ mod tests {
     #[test]
     fn a_removed_share_is_not_remembered_again() {
         let mut s = Settings::default();
-        s.remember_share(Path::new(r"\\nas\docs\a"));
-        s.forget_share(Path::new(r"\\nas\docs"));
+        s.remember_share(Path::new("//nas/docs/a"));
+        s.forget_share(Path::new("//nas/docs"));
         assert!(s.net_places.is_empty());
-        s.remember_share(Path::new(r"\\NAS\Docs\b"));
+        s.remember_share(Path::new("//NAS/Docs/b"));
         assert!(
             s.net_places.is_empty(),
             "visiting it does not bring it back"
         );
-        s.forget_share(Path::new(r"\\nas\docs\"));
+        s.forget_share(Path::new("//nas/docs/"));
         assert_eq!(
             s.net_places_removed.len(),
             1,
@@ -3139,36 +3139,36 @@ mod tests {
         let s = decode(json.as_bytes()).expect("settings decode");
         assert_eq!(
             s.net_places,
-            [PathBuf::from(r"\\nas\docs"), PathBuf::from(r"\\nas\media")]
+            [PathBuf::from("//nas/docs"), PathBuf::from("//nas/media")]
         );
     }
 
     #[test]
     fn remembers_the_shares_of_network_folders() {
         let mut s = Settings::default();
-        s.remember_share(Path::new(r"C:\Users"));
-        s.remember_share(Path::new(r"\\?\C:\x"));
-        s.remember_share(Path::new(r"\\wsl.localhost\Ubuntu\home"));
-        s.remember_share(Path::new(r"\\wsl$\Ubuntu"));
+        s.remember_share(Path::new("C:/Users"));
+        s.remember_share(Path::new("//?/C:/x"));
+        s.remember_share(Path::new("//wsl.localhost/Ubuntu/home"));
+        s.remember_share(Path::new("//wsl$/Ubuntu"));
         assert!(
             s.net_places.is_empty(),
             "local and WSL paths are not remembered"
         );
-        s.remember_share(Path::new(r"\\nas\docs\2026\report"));
-        s.remember_share(Path::new(r"\\nas\media"));
-        s.remember_share(Path::new(r"\\NAS\DOCS\other"));
+        s.remember_share(Path::new("//nas/docs/2026/report"));
+        s.remember_share(Path::new("//nas/media"));
+        s.remember_share(Path::new("//NAS/DOCS/other"));
         assert_eq!(
             s.net_places,
-            [PathBuf::from(r"\\NAS\DOCS"), PathBuf::from(r"\\nas\media")],
+            [PathBuf::from("//NAS/DOCS"), PathBuf::from("//nas/media")],
             "the share itself, case-insensitive, newest first"
         );
         for i in 0..10 {
-            s.remember_share(Path::new(&format!(r"\\server{i}\share")));
+            s.remember_share(Path::new(&format!("//server{i}/share")));
         }
         assert_eq!(s.net_places.len(), NET_PLACES_MAX);
-        assert!(s.net_places.contains(&PathBuf::from(r"\\server9\share")));
-        s.forget_share(Path::new(r"\\server9\share"));
-        assert!(!s.net_places.contains(&PathBuf::from(r"\\server9\share")));
+        assert!(s.net_places.contains(&PathBuf::from("//server9/share")));
+        s.forget_share(Path::new("//server9/share"));
+        assert!(!s.net_places.contains(&PathBuf::from("//server9/share")));
     }
 
     #[test]
@@ -3244,11 +3244,11 @@ mod tests {
         "density": "compact",
         "show_hidden": true,
         "accent": "#0078d4",
-        "pinned": ["D:\\work"],
+        "pinned": ["D:/work"],
         "hidden_sections": ["shelf", "someday"],
         "column_widths": {"name": 300, "rating": 80},
         "session_windows": [
-            {"tabs": [{"panes": ["C:\\a"], "page": "downloads", "color": "red"}], "active": 0, "place": null}
+            {"tabs": [{"panes": ["C:/a"], "page": "downloads", "color": "red"}], "active": 0, "place": null}
         ],
         "future_switch": true,
         "future_look": {"glow": {"strength": 3, "colors": ["#fff", "#000"]}}
@@ -3281,7 +3281,7 @@ mod tests {
             density: Density::Compact,
             show_hidden: true,
             accent: Accent::Color(0x0078d4),
-            pinned: vec![PathBuf::from(r"D:\work")],
+            pinned: vec![PathBuf::from("D:/work")],
             hidden_sections: vec![SidebarSection::Shelf],
             column_widths: ColumnWidths {
                 name: Some(300),
@@ -3291,7 +3291,7 @@ mod tests {
             session_windows: vec![SessionWindow {
                 session: Session {
                     tabs: vec![SessionTab {
-                        panes: vec![PathBuf::from(r"C:\a")],
+                        panes: vec![PathBuf::from("C:/a")],
                         active_pane: 0,
                         ratio: 0.5,
                         pinned: false,
@@ -3340,14 +3340,14 @@ mod tests {
     const FUTURE_NESTED: &str = r#"{
         "show_hidden": true,
         "session": {
-            "tabs": [{"panes": ["C:\\a"], "tab_color": "red"}],
+            "tabs": [{"panes": ["C:/a"], "tab_color": "red"}],
             "active": 0,
             "workspace": {"name": "Work", "tabs": [0], "workspace_icon": "star"},
             "session_mark": 1
         },
         "session_windows": [
             {
-                "tabs": [{"panes": ["C:\\b"], "tab_color": "blue"}],
+                "tabs": [{"panes": ["C:/b"], "tab_color": "blue"}],
                 "active": 0,
                 "place": {"x": 10, "y": 20, "width": 900, "height": 700, "monitor": "DISPLAY2"},
                 "window_mark": {"a": [1, 2]}
@@ -3358,7 +3358,7 @@ mod tests {
         "remote_places": [{"url": "sftp://a@nas", "port_knock": [1, 2, 3]}],
         "column_widths": {"name": 300, "rating": 80},
         "column_view_widths": {"parent": 200, "preview": 400},
-        "mft_list": {"C:\\": {"ms": 900, "done": true, "method": "usn"}}
+        "mft_list": {"C:/": {"ms": 900, "done": true, "method": "usn"}}
     }"#;
 
     /// Where each of [`FUTURE_NESTED`]'s unknown keys is (a JSON pointer).
@@ -3410,7 +3410,7 @@ mod tests {
         assert_eq!(keys(&loaded.column_widths.other), ["rating"]);
         assert_eq!(loaded.column_widths.name, Some(300));
         assert_eq!(keys(&loaded.column_view_widths.other), ["preview"]);
-        assert_eq!(keys(&loaded.mft_list[r"C:\"].other), ["method"]);
+        assert_eq!(keys(&loaded.mft_list["C:/"].other), ["method"]);
         assert!(loaded.other.is_empty(), "none of them at the top level");
 
         // An unrelated change is saved.
@@ -3450,7 +3450,7 @@ mod tests {
         };
         let session = Session {
             tabs: vec![SessionTab {
-                panes: vec![PathBuf::from(r"D:\projects"), PathBuf::from(r"D:\notes")],
+                panes: vec![PathBuf::from("D:/projects"), PathBuf::from("D:/notes")],
                 active_pane: 1,
                 ratio: 0.4,
                 pinned: true,
@@ -3487,7 +3487,7 @@ mod tests {
             }),
             remote_places: vec![RemotePlace {
                 url: PathBuf::from("sftp://a@nas"),
-                key_file: Some(PathBuf::from(r"C:\k\id_ed25519")),
+                key_file: Some(PathBuf::from("C:/k/id_ed25519")),
                 other: serde_json::Map::new(),
             }],
             column_widths: ColumnWidths {
@@ -3499,7 +3499,7 @@ mod tests {
                 ..ColumnViewWidths::default()
             },
             mft_list: [(
-                r"C:\".to_owned(),
+                "C:/".to_owned(),
                 TableTime {
                     ms: 900,
                     done: true,
@@ -3646,7 +3646,7 @@ mod tests {
             b"{ broken",
             b"[1, 2]",
             b"null",
-            br#"{"show_hidden": "yes", "pinned": ["D:\\x"]}"#,
+            br#"{"show_hidden": "yes", "pinned": ["D:/x"]}"#,
         ];
         for bytes in broken {
             std::fs::write(&path, bytes).unwrap();
@@ -3707,7 +3707,7 @@ mod tests {
         };
         let session = Session {
             tabs: vec![SessionTab {
-                panes: vec![p(r"D:\projects"), p(r"D:\notes")],
+                panes: vec![p("D:/projects"), p("D:/notes")],
                 active_pane: 1,
                 ratio: 0.5,
                 pinned: true,
@@ -3743,10 +3743,10 @@ mod tests {
             nav_scope: NavScope::WithinTab,
             language: Language::Ja,
             update_channel_choice: Some(crate::build_info::Channel::Rc),
-            pinned: vec![p(r"D:\projects")],
-            favorites: Some(vec![p(r"C:\Users\u\Desktop")]),
-            recent: vec![p(r"D:\projects"), p(r"C:\Users\u")],
-            net_places: vec![p(r"\\nas\docs")],
+            pinned: vec![p("D:/projects")],
+            favorites: Some(vec![p("C:/Users/u/Desktop")]),
+            recent: vec![p("D:/projects"), p("C:/Users/u")],
+            net_places: vec![p("//nas/docs")],
             column_widths: ColumnWidths {
                 name: Some(320),
                 ..ColumnWidths::default()
@@ -3841,36 +3841,36 @@ mod tests {
                     "\\\\nas\\docs": "Docs",
                     "sftp://nas/Home": "Home"
                 },
-                "favorite_names": {"C:\\Work": "Work"},
-                "pinned": ["D:", "C:\\Work"],
+                "favorite_names": {"C:/Work": "Work"},
+                "pinned": ["D:", "C:/Work"],
                 "search_excluded": ["e:"]
             }"#,
         );
         assert_eq!(old.version, SETTINGS_VERSION);
-        assert_eq!(old.place_name(Path::new(r"Z:\")), Some("Media"));
+        assert_eq!(old.place_name(Path::new("Z:/")), Some("Media"));
         assert_eq!(
             old.place_names["z:"], "Media",
             "a renamed drive keeps the key older versions look up"
         );
-        assert!(!old.place_names.contains_key(r"z:\"));
+        assert!(!old.place_names.contains_key("z:/"));
         assert_eq!(
-            old.place_name(Path::new(r"C:\Users\Me\NAS")),
+            old.place_name(Path::new("C:/Users/Me/NAS")),
             Some("Verbatim")
         );
         assert_eq!(
-            old.place_name(Path::new(r"\\NAS\Docs\")),
+            old.place_name(Path::new("//NAS/Docs/")),
             Some("Docs"),
             "the key a lookup found before wins"
         );
         assert_eq!(old.place_name(Path::new("sftp://nas/Home")), Some("Home"));
         assert_eq!(old.place_name(Path::new("sftp://nas/home")), None);
         assert_eq!(old.place_names.len(), 4);
-        assert_eq!(old.favorite_name(Path::new(r"c:\work\")), Some("Work"));
+        assert_eq!(old.favorite_name(Path::new("c:/work/")), Some("Work"));
         assert_eq!(
             old.pinned,
-            [PathBuf::from(r"D:\"), PathBuf::from(r"C:\Work")]
+            [PathBuf::from("D:/"), PathBuf::from("C:/Work")]
         );
-        assert_eq!(old.search_excluded, [PathBuf::from(r"e:\")]);
+        assert_eq!(old.search_excluded, [PathBuf::from("e:/")]);
 
         let current = read(
             r#"{"version": 2, "place_names": {"z:": "Media", "Y:/": "Mixed"}, "pinned": ["D:"]}"#,
@@ -3879,13 +3879,13 @@ mod tests {
             current.place_names["z:"], "Media",
             "a version 2 file keeps a drive root under `z:`, the old key"
         );
-        assert_eq!(current.place_name(Path::new(r"Z:\")), Some("Media"));
+        assert_eq!(current.place_name(Path::new("Z:/")), Some("Media"));
         assert_eq!(current.place_names["Y:/"], "Mixed", "not migrated again");
         assert_eq!(current.pinned, [PathBuf::from("D:")]);
 
         // Renaming a drive now writes the old key too.
         let mut renamed = Settings::default();
-        renamed.rename_place(Path::new(r"X:\"), "Backup", "");
+        renamed.rename_place(Path::new("X:/"), "Backup", "");
         assert_eq!(renamed.place_names["x:"], "Backup");
     }
 
@@ -3929,8 +3929,8 @@ mod tests {
     fn a_rebuilt_session_keeps_the_saved_unknown_keys() {
         let saved: Session = from(serde_json::json!({
             "tabs": [
-                {"panes": ["C:\\a"], "color": "red"},
-                {"panes": ["C:\\b"], "group": 2},
+                {"panes": ["C:/a"], "color": "red"},
+                {"panes": ["C:/b"], "group": 2},
             ],
             "active": 0,
             "workspace": {"name": "Work", "tabs": [0], "icon": "star"},
@@ -3938,9 +3938,9 @@ mod tests {
         }));
         let mut rebuilt: Session = from(serde_json::json!({
             "tabs": [
-                {"panes": ["C:\\b"]},
-                {"panes": ["C:\\c"]},
-                {"panes": ["C:\\a"], "color": "blue"},
+                {"panes": ["C:/b"]},
+                {"panes": ["C:/c"]},
+                {"panes": ["C:/a"], "color": "blue"},
             ],
             "active": 1,
             "workspace": {"name": "Work", "tabs": [2]},
@@ -3959,12 +3959,12 @@ mod tests {
     #[test]
     fn saved_keys_go_to_one_tab_each_and_not_to_another_workspace() {
         let saved: Session = from(serde_json::json!({
-            "tabs": [{"panes": ["C:\\a"], "n": 1}, {"panes": ["C:\\a"], "n": 2}],
+            "tabs": [{"panes": ["C:/a"], "n": 1}, {"panes": ["C:/a"], "n": 2}],
             "active": 0,
             "workspace": {"name": "Old", "tabs": [0], "icon": "star"},
         }));
         let mut rebuilt: Session = from(serde_json::json!({
-            "tabs": [{"panes": ["C:\\a"]}, {"panes": ["C:\\a"]}, {"panes": ["C:\\a"]}],
+            "tabs": [{"panes": ["C:/a"]}, {"panes": ["C:/a"]}, {"panes": ["C:/a"]}],
             "active": 0,
             "workspace": {"name": "New", "tabs": [0]},
         }));
@@ -3981,20 +3981,20 @@ mod tests {
     fn open_windows_keep_the_keys_of_the_saved_window_they_share_a_tab_with() {
         let saved: Vec<SessionWindow> = from(serde_json::json!([
             {
-                "tabs": [{"panes": ["C:\\a"]}], "active": 0, "monitor": "left",
+                "tabs": [{"panes": ["C:/a"]}], "active": 0, "monitor": "left",
                 "place": {"x": 0.0, "y": 0.0, "width": 800.0, "height": 600.0, "snapped": true},
             },
             {
-                "tabs": [{"panes": ["C:\\b"], "color": "red"}], "active": 0, "monitor": "right",
+                "tabs": [{"panes": ["C:/b"], "color": "red"}], "active": 0, "monitor": "right",
                 "place": {"x": 900.0, "y": 0.0, "width": 800.0, "height": 600.0, "snapped": false},
             },
         ]));
         let mut open: Vec<SessionWindow> = from(serde_json::json!([
             {
-                "tabs": [{"panes": ["C:\\c"]}, {"panes": ["C:\\b"]}], "active": 0,
+                "tabs": [{"panes": ["C:/c"]}, {"panes": ["C:/b"]}], "active": 0,
                 "place": {"x": 10.0, "y": 0.0, "width": 800.0, "height": 600.0},
             },
-            {"tabs": [{"panes": ["C:\\d"]}], "active": 0},
+            {"tabs": [{"panes": ["C:/d"]}], "active": 0},
         ]));
         SessionWindow::keep_unknown_keys_of(&mut open, &saved);
         assert_eq!(open[0].session.other["monitor"], "right");
@@ -4011,13 +4011,13 @@ mod tests {
     #[test]
     fn a_learned_table_time_keeps_the_saved_unknown_keys() {
         let mut times = std::collections::BTreeMap::from([(
-            "C:\\".to_owned(),
+            "C:/".to_owned(),
             from::<TableTime>(serde_json::json!({"ms": 50, "done": false, "disk": "ssd"})),
         )]);
         let took: TableTime = from(serde_json::json!({"ms": 40, "done": true}));
-        TableTime::learn(&mut times, "C:\\".to_owned(), took);
-        assert_eq!(times["C:\\"].ms, 40);
-        assert_eq!(times["C:\\"].other["disk"], "ssd");
+        TableTime::learn(&mut times, "C:/".to_owned(), took);
+        assert_eq!(times["C:/"].ms, 40);
+        assert_eq!(times["C:/"].other["disk"], "ssd");
     }
 
     /// Signing in to a saved remote place again keeps the keys it was saved with.

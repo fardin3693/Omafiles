@@ -567,48 +567,48 @@ mod tests {
     fn path_moves_between_related_folders() {
         let p = Path::new;
         assert_eq!(
-            path_move(p(r"C:\a"), p(r"C:\a\b\c")),
+            path_move(p("C:/a"), p("C:/a/b/c")),
             Some(down(&["b", "c"]))
         );
-        assert_eq!(path_move(p(r"C:\a\b\c"), p(r"C:\a")), Some(PathMove::Up(2)));
-        assert_eq!(path_move(p(r"C:\a"), p(r"C:\")), Some(PathMove::Up(1)));
-        assert_eq!(path_move(p(r"C:\"), p(r"C:\Users")), Some(down(&["Users"])));
+        assert_eq!(path_move(p("C:/a/b/c"), p("C:/a")), Some(PathMove::Up(2)));
+        assert_eq!(path_move(p("C:/a"), p("C:/")), Some(PathMove::Up(1)));
+        assert_eq!(path_move(p("C:/"), p("C:/Users")), Some(down(&["Users"])));
         // Case and trailing separators don't matter; the new folder keeps its own spelling.
         assert_eq!(
-            path_move(p(r"c:\DATA\"), p(r"C:\data\Photos")),
+            path_move(p("c:/DATA/"), p("C:/data/Photos")),
             Some(down(&["Photos"]))
         );
         assert_eq!(
-            path_move(p(r"\\nas\share"), p(r"\\NAS\Share\x")),
+            path_move(p("//nas/share"), p("//NAS/Share/x")),
             Some(down(&["x"]))
         );
         // Same folder, siblings and other drives are not moves to repeat.
-        assert_eq!(path_move(p(r"C:\a"), p(r"C:\A\")), None);
-        assert_eq!(path_move(p(r"C:\a\b"), p(r"C:\a\c")), None);
-        assert_eq!(path_move(p(r"C:\a"), p(r"D:\a\b")), None);
+        assert_eq!(path_move(p("C:/a"), p("C:/A/")), None);
+        assert_eq!(path_move(p("C:/a/b"), p("C:/a/c")), None);
+        assert_eq!(path_move(p("C:/a"), p("D:/a/b")), None);
     }
 
     #[test]
     fn moves_apply_to_the_other_folder() {
         let p = Path::new;
         assert_eq!(
-            apply_move(p(r"D:\backup"), &down(&["b", "c"])),
-            Some(PathBuf::from(r"D:\backup\b\c"))
+            apply_move(p("D:/backup"), &down(&["b", "c"])),
+            Some(PathBuf::from("D:/backup/b/c"))
         );
         assert_eq!(
-            apply_move(p(r"D:\x\y\z"), &PathMove::Up(2)),
-            Some(PathBuf::from(r"D:\x"))
+            apply_move(p("D:/x/y/z"), &PathMove::Up(2)),
+            Some(PathBuf::from("D:/x"))
         );
         assert_eq!(
-            apply_move(p(r"D:\x"), &PathMove::Up(1)),
-            Some(PathBuf::from(r"D:\"))
+            apply_move(p("D:/x"), &PathMove::Up(1)),
+            Some(PathBuf::from("D:/"))
         );
         assert_eq!(
-            apply_move(p(r"D:\x"), &PathMove::Up(2)),
+            apply_move(p("D:/x"), &PathMove::Up(2)),
             None,
             "past the root"
         );
-        assert_eq!(apply_move(p(r"\\nas\share"), &PathMove::Up(1)), None);
+        assert_eq!(apply_move(p("//nas/share"), &PathMove::Up(1)), None);
         // Server folders: up stops at the server root; local and server folders are unrelated.
         assert_eq!(
             apply_move(p("sftp://u@h/a/b"), &PathMove::Up(1)),
@@ -619,22 +619,22 @@ mod tests {
             path_move(p("sftp://u@h/a"), p("sftp://u@h/a/b")),
             Some(down(&["b"]))
         );
-        assert_eq!(path_move(p(r"C:\a"), p("sftp://u@h/a")), None);
+        assert_eq!(path_move(p("C:/a"), p("sftp://u@h/a")), None);
     }
 
     #[test]
     fn resolve() {
-        let cur = Path::new(r"C:\Users\me");
-        assert_eq!(resolve_input(cur, "D:"), Some(PathBuf::from(r"D:\")));
+        let cur = Path::new("C:/Users/me");
+        assert_eq!(resolve_input(cur, "D:"), Some(PathBuf::from("D:/")));
         assert_eq!(
             resolve_input(cur, "..\\you"),
-            Some(PathBuf::from(r"C:\Users\you"))
+            Some(PathBuf::from("C:/Users/you"))
         );
         assert_eq!(
             resolve_input(cur, "\"C:/Windows\""),
-            Some(PathBuf::from(r"C:\Windows"))
+            Some(PathBuf::from("C:/Windows"))
         );
-        assert_eq!(resolve_input(cur, r"C:\..\.."), Some(PathBuf::from(r"C:\")));
+        assert_eq!(resolve_input(cur, "C:/../.."), Some(PathBuf::from("C:/")));
         assert_eq!(resolve_input(cur, "  "), None);
         assert_eq!(
             resolve_input(cur, "sftp://u@h/home/My%20Docs/"),
@@ -655,69 +655,69 @@ mod tests {
 
     #[test]
     fn crumbs() {
-        let c = breadcrumbs(Path::new(r"C:\Users\me"));
+        let c = breadcrumbs(Path::new("C:/Users/me"));
         let labels: Vec<_> = c.iter().map(|(l, _)| l.as_str()).collect();
         assert_eq!(labels, ["C:", "Users", "me"]);
-        assert_eq!(c[0].1, PathBuf::from(r"C:\"));
-        assert_eq!(c[2].1, PathBuf::from(r"C:\Users\me"));
-        let u = breadcrumbs(Path::new(r"\\srv\share\dir"));
+        assert_eq!(c[0].1, PathBuf::from("C:/"));
+        assert_eq!(c[2].1, PathBuf::from("C:/Users/me"));
+        let u = breadcrumbs(Path::new("//srv/share/dir"));
         let labels: Vec<_> = u.iter().map(|(l, _)| l.as_str()).collect();
         assert_eq!(labels, ["srv", "share", "dir"]);
-        assert_eq!(u[0].1, PathBuf::from(r"\\srv"));
-        assert_eq!(u[1].1, PathBuf::from(r"\\srv\share\"));
-        assert_eq!(u[2].1, PathBuf::from(r"\\srv\share\dir"));
-        assert!(is_unc(Path::new(r"\\srv\share")));
-        assert_eq!(parent(Path::new(r"C:\")), None);
+        assert_eq!(u[0].1, PathBuf::from("//srv"));
+        assert_eq!(u[1].1, PathBuf::from("//srv/share/"));
+        assert_eq!(u[2].1, PathBuf::from("//srv/share/dir"));
+        assert!(is_unc(Path::new("//srv/share")));
+        assert_eq!(parent(Path::new("C:/")), None);
     }
 
     #[test]
     fn servers_list_their_shares() {
-        let cur = Path::new(r"C:\Users\me");
+        let cur = Path::new("C:/Users/me");
         assert_eq!(
-            resolve_input(cur, r"\\192.0.2.10"),
-            Some(PathBuf::from(r"\\192.0.2.10"))
+            resolve_input(cur, "//192.0.2.10"),
+            Some(PathBuf::from("//192.0.2.10"))
         );
         assert_eq!(
-            resolve_input(cur, r"\\nas\"),
-            Some(PathBuf::from(r"\\nas")),
+            resolve_input(cur, "//nas/"),
+            Some(PathBuf::from("//nas")),
             "one spelling, so history and the sidebar compare right"
         );
-        assert_eq!(resolve_input(cur, "//nas"), Some(PathBuf::from(r"\\nas")));
+        assert_eq!(resolve_input(cur, "//nas"), Some(PathBuf::from("//nas")));
         assert_eq!(
-            breadcrumbs(Path::new(r"\\nas")),
-            [("nas".to_string(), PathBuf::from(r"\\nas"))]
+            breadcrumbs(Path::new("//nas")),
+            [("nas".to_string(), PathBuf::from("//nas"))]
         );
         // Up: folder -> share -> server, and no further.
         assert_eq!(
-            parent(Path::new(r"\\nas\docs\a")),
-            Some(PathBuf::from(r"\\nas\docs\"))
+            parent(Path::new("//nas/docs/a")),
+            Some(PathBuf::from("//nas/docs/"))
         );
         assert_eq!(
-            parent(Path::new(r"\\nas\docs\")),
-            Some(PathBuf::from(r"\\nas"))
+            parent(Path::new("//nas/docs/")),
+            Some(PathBuf::from("//nas"))
         );
         assert_eq!(
-            parent(Path::new(r"\\nas\docs")),
-            Some(PathBuf::from(r"\\nas"))
+            parent(Path::new("//nas/docs")),
+            Some(PathBuf::from("//nas"))
         );
-        assert_eq!(parent(Path::new(r"\\nas")), None);
-        assert_eq!(parent(Path::new(r"\\?\UNC\nas\docs")), None);
+        assert_eq!(parent(Path::new("//nas")), None);
+        assert_eq!(parent(Path::new("//?/UNC/nas/docs")), None);
         assert_eq!(
-            leaf_name(Path::new(r"\\nas\docs\")).as_deref(),
+            leaf_name(Path::new("//nas/docs/")).as_deref(),
             Some("docs")
         );
-        assert_eq!(leaf_name(Path::new(r"\\nas\docs\a")).as_deref(), Some("a"));
-        assert_eq!(leaf_name(Path::new(r"C:\")), None);
+        assert_eq!(leaf_name(Path::new("//nas/docs/a")).as_deref(), Some("a"));
+        assert_eq!(leaf_name(Path::new("C:/")), None);
     }
 
     #[test]
     fn pasted_paths_lose_their_quotes() {
-        assert_eq!(unquote(r#" "C:\a b\c.docx" "#), r"C:\a b\c.docx");
+        assert_eq!(unquote(r#" "C:\a b\c.docx" "#), "C:/a b/c.docx");
         assert_eq!(
             unquote(r#""\\192.0.2.10\team\報告\Q4 Review — 11月.docx""#),
-            r"\\192.0.2.10\team\報告\Q4 Review — 11月.docx"
+            "//192.0.2.10/team/報告/Q4 Review — 11月.docx"
         );
-        assert_eq!(unquote(r"C:\plain"), r"C:\plain");
+        assert_eq!(unquote("C:/plain"), "C:/plain");
         assert_eq!(
             unquote(r#""C:\Program Files\app.exe" --flag"#),
             r#""C:\Program Files\app.exe" --flag"#,
@@ -725,10 +725,10 @@ mod tests {
         );
         assert_eq!(unquote(r#""a" "b""#), r#""a" "b""#);
         assert_eq!(unquote(r#"""#), r#"""#);
-        let cur = Path::new(r"C:\Users\me");
+        let cur = Path::new("C:/Users/me");
         assert_eq!(
             resolve_input(cur, r#""\\nas\docs\週報 — v2.docx""#),
-            Some(PathBuf::from(r"\\nas\docs\週報 — v2.docx"))
+            Some(PathBuf::from("//nas/docs/週報 — v2.docx"))
         );
     }
 
@@ -804,20 +804,20 @@ mod tests {
     #[test]
     fn verbatim_paths_keep_names_literal() {
         let v = |s: &str| verbatim(Path::new(s));
-        assert_eq!(v(r"C:\Temp\con"), PathBuf::from(r"\\?\C:\Temp\con"));
-        assert_eq!(v(r"C:\Temp\x.\y "), PathBuf::from(r"\\?\C:\Temp\x.\y "));
-        assert_eq!(v("C:/a/./b/../c"), PathBuf::from(r"\\?\C:\a\c"));
-        assert_eq!(v(r"C:\"), PathBuf::from(r"\\?\C:\"));
+        assert_eq!(v("C:/Temp/con"), PathBuf::from("//?/C:/Temp/con"));
+        assert_eq!(v("C:/Temp/x./y "), PathBuf::from("//?/C:/Temp/x./y "));
+        assert_eq!(v("C:/a/./b/../c"), PathBuf::from("//?/C:/a/c"));
+        assert_eq!(v("C:/"), PathBuf::from("//?/C:/"));
         assert_eq!(
-            v(r"\\server\share\dir\f.txt"),
-            PathBuf::from(r"\\?\UNC\server\share\dir\f.txt")
+            v("//server/share/dir/f.txt"),
+            PathBuf::from("//?/UNC/server/share/dir/f.txt")
         );
         // Already verbatim, relative or drive-relative: unchanged.
-        assert_eq!(v(r"\\?\C:\a"), PathBuf::from(r"\\?\C:\a"));
+        assert_eq!(v("//?/C:/a"), PathBuf::from("//?/C:/a"));
         assert_eq!(v(r"rel\a"), PathBuf::from(r"rel\a"));
         assert_eq!(v("C:rel"), PathBuf::from("C:rel"));
         // And back.
-        for plain in [r"C:\Temp\con", r"\\server\share\dir\f.txt", r"rel\a"] {
+        for plain in ["C:/Temp/con", "//server/share/dir/f.txt", r"rel\a"] {
             assert_eq!(unverbatim(&v(plain)), PathBuf::from(plain));
         }
     }
@@ -827,11 +827,11 @@ mod tests {
     #[test]
     fn long_paths_survive_verbatim_and_are_told_apart() {
         let name = "a".repeat(NAME_MAX);
-        for root in [r"C:\Users\me\Desktop", r"\\nas\share\deep"] {
+        for root in ["C:/Users/me/Desktop", "//nas/share/deep"] {
             let long = PathBuf::from(root).join(&name).join("abcdefg.zip");
             assert!(over_max_path(&long), "{}", long.display());
             let there = verbatim(&long);
-            assert!(there.to_string_lossy().starts_with(r"\\?\"));
+            assert!(there.to_string_lossy().starts_with("//?/"));
             assert_eq!(unverbatim(&there), long);
             assert_eq!(
                 unverbatim(&there).extension().and_then(|e| e.to_str()),
@@ -839,16 +839,16 @@ mod tests {
                 "the extension is still there"
             );
         }
-        let fits = |units: usize| PathBuf::from(format!(r"C:\{}", "b".repeat(units - 3)));
+        let fits = |units: usize| PathBuf::from(format!("C:/{}", "b".repeat(units - 3)));
         assert!(
             !over_max_path(&fits(MAX_PATH - 1)),
             "259 units and the NUL fit"
         );
         assert!(over_max_path(&fits(MAX_PATH)));
         // Counted in UTF-16 units, not bytes: 200 CJK characters are 600 bytes but fit.
-        let cjk = PathBuf::from(format!(r"C:\{}", "報".repeat(200)));
+        let cjk = PathBuf::from(format!("C:/{}", "報".repeat(200)));
         assert!(!over_max_path(&cjk));
-        let emoji = PathBuf::from(format!(r"C:\{}", "😀".repeat(129)));
+        let emoji = PathBuf::from(format!("C:/{}", "😀".repeat(129)));
         assert!(
             over_max_path(&emoji),
             "129 emoji are 258 units, past the limit with C:\\"
@@ -859,24 +859,24 @@ mod tests {
     fn keys_fold_every_spelling_of_a_path() {
         for (path, want) in [
             // Drive roots keep their separator; `c:` alone is another place.
-            (r"C:\", r"c:\"),
-            ("C:/", r"c:\"),
-            (r"C:\\", r"c:\"),
+            ("C:/", "c:/"),
+            ("C:/", "c:/"),
+            ("C://", "c:/"),
             ("C:", "c:"),
-            (r"\\?\C:\", r"c:\"),
-            (r"\\?\c:", "c:"),
+            ("//?/C:/", "c:/"),
+            ("//?/c:", "c:"),
             // Trailing separators, `/`, case.
-            (r"C:\Users\Me\", r"c:\users\me"),
-            ("C:/Users/Me//", r"c:\users\me"),
-            (r"C:\USERS\me", r"c:\users\me"),
-            ("D:\\\u{c4}rger", "d:\\\u{e4}rger"),
+            ("C:/Users/Me/", "c:/users/me"),
+            ("C:/Users/Me//", "c:/users/me"),
+            ("C:/USERS/me", "c:/users/me"),
+            ("D:/\u{c4}rger", "d:/\u{e4}rger"),
             // `\\?\` and `\\?\UNC\`, in any case.
-            (r"\\?\C:\X", r"c:\x"),
-            (r"\\?\UNC\nas\Share\a", r"\\nas\share\a"),
-            (r"\\?\unc\nas\share\a", r"\\nas\share\a"),
+            ("//?/C:/X", "c:/x"),
+            ("//?/UNC/nas/Share/a", "//nas/share/a"),
+            ("//?/unc/nas/share/a", "//nas/share/a"),
             // Shares and servers.
-            (r"\\NAS\Docs\", r"\\nas\docs"),
-            (r"\\NAS", r"\\nas"),
+            ("//NAS/Docs/", "//nas/docs"),
+            ("//NAS", "//nas"),
             // Remote URLs: canonical, letter case kept in the path.
             (
                 "sftp://Alice@NAS:22/Home/Docs/",
@@ -895,11 +895,11 @@ mod tests {
     #[test]
     fn keys_are_stable() {
         for path in [
-            r"C:\Users\Me",
-            r"\\?\UNC\nas\share",
-            r"Z:\",
+            "C:/Users/Me",
+            "//?/UNC/nas/share",
+            "Z:/",
             "sftp://nas/Home",
-            "D:\\\u{c4}",
+            "D:/\u{c4}",
         ] {
             let once = key(Path::new(path));
             assert_eq!(key(Path::new(&once)), once, "{path}");
@@ -909,16 +909,16 @@ mod tests {
     #[test]
     fn same_ignores_spelling_but_not_names() {
         let same = |a: &str, b: &str| same(Path::new(a), Path::new(b));
-        assert!(same(r"C:\Work\", r"c:\WORK"));
-        assert!(same("C:/Work/Docs", r"C:\work\docs\"));
-        assert!(same(r"\\?\C:\Work", r"c:\work"));
-        assert!(same(r"\\?\UNC\nas\d", r"\\NAS\D\"));
-        assert!(same("D:\\\u{c4}rger", "d:\\\u{e4}RGER"));
-        assert!(same(r"C:\", "c:/"));
+        assert!(same("C:/Work/", "c:/WORK"));
+        assert!(same("C:/Work/Docs", "C:/work/docs/"));
+        assert!(same("//?/C:/Work", "c:/work"));
+        assert!(same("//?/UNC/nas/d", "//NAS/D/"));
+        assert!(same("D:/\u{c4}rger", "d:/\u{e4}RGER"));
+        assert!(same("C:/", "c:/"));
         assert!(same("sftp://nas/A/", r"sftp:\\nas\A"));
-        assert!(!same(r"C:\Work", r"C:\Work2"));
-        assert!(!same(r"C:\Work", r"C:\Work\Docs"));
-        assert!(!same(r"C:\", "C:"), "`C:` is the current folder on C:");
+        assert!(!same("C:/Work", "C:/Work2"));
+        assert!(!same("C:/Work", "C:/Work/Docs"));
+        assert!(!same("C:/", "C:"), "`C:` is the current folder on C:");
         assert!(
             !same("sftp://nas/A", "sftp://nas/a"),
             "servers may tell case apart"
@@ -929,28 +929,28 @@ mod tests {
     #[test]
     fn within_takes_whole_names() {
         let within = |a: &str, b: &str| is_within(Path::new(a), Path::new(b));
-        assert!(within(r"C:\t\Folder\x.txt", r"c:\t\folder"));
-        assert!(within("C:/t/folder/", r"C:\t\Folder"));
-        assert!(within(r"C:\t\a", r"C:\t\a"));
-        assert!(within(r"\\?\C:\t\a\b", r"C:\T\A\"));
-        assert!(within(r"C:\x", r"C:\"));
-        assert!(within(r"C:\x", "c:/"));
-        assert!(within(r"\\nas\share\a", r"\\NAS\Share"));
-        assert!(within(r"\\?\UNC\nas\share\a", r"\\nas\share"));
-        assert!(within("D:\\\u{c4}rger\\x", "d:\\\u{e4}rger"));
+        assert!(within("C:/t/Folder/x.txt", "c:/t/folder"));
+        assert!(within("C:/t/folder/", "C:/t/Folder"));
+        assert!(within("C:/t/a", "C:/t/a"));
+        assert!(within("//?/C:/t/a/b", "C:/T/A/"));
+        assert!(within("C:/x", "C:/"));
+        assert!(within("C:/x", "c:/"));
+        assert!(within("//nas/share/a", "//NAS/Share"));
+        assert!(within("//?/UNC/nas/share/a", "//nas/share"));
+        assert!(within("D:/\u{c4}rger/x", "d:/\u{e4}rger"));
         assert!(within("sftp://nas/a/b", "sftp://nas/a"));
         assert!(within("sftp://nas/a", "sftp://nas"));
         // Siblings sharing a prefix.
-        assert!(!within(r"C:\t\Folder2\x", r"C:\t\Folder"));
-        assert!(!within(r"C:\ab", r"C:\a"));
-        assert!(!within(r"\\nas\share2", r"\\nas\share"));
+        assert!(!within("C:/t/Folder2/x", "C:/t/Folder"));
+        assert!(!within("C:/ab", "C:/a"));
+        assert!(!within("//nas/share2", "//nas/share"));
         assert!(!within("sftp://nas/ab", "sftp://nas/a"));
         assert!(!within("sftp://nas2/a", "sftp://nas"));
         // Above, beside, nowhere.
-        assert!(!within(r"C:\t", r"C:\t\Folder"));
-        assert!(!within(r"D:\t", r"C:\t"));
+        assert!(!within("C:/t", "C:/t/Folder"));
+        assert!(!within("D:/t", "C:/t"));
         assert!(!within("sftp://nas/A/b", "sftp://nas/a"));
-        assert!(!within(r"C:\x", ""));
+        assert!(!within("C:/x", ""));
         assert!(!within("", ""));
     }
 

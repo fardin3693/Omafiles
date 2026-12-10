@@ -593,7 +593,7 @@ impl Shell for FakeShell {
         );
         let mut places = vec![Place {
             label: "Desktop".into(),
-            path: PathBuf::from(r"C:\home\Desktop"),
+            path: PathBuf::from("C:/home/Desktop"),
             kind: PlaceKind::Folder(KnownFolder::Desktop),
         }];
         places.extend(self.extra_places.lock().iter().cloned());
@@ -635,8 +635,8 @@ impl Shell for FakeShell {
 
     fn expand_env(&self, input: &str) -> String {
         input
-            .replace("%HOME%", r"C:\home")
-            .replace("%SystemRoot%", r"C:\Windows")
+            .replace("%HOME%", "C:/home")
+            .replace("%SystemRoot%", "C:/Windows")
     }
 
     fn format_time(&self, _: SystemTime) -> String {
@@ -833,7 +833,7 @@ impl Shell for FakeShell {
                 let undo = (*recycle && !good.is_empty()).then(|| {
                     put_back(&good, &|p| {
                         format!(
-                            r"C:\$Recycle.Bin\{}",
+                            "C:/$Recycle.Bin/{}",
                             p.file_name().unwrap().to_string_lossy()
                         )
                     })
@@ -860,7 +860,7 @@ impl Shell for FakeShell {
                 recycle: true,
             } => Some(put_back(paths, &|p| {
                 format!(
-                    r"C:\$Recycle.Bin\{}",
+                    "C:/$Recycle.Bin/{}",
                     p.file_name().unwrap().to_string_lossy()
                 )
             })),
@@ -1232,7 +1232,7 @@ impl Shell for FakeShell {
             !arke_core::fs::is_ui_thread(),
             "is_local_disk called on the UI thread"
         );
-        path.starts_with(r"C:\")
+        path.starts_with("C:/")
     }
 
     fn is_fixed_disk(&self, path: &Path) -> bool {
@@ -2439,22 +2439,22 @@ fn open_recycle_page<'a>(
     names: &[&str],
 ) -> (Entity<Workspace>, &'a mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     *shell.recycled.lock() = names
         .iter()
         .enumerate()
         .map(|(ix, name)| crate::shell::RecycledItem {
-            now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+            now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
             name: (*name).to_owned(),
-            from: PathBuf::from(r"C:\o"),
+            from: PathBuf::from("C:/o"),
             deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(1000 - ix as u64)),
             size: 1,
             is_dir: false,
         })
         .collect();
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     recycle_bin::read_bin(cx);
     open_recycle(cx);
     assert!(
@@ -2738,7 +2738,7 @@ struct SharesProbe(Vec<arke_core::net::Share>);
 impl arke_core::net::NetProbe for SharesProbe {
     fn unc(&self, path: &Path) -> Option<PathBuf> {
         path.to_string_lossy()
-            .starts_with(r"\\")
+            .starts_with("//")
             .then(|| path.to_path_buf())
     }
     fn reach(&self, _server: &str) -> arke_core::net::Reach {
@@ -2818,11 +2818,11 @@ fn click_rename_setup(
 ) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        Path::new(r"C:\r"),
+        Path::new("C:/r"),
         vec![file("report.docx", 1), file("a.txt", 1)],
     );
-    let (view, cx) = setup(cx, fs, shell, r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    let (view, cx) = setup(cx, fs, shell, "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(700.)));
     cx.run_until_parked();
     (view, cx)

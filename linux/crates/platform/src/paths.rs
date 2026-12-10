@@ -205,7 +205,7 @@ mod tests {
     /// Both roots become the one `data` folder, whatever the variables say.
     #[test]
     fn portable_replaces_both_roots() {
-        let data = Path::new(r"D:\tool\data");
+        let data = Path::new("D:/tool/data");
         assert_eq!(roaming_dir_in(Some(data)), Some(data.to_path_buf()));
         assert_eq!(local_dir_in(Some(data)), Some(data.to_path_buf()));
         assert_eq!(

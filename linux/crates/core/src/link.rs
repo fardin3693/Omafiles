@@ -92,47 +92,47 @@ mod tests {
         use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
         let tail: Vec<u16> = [u16::from(b'x'), 0xDC00].to_vec();
         let raw: Vec<u16> = [
-            r"\\?\D:\data\".encode_utf16().collect::<Vec<u16>>(),
+            "//?/D:/data/".encode_utf16().collect::<Vec<u16>>(),
             tail.clone(),
         ]
         .concat();
-        let target = resolve_target(Path::new(r"C:\link"), Path::new(&OsString::from_wide(&raw)));
-        let want: Vec<u16> = [r"D:\data\".encode_utf16().collect::<Vec<u16>>(), tail].concat();
+        let target = resolve_target(Path::new("C:/link"), Path::new(&OsString::from_wide(&raw)));
+        let want: Vec<u16> = ["D:/data/".encode_utf16().collect::<Vec<u16>>(), tail].concat();
         assert_eq!(target.as_os_str().encode_wide().collect::<Vec<u16>>(), want);
     }
 
     #[test]
     fn targets_lose_the_verbatim_prefix() {
-        let link = Path::new(r"C:\work\link");
+        let link = Path::new("C:/work/link");
         assert_eq!(
-            resolve_target(link, Path::new(r"\\?\D:\data\proj")),
-            PathBuf::from(r"D:\data\proj")
+            resolve_target(link, Path::new("//?/D:/data/proj")),
+            PathBuf::from("D:/data/proj")
         );
         assert_eq!(
-            resolve_target(link, Path::new(r"\??\D:\data")),
-            PathBuf::from(r"D:\data")
+            resolve_target(link, Path::new("/??/D:/data")),
+            PathBuf::from("D:/data")
         );
         assert_eq!(
-            resolve_target(link, Path::new(r"\\?\UNC\nas\share\x")),
-            PathBuf::from(r"\\nas\share\x")
+            resolve_target(link, Path::new("//?/UNC/nas/share/x")),
+            PathBuf::from("//nas/share/x")
         );
         assert_eq!(
-            resolve_target(link, Path::new(r"E:\plain")),
-            PathBuf::from(r"E:\plain")
+            resolve_target(link, Path::new("E:/plain")),
+            PathBuf::from("E:/plain")
         );
     }
 
     /// Relative symlinks point from the link's own folder.
     #[test]
     fn relative_targets_resolve_from_the_link_folder() {
-        let link = Path::new(r"C:\work\sub\link");
+        let link = Path::new("C:/work/sub/link");
         assert_eq!(
             resolve_target(link, Path::new(r"..\other\file.txt")),
-            PathBuf::from(r"C:\work\other\file.txt")
+            PathBuf::from("C:/work/other/file.txt")
         );
         assert_eq!(
             resolve_target(link, Path::new("sibling")),
-            PathBuf::from(r"C:\work\sub\sibling")
+            PathBuf::from("C:/work/sub/sibling")
         );
     }
 

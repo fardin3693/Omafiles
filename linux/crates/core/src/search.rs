@@ -1037,17 +1037,17 @@ mod tests {
     #[test]
     fn walks_subfolders_and_ranks_by_fuzzy_score() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"C:\p", vec![dir("src"), dir("docs"), file("Cargo.toml")]);
+        fs.insert_dir("C:/p", vec![dir("src"), dir("docs"), file("Cargo.toml")]);
         fs.insert_dir(
-            r"C:\p\src",
+            "C:/p/src",
             vec![file("main.rs"), file("explorer.rs"), dir("deep")],
         );
-        fs.insert_dir(r"C:\p\src\deep", vec![file("explorer_test.rs")]);
-        fs.insert_dir(r"C:\p\docs", vec![file("notes.md")]);
+        fs.insert_dir("C:/p/src/deep", vec![file("explorer_test.rs")]);
+        fs.insert_dir("C:/p/docs", vec![file("notes.md")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(fs, sink);
 
-        let g = svc.start(PathBuf::from(r"C:\p"), false, "explorer", Clock::default());
+        let g = svc.start(PathBuf::from("C:/p"), false, "explorer", Clock::default());
         let r = settle(&rx, g);
         assert_eq!(r.scanned, 8);
         assert_eq!(rels(&r).len(), 2);
@@ -1079,13 +1079,13 @@ mod tests {
     fn chinese_names_are_found_by_pinyin() {
         let fs = FakeFs::new();
         fs.insert_dir(
-            r"C:\p",
+            "C:/p",
             vec![dir("文档"), file("bg.png"), file("银行流水.xlsx")],
         );
-        fs.insert_dir(r"C:\p\文档", vec![file("报告.docx"), file("報告.pdf")]);
+        fs.insert_dir("C:/p/文档", vec![file("报告.docx"), file("報告.pdf")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(fs, sink);
-        let g = svc.start(PathBuf::from(r"C:\p"), false, "bg", Clock::default());
+        let g = svc.start(PathBuf::from("C:/p"), false, "bg", Clock::default());
         let r = settle(&rx, g);
         assert_eq!(sorted(&r), ["bg.png", r"文档\報告.pdf", r"文档\报告.docx"]);
         assert_eq!(r.matched, 3, "each hit once");
@@ -1107,9 +1107,9 @@ mod tests {
     #[test]
     fn exact_search_then_similar_ones_after_it() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"C:\v", vec![dir("tools"), file("vacation_list_drive.txt")]);
+        fs.insert_dir("C:/v", vec![dir("tools"), file("vacation_list_drive.txt")]);
         fs.insert_dir(
-            r"C:\v\tools",
+            "C:/v/tools",
             vec![file("validrive.exe"), file("other.txt")],
         );
         let (sink, rx) = collect();
@@ -1119,7 +1119,7 @@ mod tests {
             ..Query::parse(text, Clock::default())
         };
         let g = svc.start_parsed(
-            PathBuf::from(r"C:\v"),
+            PathBuf::from("C:/v"),
             false,
             query("validrive", NameMatch::Exact),
         );
@@ -1159,14 +1159,14 @@ mod tests {
     #[test]
     fn no_thread_until_the_first_search() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"C:\p", vec![file("notes.md")]);
+        fs.insert_dir("C:/p", vec![file("notes.md")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(fs, sink);
         svc.stop();
         svc.set_query("notes", Clock::default());
         assert!(svc.unstarted.lock().is_some(), "no thread yet");
         assert!(svc.cmd.is_empty(), "nothing queued");
-        let g = svc.start(PathBuf::from(r"C:\p"), false, "notes", Clock::default());
+        let g = svc.start(PathBuf::from("C:/p"), false, "notes", Clock::default());
         assert!(svc.unstarted.lock().is_none());
         assert_eq!(rels(&settle(&rx, g)), ["notes.md"]);
     }
@@ -1176,15 +1176,15 @@ mod tests {
     #[test]
     fn hung_folder_does_not_block_new_search() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"C:\slow", vec![file("a.txt")]);
-        fs.hang(r"C:\slow");
-        fs.insert_dir(r"C:\fast", vec![file("target.txt")]);
+        fs.insert_dir("C:/slow", vec![file("a.txt")]);
+        fs.hang("C:/slow");
+        fs.insert_dir("C:/fast", vec![file("target.txt")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
 
         let started = Instant::now();
-        let _stuck = svc.start(PathBuf::from(r"C:\slow"), false, "a", Clock::default());
-        let g = svc.start(PathBuf::from(r"C:\fast"), false, "target", Clock::default());
+        let _stuck = svc.start(PathBuf::from("C:/slow"), false, "a", Clock::default());
+        let g = svc.start(PathBuf::from("C:/fast"), false, "target", Clock::default());
         assert!(started.elapsed() < Duration::from_millis(50));
         let r = settle(&rx, g);
         assert_eq!(rels(&r), ["target.txt"]);
@@ -1198,30 +1198,30 @@ mod tests {
         let fs = FakeFs::new();
         let snapshot = "GMT+08-2026.10.13-08.00.02";
         fs.insert_dir(
-            r"\\nas\dad",
+            "//nas/dad",
             vec![
                 dir("#snapshot"),
                 dir("docs"),
                 dir("@GMT-2026.10.13-00.00.00"),
             ],
         );
-        fs.insert_dir(r"\\nas\dad\#snapshot", vec![dir(snapshot)]);
+        fs.insert_dir("//nas/dad/#snapshot", vec![dir(snapshot)]);
         for folder in [
-            format!(r"\\nas\dad\#snapshot\{snapshot}"),
-            r"\\nas\dad\@GMT-2026.10.13-00.00.00".to_owned(),
-            r"\\nas\dad\docs".to_owned(),
+            format!("//nas/dad/#snapshot/{snapshot}"),
+            "//nas/dad/@GMT-2026.10.13-00.00.00".to_owned(),
+            "//nas/dad/docs".to_owned(),
         ] {
             fs.insert_dir(&folder, vec![file("plan.txt")]);
             fs.set_content(format!(r"{folder}\plan.txt"), b"budget".to_vec());
         }
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
-        let g = svc.start(PathBuf::from(r"\\nas\dad"), false, "plan", Clock::default());
+        let g = svc.start(PathBuf::from("//nas/dad"), false, "plan", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), [r"docs\plan.txt"]);
         let g = svc.set_query("#snapshot", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["#snapshot"]);
         let g = svc.start(
-            PathBuf::from(r"\\nas\dad"),
+            PathBuf::from("//nas/dad"),
             false,
             "content:budget",
             Clock::default(),
@@ -1236,13 +1236,13 @@ mod tests {
     #[test]
     fn indexed_folders_are_not_walked() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"\\nas\s", vec![dir("docs")]);
-        fs.insert_dir(r"\\nas\s\docs", vec![file("plan.txt"), file("pic.jpg")]);
-        fs.set_content(r"\\nas\s\docs\plan.txt", b"budget".to_vec());
-        fs.insert_dir(r"C:\local", vec![dir("docs")]);
-        fs.insert_dir(r"C:\local\docs", vec![file("plan.txt"), file("pic.jpg")]);
-        fs.set_content(r"C:\local\docs\plan.txt", b"budget".to_vec());
-        fs.insert_dir(r"C:\other", vec![file("plan.txt")]);
+        fs.insert_dir("//nas/s", vec![dir("docs")]);
+        fs.insert_dir("//nas/s/docs", vec![file("plan.txt"), file("pic.jpg")]);
+        fs.set_content("//nas/s/docs/plan.txt", b"budget".to_vec());
+        fs.insert_dir("C:/local", vec![dir("docs")]);
+        fs.insert_dir("C:/local/docs", vec![file("plan.txt"), file("pic.jpg")]);
+        fs.set_content("C:/local/docs/plan.txt", b"budget".to_vec());
+        fs.insert_dir("C:/other", vec![file("plan.txt")]);
         let items = || {
             vec![
                 ("docs", dir("docs")),
@@ -1251,8 +1251,8 @@ mod tests {
             ]
         };
         let asked = Arc::new(AtomicU32::new(0));
-        let share = indexed(r"\\nas\s", items(), &[], &asked);
-        let local = indexed(r"C:\local", items(), &[], &asked);
+        let share = indexed("//nas/s", items(), &[], &asked);
+        let local = indexed("C:/local", items(), &[], &asked);
         let source: TreeSource = Arc::new(
             move |root: &Path, show_hidden: bool, cancel: &AtomicBool, found: &mut ItemSink<'_>| {
                 share(root, show_hidden, cancel, &mut *found)
@@ -1261,10 +1261,10 @@ mod tests {
         );
         let (sink, rx) = collect();
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
-        let g = svc.start(PathBuf::from(r"\\nas\s"), false, "plan", Clock::default());
+        let g = svc.start(PathBuf::from("//nas/s"), false, "plan", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), [r"docs\plan.txt"]);
         let g = svc.start(
-            PathBuf::from(r"\\nas\s"),
+            PathBuf::from("//nas/s"),
             false,
             "content:budget",
             Clock::default(),
@@ -1273,12 +1273,12 @@ mod tests {
         assert_eq!((rels(&r), r.read), (vec![r"docs\plan.txt".to_owned()], 1));
         assert_eq!(fs.read_dir_calls(), 0, "the share was never listed");
 
-        let g = svc.start(PathBuf::from(r"C:\local"), false, "plan", Clock::default());
+        let g = svc.start(PathBuf::from("C:/local"), false, "plan", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), [r"docs\plan.txt"]);
         assert_eq!(fs.read_dir_calls(), 0, "the local folder was never listed");
         let asked_before = asked.load(Ordering::SeqCst);
         let g = svc.start(
-            PathBuf::from(r"C:\local"),
+            PathBuf::from("C:/local"),
             false,
             "content:budget",
             Clock::default(),
@@ -1288,7 +1288,7 @@ mod tests {
         assert_eq!(fs.read_dir_calls(), 0, "nor for a content search");
         assert!(asked.load(Ordering::SeqCst) > asked_before);
 
-        let g = svc.start(PathBuf::from(r"C:\other"), false, "plan", Clock::default());
+        let g = svc.start(PathBuf::from("C:/other"), false, "plan", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["plan.txt"]);
         assert_eq!(fs.read_dir_calls(), 1, "no index covers it: walked");
     }
@@ -1298,13 +1298,13 @@ mod tests {
     #[test]
     fn without_a_current_index_the_folder_is_walked() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"C:\big", vec![dir("a"), file("plan.txt")]);
-        fs.insert_dir(r"C:\big\a", vec![file("plan-a.txt")]);
+        fs.insert_dir("C:/big", vec![dir("a"), file("plan.txt")]);
+        fs.insert_dir("C:/big/a", vec![file("plan-a.txt")]);
         let asked = Arc::new(AtomicU32::new(0));
-        let source = indexed(r"C:\elsewhere", vec![], &[], &asked);
+        let source = indexed("C:/elsewhere", vec![], &[], &asked);
         let (sink, rx) = collect();
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
-        let g = svc.start(PathBuf::from(r"C:\big"), false, "plan", Clock::default());
+        let g = svc.start(PathBuf::from("C:/big"), false, "plan", Clock::default());
         let r = settle(&rx, g);
         assert_eq!(sorted(&r), [r"a\plan-a.txt", "plan.txt"]);
         assert_eq!(asked.load(Ordering::SeqCst), 1);
@@ -1316,9 +1316,9 @@ mod tests {
     #[test]
     fn folders_the_index_skips_are_walked() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"\\nas\s\node_modules", vec![file("plan-lib.js")]);
+        fs.insert_dir("//nas/s/node_modules", vec![file("plan-lib.js")]);
         let source = indexed(
-            r"\\nas\s",
+            "//nas/s",
             vec![
                 ("plan.txt", file("plan.txt")),
                 ("node_modules", dir("node_modules")),
@@ -1328,7 +1328,7 @@ mod tests {
         );
         let (sink, rx) = collect();
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
-        let g = svc.start(PathBuf::from(r"\\nas\s"), false, "plan", Clock::default());
+        let g = svc.start(PathBuf::from("//nas/s"), false, "plan", Clock::default());
         assert_eq!(
             sorted(&settle(&rx, g)),
             [r"node_modules\plan-lib.js", "plan.txt"]
@@ -1352,7 +1352,7 @@ mod tests {
         };
         let sized = |e: Entry, size: u64| Entry { size, ..e };
         fs.insert_dir(
-            r"C:\t",
+            "C:/t",
             vec![
                 dir("docs"),
                 attrs(dir("secret"), 0x2),
@@ -1365,7 +1365,7 @@ mod tests {
             ],
         );
         fs.insert_dir(
-            r"C:\t\docs",
+            "C:/t/docs",
             vec![
                 when(sized(file("plan-big.txt"), 5_000_000), 1_600_000_000),
                 when(sized(file("photo-plan.jpg"), 2_000), 1_750_000_000),
@@ -1379,24 +1379,24 @@ mod tests {
                 attrs(file("plan-all.txt"), 0x1 | 0x2 | 0x4 | 0x20),
             ],
         );
-        fs.insert_dir(r"C:\t\docs\plan-folder", vec![file("inner.md")]);
-        fs.insert_dir(r"C:\t\secret", vec![file("plan-secret.txt")]);
-        fs.insert_dir(r"C:\t\loop", vec![file("plan-loop.txt")]);
-        fs.insert_dir(r"C:\t\#snapshot", vec![file("plan-old.txt")]);
-        fs.insert_dir(r"C:\t\$RECYCLE.BIN", vec![file("plan-gone.txt")]);
-        fs.insert_dir(r"C:\t\node_modules", vec![file("plan-lib.js")]);
+        fs.insert_dir("C:/t/docs/plan-folder", vec![file("inner.md")]);
+        fs.insert_dir("C:/t/secret", vec![file("plan-secret.txt")]);
+        fs.insert_dir("C:/t/loop", vec![file("plan-loop.txt")]);
+        fs.insert_dir("C:/t/#snapshot", vec![file("plan-old.txt")]);
+        fs.insert_dir("C:/t/$RECYCLE.BIN", vec![file("plan-gone.txt")]);
+        fs.insert_dir("C:/t/node_modules", vec![file("plan-lib.js")]);
         for path in [
-            r"C:\t\plan.txt",
-            r"C:\t\hidden-plan.txt",
-            r"C:\t\docs\plan-cloud.txt",
-            r"C:\t\docs\plan-offline.txt",
-            r"C:\t\docs\plan-folder\inner.md",
-            r"C:\t\secret\plan-secret.txt",
-            r"C:\t\node_modules\plan-lib.js",
+            "C:/t/plan.txt",
+            "C:/t/hidden-plan.txt",
+            "C:/t/docs/plan-cloud.txt",
+            "C:/t/docs/plan-offline.txt",
+            "C:/t/docs/plan-folder/inner.md",
+            "C:/t/secret/plan-secret.txt",
+            "C:/t/node_modules/plan-lib.js",
         ] {
             fs.set_content(path, b"the budget for this year".to_vec());
         }
-        let source = index_of(&fs, r"C:\t", true);
+        let source = index_of(&fs, "C:/t", true);
         // What a hit shows: where, its attribute letters, whether it's a placeholder, the line.
         let shown = |r: &SearchResults| {
             let mut hits: Vec<(String, &str, bool, Option<String>)> = r
@@ -1418,7 +1418,7 @@ mod tests {
         let walk = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
         let (sink, irx) = collect();
         let index = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
-        let root = || PathBuf::from(r"C:\t");
+        let root = || PathBuf::from("C:/t");
         for query in [
             "plan",
             "plan type:image",
@@ -1469,11 +1469,11 @@ mod tests {
     #[test]
     fn a_new_search_stops_the_index_pass() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"C:\next", vec![file("plan.txt")]);
+        fs.insert_dir("C:/next", vec![file("plan.txt")]);
         let (ended_tx, ended_rx) = flume::bounded::<()>(1);
         let source: TreeSource = Arc::new(
             move |root: &Path, _: bool, cancel: &AtomicBool, found: &mut ItemSink<'_>| {
-                if root != Path::new(r"C:\endless") {
+                if root != Path::new("C:/endless") {
                     return None;
                 }
                 let mut i = 0u64;
@@ -1490,9 +1490,9 @@ mod tests {
         );
         let (sink, rx) = collect();
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
-        let _endless = svc.start(PathBuf::from(r"C:\endless"), false, "f1", Clock::default());
+        let _endless = svc.start(PathBuf::from("C:/endless"), false, "f1", Clock::default());
         std::thread::sleep(Duration::from_millis(50));
-        let g = svc.start(PathBuf::from(r"C:\next"), false, "plan", Clock::default());
+        let g = svc.start(PathBuf::from("C:/next"), false, "plan", Clock::default());
         assert!(
             ended_rx.recv_timeout(Duration::from_secs(2)).is_ok(),
             "the pass went on"
@@ -1506,13 +1506,13 @@ mod tests {
         let fs = FakeFs::new();
         let snapshot = "GMT+08-2026.10.13-08.00.02";
         fs.insert_dir(
-            format!(r"\\nas\dad\#snapshot\{snapshot}"),
+            format!("//nas/dad/#snapshot/{snapshot}"),
             vec![file("plan.txt")],
         );
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
         let g = svc.start(
-            PathBuf::from(r"\\nas\dad\#snapshot"),
+            PathBuf::from("//nas/dad/#snapshot"),
             false,
             "plan",
             Clock::default(),
@@ -1524,10 +1524,10 @@ mod tests {
     #[test]
     fn a_cancelled_walk_does_not_wait_for_stuck_listings() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"\\nas\s", vec![dir("a")]);
-        fs.hang(r"\\nas\s");
+        fs.insert_dir("//nas/s", vec![dir("a")]);
+        fs.hang("//nas/s");
         let spec = WalkSpec {
-            root: PathBuf::from(r"\\nas\s"),
+            root: PathBuf::from("//nas/s"),
             show_hidden: false,
             query: Query::parse("x", Clock::default()),
             index: None,
@@ -1563,14 +1563,14 @@ mod tests {
     #[test]
     fn network_folders_are_listed_several_at_once() {
         let fs = FakeFs::new();
-        fs.insert_dir(r"\\nas\s", vec![dir("slow"), dir("a"), dir("b")]);
-        fs.insert_dir(r"\\nas\s\slow", vec![file("late.txt")]);
-        fs.insert_dir(r"\\nas\s\a", vec![file("one.txt")]);
-        fs.insert_dir(r"\\nas\s\b", vec![file("two.txt")]);
-        fs.hang(r"\\nas\s\slow");
+        fs.insert_dir("//nas/s", vec![dir("slow"), dir("a"), dir("b")]);
+        fs.insert_dir("//nas/s/slow", vec![file("late.txt")]);
+        fs.insert_dir("//nas/s/a", vec![file("one.txt")]);
+        fs.insert_dir("//nas/s/b", vec![file("two.txt")]);
+        fs.hang("//nas/s/slow");
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
-        let g = svc.start(PathBuf::from(r"\\nas\s"), false, "txt", Clock::default());
+        let g = svc.start(PathBuf::from("//nas/s"), false, "txt", Clock::default());
         let deadline = Instant::now() + Duration::from_secs(5);
         while fs.read_dir_calls() < 4 {
             assert!(
@@ -1589,14 +1589,14 @@ mod tests {
     fn filters_apply_while_walking_and_rewalk_when_changed() {
         let fs = FakeFs::new();
         fs.insert_dir(
-            r"C:\f",
+            "C:/f",
             vec![dir("pics"), file("notes.txt"), file("song.mp3")],
         );
-        fs.insert_dir(r"C:\f\pics", vec![file("cat.jpg"), file("cat.txt")]);
+        fs.insert_dir("C:/f/pics", vec![file("cat.jpg"), file("cat.txt")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
         let g = svc.start(
-            PathBuf::from(r"C:\f"),
+            PathBuf::from("C:/f"),
             false,
             "cat type:image",
             Clock::default(),
@@ -1619,19 +1619,19 @@ mod tests {
         big.size = crate::content::MAX_CONTENT_FILE + 1;
         let cloud = Entry::new("cloud.txt", EntryKind::File, 10, None, 0x40_0000);
         fs.insert_dir(
-            r"C:\c",
+            "C:/c",
             vec![dir("sub"), file("a.txt"), file("b.txt"), big, cloud],
         );
-        fs.insert_dir(r"C:\c\sub", vec![file("deep.md")]);
-        fs.set_content(r"C:\c\a.txt", b"nothing here".to_vec());
-        fs.set_content(r"C:\c\b.txt", b"one\n  Invoice 42 due\n".to_vec());
-        fs.set_content(r"C:\c\sub\deep.md", b"see INVOICE list".to_vec());
-        fs.set_content(r"C:\c\big.log", b"invoice".to_vec());
-        fs.set_content(r"C:\c\cloud.txt", b"invoice".to_vec());
+        fs.insert_dir("C:/c/sub", vec![file("deep.md")]);
+        fs.set_content("C:/c/a.txt", b"nothing here".to_vec());
+        fs.set_content("C:/c/b.txt", b"one\n  Invoice 42 due\n".to_vec());
+        fs.set_content("C:/c/sub/deep.md", b"see INVOICE list".to_vec());
+        fs.set_content("C:/c/big.log", b"invoice".to_vec());
+        fs.set_content("C:/c/cloud.txt", b"invoice".to_vec());
         let (sink, rx) = collect();
         let svc = SearchService::new(fs, sink);
         let g = svc.start(
-            PathBuf::from(r"C:\c"),
+            PathBuf::from("C:/c"),
             false,
             r#"content:"invoice""#,
             Clock::default(),
@@ -1662,7 +1662,7 @@ mod tests {
     fn content_search_finds_text_inside_documents_only_when_asked() {
         let fs = FakeFs::new();
         fs.insert_dir(
-            r"C:\d",
+            "C:/d",
             vec![
                 file("letter.docx"),
                 file("scan.pdf"),
@@ -1671,19 +1671,19 @@ mod tests {
             ],
         );
         fs.set_content(
-            r"C:\d\letter.docx",
+            "C:/d/letter.docx",
             crate::office::fixtures::docx("<w:p><w:r><w:t>Please pay invoice 7</w:t></w:r></w:p>"),
         );
         fs.set_content(
-            r"C:\d\scan.pdf",
+            "C:/d/scan.pdf",
             crate::pdf_text::fixtures::pdf(&[&["page one"], &["發票 invoice 8"]], true),
         );
-        fs.set_content(r"C:\d\invoice-list.txt", b"nothing".to_vec());
-        fs.set_content(r"C:\d\old.doc", b"invoice".to_vec());
+        fs.set_content("C:/d/invoice-list.txt", b"nothing".to_vec());
+        fs.set_content("C:/d/old.doc", b"invoice".to_vec());
         let (sink, rx) = collect();
         let svc = SearchService::new(fs, sink);
         let g = svc.start(
-            PathBuf::from(r"C:\d"),
+            PathBuf::from("C:/d"),
             false,
             "content:invoice",
             Clock::default(),
@@ -1719,14 +1719,14 @@ mod tests {
         let fs = FakeFs::new();
         let hidden = Entry::new("secret", EntryKind::Dir, 0, None, 0x2);
         let link = Entry::new("loop", EntryKind::Link { is_dir: true }, 0, None, 0);
-        fs.insert_dir(r"C:\r", vec![hidden, link, file("keep.txt")]);
-        fs.insert_dir(r"C:\r\secret", vec![file("keep_hidden.txt")]);
-        fs.insert_dir(r"C:\r\loop", vec![file("keep_loop.txt")]);
+        fs.insert_dir("C:/r", vec![hidden, link, file("keep.txt")]);
+        fs.insert_dir("C:/r/secret", vec![file("keep_hidden.txt")]);
+        fs.insert_dir("C:/r/loop", vec![file("keep_loop.txt")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(fs, sink);
-        let g = svc.start(PathBuf::from(r"C:\r"), false, "keep", Clock::default());
+        let g = svc.start(PathBuf::from("C:/r"), false, "keep", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["keep.txt"]);
-        let g = svc.start(PathBuf::from(r"C:\r"), true, "keep", Clock::default());
+        let g = svc.start(PathBuf::from("C:/r"), true, "keep", Clock::default());
         let mut found = rels(&settle(&rx, g));
         found.sort();
         assert_eq!(found, ["keep.txt", r"secret\keep_hidden.txt"]);
