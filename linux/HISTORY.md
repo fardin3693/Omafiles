@@ -111,3 +111,17 @@ yet reached (gated by portable step).
   once portable is green; expect its own failure batch (fakes, gpui source checks).
 - `removed-features.md`, `NEXT.md`, `CHANGELOG.md` kept current; next entry is
   "portable test suite green".
+
+## 2026-12-10 · agent 1 · continued — 150 → 26 portable failures
+
+Further CI iterations (runs on 671af02 … 04588eb): converted embedded test
+regions twice more (relative chains, `%VAR%` starts, space segments, escaped
+`"kept\\a.txt"` fixtures), gated whole Windows subsystems (`takeover`,
+`watches`, `shell_new` test modules; net UNC/WSL/errno tests; link verbatim;
+rank profile bonus), restored index_query **query-syntax** strings the sweep had
+wrongly converted, and reset `linux/CHANGELOG.md` to mirror the root en
+changelog (notes parity test reads `linux/CHANGELOG*.md`). Two process notes:
+a truncating write once emptied 20+ files (reverted `5817d33`), and `gate()`
+once emitted `#\[test\]` (fixed `ef8a5d8`) — both recipes now guard against it.
+**State: 26 failures** (index 10, service 5, search 5, index_service 3, types 2,
+highlight 1) with per-group next actions in `NEXT.md`.
