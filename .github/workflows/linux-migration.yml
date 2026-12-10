@@ -64,20 +64,34 @@ jobs:
       # third_party GPUI copies) before saving, so GPUI would rebuild every run.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: check portable crates
-        run: >
-          cargo check --locked
-          -p arke-core -p arke-formats -p arke-notes
-          -p arke-remote -p arke-platform -p arke-ui
+        run: |
+          LOG=/tmp/check-portable.log
+          cargo check --locked \
+            -p arke-core -p arke-formats -p arke-notes \
+            -p arke-remote -p arke-platform -p arke-ui >"$LOG" 2>&1 && exit 0
+          code=$?
+          grep -m1 -B2 -A40 '^error' "$LOG" | head -4000 | sed 's/^/::error ::/' ; echo
+          exit "$code"
       # ARKE_UNPORTED keeps build.rs's Windows-only stop out of the way until M0 makes
       # Linux a first-class target (then this env and the guard go away).
       - name: check the app
         env:
           ARKE_UNPORTED: "1"
-        run: cargo check --locked -p arke-app
+        run: |
+          LOG=/tmp/check-app.log
+          cargo check --locked -p arke-app >"$LOG" 2>&1 && exit 0
+          code=$?
+          grep -m1 -B2 -A40 '^error' "$LOG" | head -4000 | sed 's/^/::error ::/' ; echo
+          exit "$code"
       - name: build the app
         env:
           ARKE_UNPORTED: "1"
-        run: cargo build --locked -p arke-app
+        run: |
+          LOG=/tmp/build-app.log
+          cargo build --locked -p arke-app >"$LOG" 2>&1 && exit 0
+          code=$?
+          grep -m1 -B2 -A40 '^error' "$LOG" | head -4000 | sed 's/^/::error ::/' ; echo
+          exit "$code"
       # Tests run under cargo-nextest with the workspace's `ci` profile: one process per
       # test (upstream's choice — global-state tests don't race), retries, and a junit.xml
       # with each failure's output (store-failure-output). Failures surface as an ::error::
