@@ -442,7 +442,7 @@ mod tests {
             self.templates
                 .iter()
                 .any(|t| t.eq_ignore_ascii_case(file))
-                .then(|| Path::new("C:/Windows/ShellNew").join(file))
+                .then(|| Path::new(r"C:\Windows\ShellNew").join(file))
         }
 
         fn packaged(&self) -> Vec<PackagedType> {
@@ -534,7 +534,7 @@ mod tests {
                 (
                     ".docx",
                     "Microsoft Word Document",
-                    &NewFill::Template(PathBuf::from("C:/Windows/ShellNew/winword12.docx"))
+                    &NewFill::Template(PathBuf::from(r"C:\Windows\ShellNew\winword12.docx"))
                 ),
                 (
                     ".rtf",
@@ -588,7 +588,7 @@ mod tests {
             panic!("a command: {shortcut:?}");
         };
         assert_eq!(
-            command_for(command, Path::new("C:/a b/New Shortcut.lnk")),
+            command_for(command, Path::new(r"C:\a b\New Shortcut.lnk")),
             r"%SystemRoot%\system32\rundll32.exe appwiz.cpl,NewLinkHere C:\a b\New Shortcut.lnk"
         );
     }
@@ -601,7 +601,7 @@ mod tests {
         f.text(".xls", "", "ET.Xls.6")
             .text(r".xls\ET.Xls.6\ShellNew", "NullFile", "")
             .text("ET.Xls.6", "", "XLS worksheet")
-            .text(r"ET.Xls.6\DefaultIcon", "", "C:/suite/icons.dll,18");
+            .text(r"ET.Xls.6\DefaultIcon", "", r"C:\suite\icons.dll,18");
         f.text(".contact", "", "contact")
             .text(r".contact\ShellNew", "NullFile", "")
             .text(r".contact\ShellNew", "IconPath", r#""C:\Mail\wab.exe",-1"#)
@@ -620,12 +620,12 @@ mod tests {
             [
                 (
                     ".contact".to_owned(),
-                    Some((PathBuf::from("C:/Mail/wab.exe"), -1))
+                    Some((PathBuf::from(r"C:\Mail\wab.exe"), -1))
                 ),
                 (".lnkish".to_owned(), None),
                 (
                     ".xls".to_owned(),
-                    Some((PathBuf::from("C:/suite/icons.dll"), 18))
+                    Some((PathBuf::from(r"C:\suite\icons.dll"), 18))
                 ),
             ]
         );
@@ -666,7 +666,7 @@ mod tests {
         let app = |ext: &str, label: Option<&str>| PackagedType {
             ext: ext.into(),
             label: label.map(Into::into),
-            template: PathBuf::from(format!("C:/app/new{ext}")),
+            template: PathBuf::from(format!(r"C:\app\new{ext}")),
         };
         f.packaged = vec![
             app(".py", None),
@@ -687,7 +687,7 @@ mod tests {
                 .map(|t| (t.1.as_str(), t.2.clone()))
                 .collect::<Vec<_>>()
         };
-        let copy = |ext: &str| NewFill::Template(PathBuf::from(format!("C:/app/new{ext}")));
+        let copy = |ext: &str| NewFill::Template(PathBuf::from(format!(r"C:\app\new{ext}")));
         assert_eq!(of(".bmp"), [("Bitmap image", copy(".bmp"))]);
         assert_eq!(of(".py"), [("Python File", copy(".py"))]);
         assert_eq!(of(".txt"), [("Text Document", NewFill::Empty)]);
@@ -722,7 +722,7 @@ mod tests {
         );
         assert_eq!(file_stem(&kind(Some("  ")), "New X"), "New X");
         assert_eq!(
-            command_for(r#""C:\t.exe" "%1" %l"#, Path::new("C:/f.x")),
+            command_for(r#""C:\t.exe" "%1" %l"#, Path::new(r"C:\f.x")),
             r#""C:\t.exe" "C:\f.x" C:\f.x"#
         );
         assert_eq!(command_for("run %2 100%", Path::new("p")), "run %2 100%");

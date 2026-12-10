@@ -556,37 +556,37 @@ mod tests {
     #[test]
     fn keys_ignore_case_and_trailing_separators() {
         let key = |p: &str| folder_key(Path::new(p));
-        let want = key("C:/Users/Me/Photos");
+        let want = key(r"C:\Users\Me\Photos");
         for same in [
-            "c:/users/me/photos",
+            r"c:\users\me\photos",
+            r"C:\Users\Me\Photos\",
+            r"C:\Users\Me\Photos\\",
             "C:/Users/Me/Photos/",
-            "C:/Users/Me/Photos//",
-            "C:/Users/Me/Photos/",
-            "C:/Users/Me/./Photos",
-            "C:/Users/Me/Other/../Photos",
-            "//?/C:/Users/Me/Photos",
+            r"C:\Users\Me\.\Photos",
+            r"C:\Users\Me\Other\..\Photos",
+            r"\\?\C:\Users\Me\Photos",
         ] {
             assert_eq!(key(same), want, "{same}");
         }
-        assert_ne!(key("C:/Users/Me/Photos2"), want);
-        assert_eq!(key("//NAS/Share/Docs/"), key("//nas/share/docs"));
-        assert_eq!(key("//?/UNC/nas/share/docs"), key("//nas/share/docs"));
-        assert_eq!(key("C:/"), key("c:/"), "drive roots too");
+        assert_ne!(key(r"C:\Users\Me\Photos2"), want);
+        assert_eq!(key(r"\\NAS\Share\Docs\"), key(r"\\nas\share\docs"));
+        assert_eq!(key(r"\\?\UNC\nas\share\docs"), key(r"\\nas\share\docs"));
+        assert_eq!(key(r"C:\"), key("c:/"), "drive roots too");
         // Non-ASCII names fold case as well (Windows does)
-        assert_eq!(key("D:/Ärger"), key("d:/ärger"));
+        assert_eq!(key(r"D:\Ärger"), key(r"d:\ärger"));
     }
 
     #[test]
     fn records_and_looks_up_case_insensitively() {
         let mut views = FolderViews::default();
-        assert_eq!(views.get(Path::new("C:/a")), None);
-        views.insert(Path::new("C:/A/"), icons());
-        assert_eq!(views.get(Path::new("c:/a")), Some(icons()));
+        assert_eq!(views.get(Path::new(r"C:\a")), None);
+        views.insert(Path::new(r"C:\A\"), icons());
+        assert_eq!(views.get(Path::new(r"c:\a")), Some(icons()));
         // Recording again replaces, doesn't add
         let size = fv(ViewMode::Details, SortColumn::Size, false);
-        views.insert(Path::new("C:/a"), size);
+        views.insert(Path::new(r"C:\a"), size);
         assert_eq!(views.len(), 1);
-        assert_eq!(views.peek(Path::new("C:/A")), Some(size));
+        assert_eq!(views.peek(Path::new(r"C:\A")), Some(size));
         views.clear();
         assert!(views.is_empty());
     }
@@ -594,7 +594,7 @@ mod tests {
     /// Past the cap the least recently used folder goes; looking a folder up counts as a use.
     #[test]
     fn evicts_the_least_recently_used_folder() {
-        let p = |n: usize| PathBuf::from(format!("C:/f{n}"));
+        let p = |n: usize| PathBuf::from(format!(r"C:\f{n}"));
         let mut views = FolderViews::with_cap(3);
         for n in 0..3 {
             views.insert(&p(n), icons());
@@ -625,30 +625,30 @@ mod tests {
         let dir = tmp_dir.path().to_path_buf();
         let path = dir.join("folder_views.json");
         let mut views = FolderViews::default();
-        views.insert(Path::new("C:/Old"), icons());
+        views.insert(Path::new(r"C:\Old"), icons());
         views.insert(
-            Path::new("D:/Music"),
+            Path::new(r"D:\Music"),
             fv(ViewMode::Columns, SortColumn::Modified, false),
         );
         save(&path, &views.to_file()).unwrap();
 
         let text = std::fs::read_to_string(&path).unwrap();
-        let music = text.find("D://Music").unwrap();
-        let old = text.find("C://Old").unwrap();
+        let music = text.find(r"D:\\Music").unwrap();
+        let old = text.find(r"C:\\Old").unwrap();
         assert!(music < old, "most recent first:\n{text}");
         assert!(text.contains(r#""sort_by": "modified""#), "{text}");
 
         let mut back = load(&path).unwrap();
         assert_eq!(back.to_file(), views.to_file());
         assert_eq!(
-            back.get(Path::new("d:/music/")),
+            back.get(Path::new(r"d:\music\")),
             Some(fv(ViewMode::Columns, SortColumn::Modified, false))
         );
         // Order survived: with room for one more, the oldest (C:\Old) is the one evicted
         let mut tight = FolderViews::from_folders(parse(text.as_bytes(), &path).unwrap(), 2);
-        tight.insert(Path::new("E:/new"), icons());
-        assert!(tight.peek(Path::new("C:/Old")).is_none());
-        assert!(tight.peek(Path::new("D:/Music")).is_some());
+        tight.insert(Path::new(r"E:\new"), icons());
+        assert!(tight.peek(Path::new(r"C:\Old")).is_none());
+        assert!(tight.peek(Path::new(r"D:\Music")).is_some());
 
         // No file yet: empty, not an error
         std::fs::remove_file(&path).unwrap();
@@ -669,21 +669,21 @@ mod tests {
             ascending: true,
         });
         let mut views = FolderViews::default();
-        views.insert(Path::new("C:/multi"), multi);
-        views.insert(Path::new("C:/plain"), icons());
+        views.insert(Path::new(r"C:\multi"), multi);
+        views.insert(Path::new(r"C:\plain"), icons());
         let text = serde_json::to_string(&views.to_file()).unwrap();
         assert_eq!(text.matches("then_by").count(), 1, "{text}");
         assert!(text.contains(r#""sort_by":"attributes""#), "{text}");
         let mut back =
             FolderViews::from_folders(parse(text.as_bytes(), Path::new("x")).unwrap(), 9);
-        assert_eq!(back.get(Path::new("C:/multi")), Some(multi));
-        assert_eq!(back.get(Path::new("C:/plain")), Some(icons()));
+        assert_eq!(back.get(Path::new(r"C:\multi")), Some(multi));
+        assert_eq!(back.get(Path::new(r"C:\plain")), Some(icons()));
 
-        let edited = br#"{"folders": [{"path": "C:/e", "view": "details", "sort_by": "name",
+        let edited = br#"{"folders": [{"path": "C:\\e", "view": "details", "sort_by": "name",
             "then_by": [{"sort_by": "name"}, {"sort_by": "size"}, {"sort_by": "size"},
                         {"sort_by": "type", "descending": true}, {"sort_by": "modified"}]}]}"#;
         let mut views = FolderViews::from_folders(parse(edited, Path::new("x")).unwrap(), 9);
-        let view = views.get(Path::new("C:/e")).unwrap();
+        let view = views.get(Path::new(r"C:\e")).unwrap();
         assert_eq!(
             view.then,
             [
@@ -707,20 +707,20 @@ mod tests {
         let mut bytes = vec![0xEF, 0xBB, 0xBF];
         bytes.extend_from_slice(
             br#"{"version": 1, "folders": [
-                {"path": "C:/a", "view": "icons", "sort_by": "size", "descending": true},
-                {"path": "C:/b", "view": "hologram", "sort_by": "name"},
-                {"path": "C:/A", "view": "details", "sort_by": "name"},
-                {"path": "C:/c", "view": "columns", "sort_by": "type"}
+                {"path": "C:\\a", "view": "icons", "sort_by": "size", "descending": true},
+                {"path": "C:\\b", "view": "hologram", "sort_by": "name"},
+                {"path": "C:\\A", "view": "details", "sort_by": "name"},
+                {"path": "C:\\c", "view": "columns", "sort_by": "type"}
             ]}"#,
         );
         let mut views = FolderViews::from_folders(parse(&bytes, path).unwrap(), MAX_FOLDERS);
         assert_eq!(views.len(), 2);
         assert_eq!(
-            views.get(Path::new("C:/a")),
+            views.get(Path::new(r"C:\a")),
             Some(fv(ViewMode::Icons, SortColumn::Size, false))
         );
         assert_eq!(
-            views.get(Path::new("C:/c")),
+            views.get(Path::new(r"C:\c")),
             Some(fv(ViewMode::Columns, SortColumn::Type, true)),
             "descending is optional"
         );
@@ -739,32 +739,32 @@ mod tests {
             icons: IconSize::SMALL,
             ..icons()
         };
-        views.insert(Path::new("C:/pics"), small);
+        views.insert(Path::new(r"C:\pics"), small);
         let json = serde_json::to_vec(&views.to_file()).unwrap();
         let path = Path::new("folder_views.json");
         let mut back = FolderViews::from_folders(parse(&json, path).unwrap(), MAX_FOLDERS);
-        assert_eq!(back.get(Path::new("C:/pics")), Some(small));
+        assert_eq!(back.get(Path::new(r"C:\pics")), Some(small));
         let old = br#"{"version": 1, "folders": [
-            {"path": "C:/a", "view": "icons", "sort_by": "name"},
-            {"path": "C:/b", "view": "icons", "icons": "gigantic", "sort_by": "name"},
-            {"path": "C:/c", "view": "icons", "icons": "extra_large", "sort_by": "name"},
-            {"path": "C:/d", "view": "icons", "icons": 132, "sort_by": "name"}
+            {"path": "C:\\a", "view": "icons", "sort_by": "name"},
+            {"path": "C:\\b", "view": "icons", "icons": "gigantic", "sort_by": "name"},
+            {"path": "C:\\c", "view": "icons", "icons": "extra_large", "sort_by": "name"},
+            {"path": "C:\\d", "view": "icons", "icons": 132, "sort_by": "name"}
         ]}"#;
         let mut views = FolderViews::from_folders(parse(old, path).unwrap(), MAX_FOLDERS);
         assert_eq!(
-            views.get(Path::new("C:/a")).map(|v| v.icons),
+            views.get(Path::new(r"C:\a")).map(|v| v.icons),
             Some(IconSize::LARGE)
         );
         assert_eq!(
-            views.get(Path::new("C:/b")).map(|v| v.icons),
+            views.get(Path::new(r"C:\b")).map(|v| v.icons),
             Some(IconSize::LARGE)
         );
         assert_eq!(
-            views.get(Path::new("C:/c")).map(|v| v.icons),
+            views.get(Path::new(r"C:\c")).map(|v| v.icons),
             Some(IconSize::EXTRA_LARGE)
         );
         assert_eq!(
-            views.get(Path::new("C:/d")).map(|v| v.icons),
+            views.get(Path::new(r"C:\d")).map(|v| v.icons),
             Some(IconSize::from_px(132.)),
             "a slider size in between"
         );
@@ -774,28 +774,28 @@ mod tests {
             ..icons()
         };
         let mut views = FolderViews::default();
-        views.insert(Path::new("C:/pics"), between);
+        views.insert(Path::new(r"C:\pics"), between);
         let json = serde_json::to_vec(&views.to_file()).unwrap();
         assert!(String::from_utf8_lossy(&json).contains(r#""icons":132"#));
         let mut back = FolderViews::from_folders(parse(&json, path).unwrap(), MAX_FOLDERS);
-        assert_eq!(back.get(Path::new("C:/pics")), Some(between));
+        assert_eq!(back.get(Path::new(r"C:\pics")), Some(between));
     }
 
     /// Recorded before the file finished loading: kept, and newer than what was on disk.
     #[test]
     fn records_made_while_loading_win() {
         let mut loaded = FolderViews::default();
-        loaded.insert(Path::new("C:/a"), icons());
-        loaded.insert(Path::new("C:/b"), icons());
+        loaded.insert(Path::new(r"C:\a"), icons());
+        loaded.insert(Path::new(r"C:\b"), icons());
         let mut early = FolderViews::default();
         let details = fv(ViewMode::Details, SortColumn::Name, false);
-        early.insert(Path::new("C:/A"), details);
+        early.insert(Path::new(r"C:\A"), details);
         loaded.merge_newer(&early);
         assert_eq!(loaded.len(), 2);
-        assert_eq!(loaded.peek(Path::new("C:/a")), Some(details));
+        assert_eq!(loaded.peek(Path::new(r"C:\a")), Some(details));
         assert_eq!(
             loaded.to_file().folders[0].path,
-            PathBuf::from("C:/A"),
+            PathBuf::from(r"C:\A"),
             "most recent first"
         );
     }

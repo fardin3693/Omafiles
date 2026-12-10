@@ -937,8 +937,8 @@ mod tests {
     #[test]
     fn hung_directory_never_blocks_caller_or_later_navigation() {
         let fs = FakeFs::new();
-        let hung = PathBuf::from("//dead-server/share");
-        let fast = PathBuf::from("C:/fast");
+        let hung = PathBuf::from(r"\\dead-server\share");
+        let fast = PathBuf::from(r"C:\fast");
         fs.insert_many(&hung, 10);
         fs.insert_many(&fast, 3);
         fs.hang(&hung);
@@ -985,7 +985,7 @@ mod tests {
     impl NetProbe for FakeProbe {
         fn unc(&self, path: &Path) -> Option<PathBuf> {
             path.to_string_lossy()
-                .starts_with("//")
+                .starts_with(r"\\")
                 .then(|| path.to_path_buf())
         }
         fn reach(&self, _server: &str) -> crate::net::Reach {
@@ -1028,7 +1028,7 @@ mod tests {
     #[test]
     fn an_unconnected_mapped_drive_is_reconnected_first() {
         let fs = FakeFs::new();
-        let share = PathBuf::from("//nas/team/reports");
+        let share = PathBuf::from(r"\\nas\team\reports");
         fs.insert_many(&share, 3);
         let (svc, events, probe) =
             network_service(Arc::clone(&fs) as Arc<dyn Fs>, crate::net::Reach::Up);
@@ -1055,7 +1055,7 @@ mod tests {
     #[test]
     fn unreachable_server_fails_fast() {
         let fs = FakeFs::new();
-        let share = PathBuf::from("//sleeping-nas/share");
+        let share = PathBuf::from(r"\\sleeping-nas\share");
         fs.insert_many(&share, 3);
         fs.hang(&share);
         let (svc, events, _) =
@@ -1080,7 +1080,7 @@ mod tests {
     #[test]
     fn a_probe_refused_at_once_waits_for_the_listing() {
         let fs = FakeFs::new();
-        let share = PathBuf::from("//192.168.1.100/photos");
+        let share = PathBuf::from(r"\\192.168.1.100\photos");
         fs.insert_many(&share, 3);
         fs.hang(&share);
         let (svc, events, _) =
@@ -1120,7 +1120,7 @@ mod tests {
     #[test]
     fn an_unresolved_name_waits_for_the_listing() {
         let fs = FakeFs::new();
-        let share = PathBuf::from("//文件服务器/共享文件夹");
+        let share = PathBuf::from(r"\\文件服务器\共享文件夹");
         fs.insert_many(&share, 3);
         // The listing takes a while (connecting), so the probe answers first.
         fs.hang(&share);
@@ -1150,7 +1150,7 @@ mod tests {
     #[test]
     fn local_folders_are_not_probed() {
         let fs = FakeFs::new();
-        let local = PathBuf::from("C:/local");
+        let local = PathBuf::from(r"C:\local");
         fs.insert_many(&local, 2);
         let (svc, events, _) = network_service(fs, crate::net::Reach::Down);
         svc.navigate(local.clone(), opts(false));
@@ -1165,7 +1165,7 @@ mod tests {
     #[test]
     fn network_folders_show_their_last_contents_first() {
         let fs = FakeFs::new();
-        let share = PathBuf::from("//nas/share/docs");
+        let share = PathBuf::from(r"\\nas\share\docs");
         fs.insert_many(&share, 4);
         let (svc, events, probe) =
             network_service(Arc::clone(&fs) as Arc<dyn Fs>, crate::net::Reach::Up);
@@ -1213,7 +1213,7 @@ mod tests {
     #[test]
     fn network_folders_are_rechecked_on_request() {
         let fs = FakeFs::new();
-        let share = PathBuf::from("//nas/share");
+        let share = PathBuf::from(r"\\nas\share");
         fs.insert_dir(
             &share,
             vec![
@@ -1244,7 +1244,7 @@ mod tests {
                     && !delta.upserts.iter().any(|u| &*u.name == "keep.txt")
         )));
         // After switching to a local folder the recheck no longer touches the network folder.
-        svc.navigate(PathBuf::from("C:/elsewhere"), opts(false));
+        svc.navigate(PathBuf::from(r"C:\elsewhere"), opts(false));
         std::thread::sleep(Duration::from_millis(300));
         let calls = fs.read_dir_calls();
         svc.recheck();
@@ -1282,7 +1282,7 @@ mod tests {
             }
         }
         let fake = FakeFs::new();
-        let dir = PathBuf::from("//slow/share");
+        let dir = PathBuf::from(r"\\slow\share");
         fake.insert_many(&dir, 100); // ~500ms
         let (svc, events) = service(Arc::new(SlowIterFs(fake)));
         svc.navigate(dir, opts(false));
@@ -1299,7 +1299,7 @@ mod tests {
     #[test]
     fn watch_events_become_deltas_and_stop_when_stale() {
         let fs = FakeFs::new();
-        let dir = PathBuf::from("C:/w");
+        let dir = PathBuf::from(r"C:\w");
         fs.insert_many(&dir, 2);
         let (svc, events) = service(Arc::clone(&fs) as Arc<dyn Fs>);
         svc.navigate(dir.clone(), opts(true));
@@ -1337,7 +1337,7 @@ mod tests {
     #[test]
     fn idle_watch_does_not_poll_and_quits_when_left() {
         let fs = FakeFs::new();
-        let dir = PathBuf::from("C:/idle");
+        let dir = PathBuf::from(r"C:\idle");
         fs.insert_many(&dir, 3);
         let (svc, events) = service(Arc::clone(&fs) as Arc<dyn Fs>);
         svc.navigate(dir.clone(), opts(true));
@@ -1367,7 +1367,7 @@ mod tests {
 
         // Leaving the folder wakes the thread to quit (well before any polling interval).
         let left = Instant::now();
-        svc.navigate(PathBuf::from("C:/elsewhere"), opts(false));
+        svc.navigate(PathBuf::from(r"C:\elsewhere"), opts(false));
         while fs.watcher_count(&dir) > 0 {
             assert!(
                 left.elapsed() < Duration::from_secs(2),
@@ -1407,7 +1407,7 @@ mod tests {
             }
         }
         let (svc, events) = service(Arc::new(PanicFs));
-        svc.navigate(PathBuf::from("C:/x"), opts(false));
+        svc.navigate(PathBuf::from(r"C:\x"), opts(false));
         assert!(wait_for(&events, Duration::from_secs(2), |e| matches!(
             e,
             IoEvent::ListFailed { .. }
@@ -1417,7 +1417,7 @@ mod tests {
     #[test]
     fn missing_dir_reports_failure() {
         let (svc, events) = service(FakeFs::new());
-        svc.navigate(PathBuf::from("C:/nope"), opts(false));
+        svc.navigate(PathBuf::from(r"C:\nope"), opts(false));
         assert!(wait_for(&events, Duration::from_secs(2), |e| matches!(
             e,
             IoEvent::ListFailed { .. }
@@ -1429,7 +1429,7 @@ mod tests {
     #[test]
     fn file_paths_are_reported_as_files() {
         let fs = FakeFs::new();
-        let dir = PathBuf::from("//nas/team/報告/Monthly/202611");
+        let dir = PathBuf::from(r"\\nas\team\報告\Monthly\202611");
         fs.insert_dir(
             &dir,
             vec![Entry::new(
@@ -1483,7 +1483,7 @@ mod tests {
                 kind: 3 | 0x8000_0000,
             },
         ]);
-        let server = PathBuf::from("//nas");
+        let server = PathBuf::from(r"\\nas");
         let hidden_off = ListOptions {
             show_hidden: false,
             ..opts(true)
@@ -1533,7 +1533,7 @@ mod tests {
         let (svc, events) = service(FakeFs::new());
         let svc = svc.with_probe(Arc::new(HungProbe));
         let started = Instant::now();
-        let generation = svc.navigate(PathBuf::from("//sleeping-nas"), opts(false));
+        let generation = svc.navigate(PathBuf::from(r"\\sleeping-nas"), opts(false));
         assert!(wait_for(&events, Duration::from_secs(3), |e| matches!(
             e,
             IoEvent::ListFailed { generation: g, kind: FailKind::Offline, .. } if *g == generation
@@ -1546,7 +1546,7 @@ mod tests {
     fn fake_fs_panics_on_ui_thread() {
         crate::fs::mark_ui_thread();
         let fs = FakeFs::new();
-        let _ = fs.read_dir(Path::new("C:/"));
+        let _ = fs.read_dir(Path::new(r"C:\"));
     }
 
     /// The list shown after everything received so far: the complete listing, then each delta.
@@ -1587,7 +1587,7 @@ mod tests {
     #[test]
     fn a_rename_that_only_changes_case_leaves_one_item() {
         let fs = FakeFs::new();
-        let dir = PathBuf::from("C:/w");
+        let dir = PathBuf::from(r"C:\w");
         fs.insert_dir(
             &dir,
             vec![Entry::new("report.txt", EntryKind::File, 1, None, 0)],
@@ -1719,7 +1719,7 @@ mod tests {
     fn described_changes_need_no_stat() {
         const HIDDEN: u32 = 0x2;
         let fake = FakeFs::new();
-        let dir = PathBuf::from("C:/w");
+        let dir = PathBuf::from(r"C:\w");
         fake.insert_many(&dir, 3);
         let fs = Arc::new(Describing {
             inner: Arc::clone(&fake),
@@ -1781,7 +1781,7 @@ mod tests {
     fn many_watched_folders_share_the_watch_thread() {
         let fs = FakeFs::new();
         let dirs: Vec<PathBuf> = (0..8)
-            .map(|i| PathBuf::from(format!("C:/tab{i}")))
+            .map(|i| PathBuf::from(format!(r"C:\tab{i}")))
             .collect();
         let services: Vec<(DirService, Events)> = dirs
             .iter()
@@ -1835,7 +1835,7 @@ mod tests {
     #[test]
     fn folder_shortcut_emits_folder_shortcut_instead_of_listing() {
         let fs = FakeFs::new();
-        let dir = PathBuf::from("C:/NetHood/share");
+        let dir = PathBuf::from(r"C:\NetHood\share");
         let hidden_system = 0x02 | 0x04;
         fs.insert_dir(
             &dir,
@@ -1870,7 +1870,7 @@ mod tests {
     #[test]
     fn folder_without_clsid2_lists_normally() {
         let fs = FakeFs::new();
-        let dir = PathBuf::from("C:/NormalFolder");
+        let dir = PathBuf::from(r"C:\NormalFolder");
         fs.insert_dir(
             &dir,
             vec![

@@ -378,15 +378,15 @@ mod tests {
 
     #[test]
     fn volume_keys_ignore_case_and_verbatim_prefixes() {
-        assert_eq!(volume_key(Path::new("e:/photos")).as_deref(), Some("E:"));
+        assert_eq!(volume_key(Path::new(r"e:\photos")).as_deref(), Some("E:"));
         assert_eq!(
-            volume_key(Path::new("//?/E:/photos")).as_deref(),
+            volume_key(Path::new(r"\\?\E:\photos")).as_deref(),
             Some("E:")
         );
-        assert_eq!(volume_key(Path::new("E:/")).as_deref(), Some("E:"));
+        assert_eq!(volume_key(Path::new(r"E:\")).as_deref(), Some("E:"));
         assert_eq!(
-            volume_key(Path::new("//NAS/Share/docs")).as_deref(),
-            Some("//nas/share")
+            volume_key(Path::new(r"\\NAS\Share\docs")).as_deref(),
+            Some(r"\\nas\share")
         );
         assert_eq!(volume_key(Path::new(r"relative\path")), None);
     }
@@ -396,9 +396,9 @@ mod tests {
         let registry = Registry::default();
         let usb = Arc::new(Counts::default());
         let system = Arc::new(Counts::default());
-        let _a = watch(&registry, "E:/photos", &usb);
-        let _b = watch(&registry, "e:/music", &usb);
-        let _c = watch(&registry, "C:/Users", &system);
+        let _a = watch(&registry, r"E:\photos", &usb);
+        let _b = watch(&registry, r"e:\music", &usb);
+        let _c = watch(&registry, r"C:\Users", &system);
         assert_eq!(usb.opened.load(Ordering::SeqCst), 2);
 
         assert_eq!(registry.release("E:"), 2);
@@ -430,7 +430,7 @@ mod tests {
         let registry = Registry::default();
         let counts = Arc::new(Counts::default());
         registry.release("F:");
-        let _w = watch(&registry, "F:/new", &counts);
+        let _w = watch(&registry, r"F:\new", &counts);
         assert_eq!(counts.opened.load(Ordering::SeqCst), 0);
         registry.rearm("F:");
         assert_eq!(counts.opened.load(Ordering::SeqCst), 1);
@@ -440,8 +440,8 @@ mod tests {
     fn a_removed_volume_is_not_reopened_and_dropped_watches_are_gone() {
         let registry = Registry::default();
         let counts = Arc::new(Counts::default());
-        let kept = watch(&registry, "G:/a", &counts);
-        let dropped = watch(&registry, "G:/b", &counts);
+        let kept = watch(&registry, r"G:\a", &counts);
+        let dropped = watch(&registry, r"G:\b", &counts);
         drop(dropped);
         assert_eq!(
             registry.release("G:"),
@@ -457,7 +457,7 @@ mod tests {
         );
         assert_eq!(registry.open_on("G:"), 0);
         // A new drive with the same letter is watched normally.
-        let _fresh = watch(&registry, "G:/c", &counts);
+        let _fresh = watch(&registry, r"G:\c", &counts);
         assert_eq!(registry.open_on("G:"), 1);
         drop(kept);
     }
@@ -471,16 +471,16 @@ mod tests {
         let registry = Registry::default();
         let inside = Arc::new(Counts::default());
         let others = Arc::new(Counts::default());
-        let _folder = watch(&registry, "C:/Projects/FolderA", &inside);
-        let _dev = watch(&registry, "c:/projects/foldera/DEV", &inside);
-        let _parent = watch(&registry, "C:/Projects", &others);
-        let _beside = watch(&registry, "C:/Projects/FolderAB", &others);
+        let _folder = watch(&registry, r"C:\Projects\FolderA", &inside);
+        let _dev = watch(&registry, r"c:\projects\foldera\DEV", &inside);
+        let _parent = watch(&registry, r"C:\Projects", &others);
+        let _beside = watch(&registry, r"C:\Projects\FolderAB", &others);
 
-        let hold = registry.hold([Path::new("C:/Projects/FolderA/")]);
+        let hold = registry.hold([Path::new(r"C:\Projects\FolderA\")]);
         assert_eq!(inside.closed.load(Ordering::SeqCst), 2);
         assert_eq!(others.closed.load(Ordering::SeqCst), 0);
         assert_eq!(registry.open_on("C:"), 2);
-        let _new = watch(&registry, "C:/Projects/FolderA/new", &inside);
+        let _new = watch(&registry, r"C:\Projects\FolderA\new", &inside);
         assert_eq!(
             inside.opened.load(Ordering::SeqCst),
             2,
@@ -494,7 +494,7 @@ mod tests {
         assert_eq!(others.rescans.load(Ordering::SeqCst), 0, "never closed");
 
         // Nothing watched inside: nothing to close or open.
-        drop(registry.hold([Path::new("C:/Elsewhere")]));
+        drop(registry.hold([Path::new(r"C:\Elsewhere")]));
         assert_eq!(registry.open_on("C:"), 5);
         assert_eq!(inside.rescans.load(Ordering::SeqCst), 3);
     }
@@ -506,9 +506,9 @@ mod tests {
     fn a_moved_folder_is_not_watched_again_and_overlapping_holds_wait_for_each_other() {
         let registry = Registry::default();
         let counts = Arc::new(Counts::default());
-        let _dev = watch(&registry, "C:/Projects/FolderA/dev", &counts);
-        let outer = registry.hold([Path::new("C:/Projects/FolderA")]);
-        let inner = registry.hold([Path::new("C:/Projects/FolderA/dev")]);
+        let _dev = watch(&registry, r"C:\Projects\FolderA\dev", &counts);
+        let outer = registry.hold([Path::new(r"C:\Projects\FolderA")]);
+        let inner = registry.hold([Path::new(r"C:\Projects\FolderA\dev")]);
         drop(inner);
         assert_eq!(registry.open_on("C:"), 0, "the outer hold still lasts");
         counts.gone.store(true, Ordering::SeqCst);
@@ -527,10 +527,10 @@ mod tests {
         let registry = Registry::default();
         let inside = Arc::new(Counts::default());
         let other = Arc::new(Counts::default());
-        let _a = watch(&registry, "E:/a/b", &inside);
-        let _c = watch(&registry, "E:/c", &other);
+        let _a = watch(&registry, r"E:\a\b", &inside);
+        let _c = watch(&registry, r"E:\c", &other);
         registry.release("E:");
-        let move_of_a = registry.hold([Path::new("E:/a")]);
+        let move_of_a = registry.hold([Path::new(r"E:\a")]);
         assert_eq!(registry.rearm("E:"), 1);
         assert_eq!(registry.open_on("E:"), 1);
         drop(move_of_a);
@@ -538,7 +538,7 @@ mod tests {
         assert_eq!(inside.rescans.load(Ordering::SeqCst), 1);
 
         registry.release("E:");
-        drop(registry.hold([Path::new("E:/a")]));
+        drop(registry.hold([Path::new(r"E:\a")]));
         assert_eq!(registry.open_on("E:"), 0, "the drive is still released");
         assert_eq!(registry.rearm("E:"), 2);
     }

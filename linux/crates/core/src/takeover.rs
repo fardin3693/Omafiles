@@ -773,19 +773,19 @@ mod tests {
     fn a_drive_handed_to_explorer_covers_its_folders_while_used() {
         let mut handoff = DriveHandoff::default();
         let t0 = Instant::now();
-        handoff.add(Path::new("E:/"), t0);
-        assert!(handoff.covers(Path::new("E:/"), t0));
-        assert!(handoff.covers(Path::new("e:/Staging/a"), t0));
-        assert!(!handoff.covers(Path::new("D:/"), t0));
-        assert!(!handoff.covers(Path::new("C:/E"), t0));
+        handoff.add(Path::new(r"E:\"), t0);
+        assert!(handoff.covers(Path::new(r"E:\"), t0));
+        assert!(handoff.covers(Path::new(r"e:\Staging\a"), t0));
+        assert!(!handoff.covers(Path::new(r"D:\"), t0));
+        assert!(!handoff.covers(Path::new(r"C:\E"), t0));
         // A request near the end keeps it handed over.
         let almost = HANDOFF_TTL.saturating_sub(Duration::from_secs(1));
         let late = t0 + almost;
-        assert!(handoff.covers(Path::new("E:/"), late));
-        assert!(handoff.covers(Path::new("E:/"), late + almost));
+        assert!(handoff.covers(Path::new(r"E:\"), late));
+        assert!(handoff.covers(Path::new(r"E:\"), late + almost));
         // Without one for that long, it lapses.
         let gone = late + HANDOFF_TTL * 2;
-        assert!(!handoff.covers(Path::new("E:/"), gone));
+        assert!(!handoff.covers(Path::new(r"E:\"), gone));
     }
 
     const FS: ShellAttrs = ShellAttrs {
@@ -804,15 +804,15 @@ mod tests {
     #[test]
     fn takes_over_file_system_folders() {
         for p in [
-            "C:/",
-            "C:",
-            "D:/Projects/報告 2026",
-            "Z:/mapped/share",
-            "//nas/share",
-            "//nas/share/docs",
-            "//wsl$/Ubuntu/home",
-            "//wsl.localhost/Ubuntu",
-            "C:/Users/me/OneDrive",
+            r"C:\",
+            r"C:",
+            r"D:\Projects\報告 2026",
+            r"Z:\mapped\share",
+            r"\\nas\share",
+            r"\\nas\share\docs",
+            r"\\wsl$\Ubuntu\home",
+            r"\\wsl.localhost\Ubuntu",
+            r"C:\Users\me\OneDrive",
         ] {
             assert_eq!(classify(p, FS), Some(folder(p)), "{p} should be taken over");
         }
@@ -853,7 +853,7 @@ mod tests {
             ),
             // Network neighbourhood, a bare server, printers
             ("::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", VIRTUAL),
-            ("//nas", FS),
+            (r"\\nas", FS),
             ("::{2227A280-3AEA-1069-A2DE-08002B30309D}", VIRTUAL),
             // A phone under This PC (MTP)
             (
@@ -874,17 +874,17 @@ mod tests {
             ("ftp://example.com/pub", VIRTUAL),
             // Inside archives
             (
-                "C:/Downloads/a.zip",
+                r"C:\Downloads\a.zip",
                 ShellAttrs {
                     filesystem: true,
                     stream: true,
                 },
             ),
-            ("C:/Downloads/a.zip/inner", VIRTUAL),
-            ("C:/Downloads/b.CAB/x", FS),
+            (r"C:\Downloads\a.zip\inner", VIRTUAL),
+            (r"C:\Downloads\b.CAB\x", FS),
             // Device paths, odd strings
-            ("//?/C:/x", FS),
-            ("//./PhysicalDrive0", FS),
+            (r"\\?\C:\x", FS),
+            (r"\\.\PhysicalDrive0", FS),
             ("", FS),
             ("Desktop", FS),
         ];
@@ -896,12 +896,12 @@ mod tests {
     #[test]
     fn routes_what_the_shell_passes_as_the_folder_handler() {
         let arke = Route::Arke;
-        assert_eq!(route_argument("C:/Users/me"), arke(folder("C:/Users/me")));
-        assert_eq!(route_argument(r#""D:\a b""#), arke(folder("D:/a b")));
-        assert_eq!(route_argument("C:/"), arke(folder("C:/")));
+        assert_eq!(route_argument(r"C:\Users\me"), arke(folder(r"C:\Users\me")));
+        assert_eq!(route_argument(r#""D:\a b""#), arke(folder(r"D:\a b")));
+        assert_eq!(route_argument(r"C:\"), arke(folder(r"C:\")));
         assert_eq!(
-            route_argument("//srv/share/x"),
-            arke(folder("//srv/share/x"))
+            route_argument(r"\\srv\share\x"),
+            arke(folder(r"\\srv\share\x"))
         );
         assert_eq!(
             route_argument("docs"),
@@ -909,12 +909,12 @@ mod tests {
             "relative stays"
         );
         // A bare server (Win+R `\\192.168.1.5`, #676): Arke lists its shares.
-        assert_eq!(route_argument("//nas"), arke(folder("//nas")));
+        assert_eq!(route_argument(r"\\nas"), arke(folder(r"\\nas")));
         assert_eq!(
-            route_argument("//192.168.1.5/"),
-            arke(folder("//192.168.1.5"))
+            route_argument(r"\\192.168.1.5\"),
+            arke(folder(r"\\192.168.1.5"))
         );
-        for not_a_server in ["//?/", "//./", "//", "//nas/share", "C:/"] {
+        for not_a_server in [r"\\?\", r"\\.\", r"\\", r"\\nas\share", r"C:\"] {
             assert_eq!(bare_server(not_a_server), None, "{not_a_server}");
         }
         for home in [
@@ -957,30 +957,30 @@ mod tests {
             explorer("search-ms:query=a&crumb=location:C%3A")
         );
         assert_eq!(route_argument("ftp://host/x"), explorer("ftp://host/x"));
-        assert_eq!(route_argument("//?/C:/x"), explorer("//?/C:/x"));
+        assert_eq!(route_argument(r"\\?\C:\x"), explorer(r"\\?\C:\x"));
         assert_eq!(
-            route_argument("C:/Temp/a.zip/inner"),
-            explorer("C:/Temp/a.zip/inner")
+            route_argument(r"C:\Temp\a.zip\inner"),
+            explorer(r"C:\Temp\a.zip\inner")
         );
     }
 
     #[test]
     fn forward_slash_drive_paths_are_routed_as_backslash_paths() {
         let folder = |p: &str| Route::Arke(Target::Folder(PathBuf::from(p)));
-        assert_eq!(route_argument("E:/notes"), folder("E:/notes"));
-        assert_eq!(route_argument("E:/a/b c/"), folder("E:/a/b c/"));
-        assert_eq!(route_argument("E:/a/b"), folder("E:/a/b"));
-        assert_eq!(route_argument("E:/"), folder("E:/"));
+        assert_eq!(route_argument("E:/notes"), folder(r"E:\notes"));
+        assert_eq!(route_argument("E:/a/b c/"), folder(r"E:\a\b c\"));
+        assert_eq!(route_argument(r"E:\a/b"), folder(r"E:\a\b"));
+        assert_eq!(route_argument("E:/"), folder(r"E:\"));
         // UNC paths keep their shape.
         assert_eq!(
-            route_argument("/server/share/x"),
-            folder("/server/share/x")
+            route_argument(r"\server\share\x"),
+            folder(r"\server\share\x")
         );
         // Explorer is never handed a forward-slash path.
         let Route::Explorer(target) = route_argument("E:/a.zip/inner") else {
             panic!("a path inside an archive goes to Explorer");
         };
-        assert_eq!(target, "E:/a.zip/inner");
+        assert_eq!(target, r"E:\a.zip\inner");
     }
 
     #[test]
@@ -990,7 +990,7 @@ mod tests {
         for arg in [
             "::{26EE0668-A00A-44D7-9371-BEB064C98683}",
             "shell:NetworkPlacesFolder",
-            "C:/Temp/a.zip/inner",
+            r"C:\Temp\a.zip\inner",
         ] {
             let Route::Explorer(target) = route_argument(arg) else {
                 panic!("{arg} should go to Explorer");
@@ -1004,14 +1004,14 @@ mod tests {
     fn explorer_started_on_purpose_is_left_alone() {
         assert!(!watcher_takes(&Target::Home));
         assert!(watcher_takes(&Target::RecycleBin));
-        assert!(watcher_takes(&Target::Folder(PathBuf::from("C:/Users"))));
+        assert!(watcher_takes(&Target::Folder(PathBuf::from(r"C:\Users"))));
     }
 
     #[test]
     fn test_root_filter_limits_what_is_taken() {
-        let root = Path::new("C:/Temp/arke-test");
-        let inside = Target::Folder(PathBuf::from("C:/Temp/arke-test/sub"));
-        let outside = Target::Folder(PathBuf::from("C:/Temp/arke-test2"));
+        let root = Path::new(r"C:\Temp\arke-test");
+        let inside = Target::Folder(PathBuf::from(r"C:\Temp\arke-test\sub"));
+        let outside = Target::Folder(PathBuf::from(r"C:\Temp\arke-test2"));
         assert!(allowed_by_test_root(&inside, None));
         assert!(allowed_by_test_root(&outside, None));
         assert!(allowed_by_test_root(&Target::Home, None));
@@ -1024,33 +1024,33 @@ mod tests {
     #[test]
     fn selected_names_keep_items_of_the_folder() {
         let items = vec![
-            "C:/t/a.txt".to_string(),
-            "c:/T/b.txt".to_string(),
-            "C:/t/sub/deep.txt".to_string(),
-            "C:/t/A.TXT".to_string(),
-            "C:/other/c.txt".to_string(),
+            r"C:\t\a.txt".to_string(),
+            r"c:\T\b.txt".to_string(),
+            r"C:\t\sub\deep.txt".to_string(),
+            r"C:\t\A.TXT".to_string(),
+            r"C:\other\c.txt".to_string(),
             "::{645FF040-5081-101B-9F08-00AA002F954E}".to_string(),
         ];
         assert_eq!(
-            selected_names(Path::new("C:/t/"), &items),
+            selected_names(Path::new(r"C:\t\"), &items),
             vec!["a.txt".to_string(), "b.txt".to_string()]
         );
-        assert!(selected_names(Path::new("C:/t"), &[]).is_empty());
+        assert!(selected_names(Path::new(r"C:\t"), &[]).is_empty());
     }
 
     #[test]
     fn bypass_is_used_once_and_expires() {
         let t0 = Instant::now();
         let mut bypass = Bypass::default();
-        bypass.add(Path::new("C:/t/a.txt"), true, t0);
-        bypass.add(Path::new("C:/x"), false, t0);
+        bypass.add(Path::new(r"C:\t\a.txt"), true, t0);
+        bypass.add(Path::new(r"C:\x"), false, t0);
         assert_eq!(bypass.len(), 2);
         // Selecting a file opens its folder.
-        assert!(!bypass.take(Path::new("C:/t/a.txt"), t0));
-        assert!(bypass.take(Path::new("c:/T/"), t0));
-        assert!(!bypass.take(Path::new("C:/t"), t0), "used up");
+        assert!(!bypass.take(Path::new(r"C:\t\a.txt"), t0));
+        assert!(bypass.take(Path::new(r"c:\T\"), t0));
+        assert!(!bypass.take(Path::new(r"C:\t"), t0), "used up");
         // Expired marks don't count.
-        assert!(!bypass.take(Path::new("C:/x"), t0 + BYPASS_TTL));
+        assert!(!bypass.take(Path::new(r"C:\x"), t0 + BYPASS_TTL));
         assert!(bypass.is_empty());
     }
 
@@ -1071,48 +1071,48 @@ mod tests {
             command_line_arguments(r#""C:\Windows\explorer.exe" /select,"C:\a b\x.txt""#),
             r#"/select,"C:\a b\x.txt""#
         );
-        assert_eq!(command_line_arguments(r"explorer.exe  C:\dir "), "C:/dir");
-        assert_eq!(command_line_arguments("C:/Windows/explorer.exe"), "");
+        assert_eq!(command_line_arguments(r"explorer.exe  C:\dir "), r"C:\dir");
+        assert_eq!(command_line_arguments(r"C:\Windows\explorer.exe"), "");
         assert_eq!(command_line_arguments(r#""C:\Windows\explorer.exe""#), "");
         assert_eq!(command_line_arguments(""), "");
     }
 
     #[test]
     fn parses_what_explorer_is_asked_to_show() {
-        assert_eq!(parse_explorer_args("C:/dir"), launch("C:/dir", None));
-        assert_eq!(parse_explorer_args("C:/dir/"), launch("C:/dir", None));
-        assert_eq!(parse_explorer_args("C:"), launch("C:/", None));
-        assert_eq!(parse_explorer_args("C:/"), launch("C:/", None));
+        assert_eq!(parse_explorer_args(r"C:\dir"), launch(r"C:\dir", None));
+        assert_eq!(parse_explorer_args(r"C:\dir\"), launch(r"C:\dir", None));
+        assert_eq!(parse_explorer_args("C:"), launch(r"C:\", None));
+        assert_eq!(parse_explorer_args(r"C:\"), launch(r"C:\", None));
         assert_eq!(
             parse_explorer_args(r#""D:\a b\報告""#),
-            launch("D:/a b/報告", None)
+            launch(r"D:\a b\報告", None)
         );
         assert_eq!(
             parse_explorer_args(r#""C:\a,b""#),
-            launch("C:/a,b", None),
+            launch(r"C:\a,b", None),
             "quotes keep commas"
         );
         assert_eq!(
-            parse_explorer_args("//nas/share/docs"),
-            launch("//nas/share/docs", None)
+            parse_explorer_args(r"\\nas\share\docs"),
+            launch(r"\\nas\share\docs", None)
         );
         // Switches that don't change where.
-        assert_eq!(parse_explorer_args(r"/e,C:\dir"), launch("C:/dir", None));
+        assert_eq!(parse_explorer_args(r"/e,C:\dir"), launch(r"C:\dir", None));
         assert_eq!(
             parse_explorer_args(r"/n, /e, C:\dir"),
-            launch("C:/dir", None)
+            launch(r"C:\dir", None)
         );
         assert_eq!(
             parse_explorer_args(r#"/separate,"C:\a b""#),
-            launch("C:/a b", None)
+            launch(r"C:\a b", None)
         );
         assert_eq!(
             parse_explorer_args(r"/root,C:\dir"),
-            launch("C:/dir", None)
+            launch(r"C:\dir", None)
         );
         assert_eq!(
             parse_explorer_args(r"/E,/ROOT,C:\dir"),
-            launch("C:/dir", None)
+            launch(r"C:\dir", None)
         );
     }
 
@@ -1120,29 +1120,29 @@ mod tests {
     fn parses_select_as_the_parent_folder_and_a_name() {
         assert_eq!(
             parse_explorer_args(r"/select,C:\dir\x.txt"),
-            launch("C:/dir", Some("x.txt"))
+            launch(r"C:\dir", Some("x.txt"))
         );
         assert_eq!(
             parse_explorer_args(r#"/select,"C:\a b\x y.txt""#),
-            launch("C:/a b", Some("x y.txt"))
+            launch(r"C:\a b", Some("x y.txt"))
         );
         assert_eq!(
             parse_explorer_args(r#"/select, "C:\a b\x.txt""#),
-            launch("C:/a b", Some("x.txt")),
+            launch(r"C:\a b", Some("x.txt")),
             "a space after the comma"
         );
         assert_eq!(
             parse_explorer_args(r"/SELECT,C:\dir\sub\"),
-            launch("C:/dir", Some("sub")),
+            launch(r"C:\dir", Some("sub")),
             "selecting a folder opens its parent"
         );
         assert_eq!(
             parse_explorer_args(r"/select,C:\x.txt"),
-            launch("C:/", Some("x.txt"))
+            launch(r"C:\", Some("x.txt"))
         );
         assert_eq!(
             parse_explorer_args(r"/e,/select,\\nas\share\a.txt"),
-            launch("//nas/share", Some("a.txt"))
+            launch(r"\\nas\share", Some("a.txt"))
         );
         // A drive (This PC) or a namespace item: not understood.
         assert_eq!(parse_explorer_args(r"/select,C:\"), None);
@@ -1181,14 +1181,14 @@ mod tests {
             "/root,/idlist,:1234:5678",
             "docs",
             r".\docs",
-            "C:/Program Files",
-            "C:/a,b",
+            r"C:\Program Files",
+            r"C:\a,b",
             r#""C:\unclosed"#,
-            "C:/a/../b",
+            r"C:\a\..\b",
             "C:/dir",
             "shell:Downloads",
             "file:///C:/dir",
-            "C:/a C:/b",
+            r"C:\a C:\b",
             r"/root,C:\a,C:\b",
             r"/select,C:\a\x,/select,C:\b\y",
             // Switches alone, or with nothing after them.
@@ -1204,19 +1204,19 @@ mod tests {
             // Relative, drive-relative and UNC forms Arke can't name for certain.
             ".",
             r"..\dir",
-            "C:dir",
-            "/dir",
-            "//",
-            "//?/C:/dir",
-            "//./C:/dir",
+            r"C:dir",
+            r"\dir",
+            r"\\",
+            r"\\?\C:\dir",
+            r"\\.\C:\dir",
             // Spellings Explorer shows differently, streams, namespace junctions.
-            "C://dir",
-            "C:/a//b",
+            r"C:\\dir",
+            r"C:\a\\b",
             r#""C:\dir ""#,
-            "C:/dir.",
-            "C:/dir::$INDEX_ALLOCATION",
-            "C:/a:b",
-            "C:/GodMode.{ED7BA470-8E54-465E-825C-99712043E01C}",
+            r"C:\dir.",
+            r"C:\dir::$INDEX_ALLOCATION",
+            r"C:\a:b",
+            r"C:\GodMode.{ED7BA470-8E54-465E-825C-99712043E01C}",
             r"/select,C:\x.{645FF040-5081-101B-9F08-00AA002F954E}\a.txt",
             // Shell names: only the Recycle Bin and This PC; nothing below a namespace.
             "shell:RecycleBinFolder\\",
@@ -1235,7 +1235,7 @@ mod tests {
     fn parses_other_spellings_explorer_accepts() {
         assert_eq!(
             parse_explorer_args(r#"/select,"C:\a,b\x,y.txt""#),
-            launch("C:/a,b", Some("x,y.txt")),
+            launch(r"C:\a,b", Some("x,y.txt")),
             "quoted commas in a selection"
         );
         assert_eq!(
@@ -1249,22 +1249,22 @@ mod tests {
         );
         assert_eq!(
             parse_explorer_args("\tC:\\dir\t/n"),
-            launch("C:/dir", None),
+            launch(r"C:\dir", None),
             "tabs separate too; a switch after the object"
         );
         assert_eq!(
             parse_explorer_args(r#"C:\"a b"\c"#),
-            launch("C:/a b/c", None),
+            launch(r"C:\a b\c", None),
             "quotes inside a token"
         );
         assert_eq!(
-            parse_explorer_args("//wsl$/Ubuntu/home"),
-            launch("//wsl$/Ubuntu/home", None)
+            parse_explorer_args(r"\\wsl$\Ubuntu\home"),
+            launch(r"\\wsl$\Ubuntu\home", None)
         );
-        assert_eq!(parse_explorer_args("C:/a {b}/c"), None, "unquoted space");
+        assert_eq!(parse_explorer_args(r"C:\a {b}\c"), None, "unquoted space");
         assert_eq!(
             parse_explorer_args(r#""C:\a {b}""#),
-            launch("C:/a {b}", None),
+            launch(r"C:\a {b}", None),
             "braces without a dot before them are a plain name"
         );
         assert_eq!(
@@ -1278,7 +1278,7 @@ mod tests {
     fn command_line_arguments_edge_cases() {
         assert_eq!(
             command_line_arguments(r#""C:\Windows\explorer.exe"C:\dir"#),
-            "C:/dir",
+            r"C:\dir",
             "no space after the quoted program"
         );
         assert_eq!(
@@ -1403,12 +1403,12 @@ mod tests {
     fn a_target_goes_back_once_per_give_back() {
         let mut back = GivenBack::default();
         assert!(!back.take(&Target::RecycleBin));
-        back.add(folder("C:/Work"));
+        back.add(folder(r"C:\Work"));
         back.add(Target::RecycleBin);
         back.add(Target::RecycleBin);
-        assert!(!back.take(&folder("C:/Other")));
-        assert!(back.take(&folder("c:/work/")));
-        assert!(!back.take(&folder("C:/Work")), "used up");
+        assert!(!back.take(&folder(r"C:\Other")));
+        assert!(back.take(&folder(r"c:\work\")));
+        assert!(!back.take(&folder(r"C:\Work")), "used up");
         assert!(back.take(&Target::RecycleBin));
         assert!(back.take(&Target::RecycleBin), "given back twice");
         assert!(!back.take(&Target::RecycleBin));
@@ -1417,8 +1417,8 @@ mod tests {
     #[test]
     fn launch_target_gives_the_watchers_answer() {
         let disk = |p: &Path| match p.to_str().unwrap_or_default() {
-            "C:/dir" | "C:/dir/sub" | "C:/" | "C:/t.zip/inner" => OnDisk::Folder,
-            "C:/dir/x.txt" | "C:/t.zip" | "C:/x.txt" => OnDisk::File,
+            r"C:\dir" | r"C:\dir\sub" | r"C:\" | r"C:\t.zip\inner" => OnDisk::Folder,
+            r"C:\dir\x.txt" | r"C:\t.zip" | r"C:\x.txt" => OnDisk::File,
             _ => OnDisk::Unknown,
         };
         let target = |args: &str| {
@@ -1426,10 +1426,10 @@ mod tests {
             assert!(!launched.unchecked, "{args}: looked at");
             Some(launched.target)
         };
-        assert_eq!(target("C:/dir"), Some(folder("C:/dir")));
-        assert_eq!(target(r"/select,C:\dir\x.txt"), Some(folder("C:/dir")));
-        assert_eq!(target(r"/select,C:\dir\sub"), Some(folder("C:/dir")));
-        assert_eq!(target(r"/select,C:\x.txt"), Some(folder("C:/")));
+        assert_eq!(target(r"C:\dir"), Some(folder(r"C:\dir")));
+        assert_eq!(target(r"/select,C:\dir\x.txt"), Some(folder(r"C:\dir")));
+        assert_eq!(target(r"/select,C:\dir\sub"), Some(folder(r"C:\dir")));
+        assert_eq!(target(r"/select,C:\x.txt"), Some(folder(r"C:\")));
         assert_eq!(target("shell:RecycleBinFolder"), Some(Target::RecycleBin));
         // Home and This PC: what File Explorer started on purpose shows; the watcher leaves it.
         for home in [HOME, THIS_PC, "shell:MyComputerFolder"] {
@@ -1439,13 +1439,13 @@ mod tests {
         }
         // A file opens in its program; a .zip shows as a folder (a stream); missing paths and
         // missing selections make Explorer open its default folder.
-        assert_eq!(target("C:/dir/x.txt"), None);
-        assert_eq!(target("C:/t.zip"), None);
-        assert_eq!(target("C:/t.zip/inner"), None);
-        assert_eq!(target("C:/missing"), None);
+        assert_eq!(target(r"C:\dir\x.txt"), None);
+        assert_eq!(target(r"C:\t.zip"), None);
+        assert_eq!(target(r"C:\t.zip\inner"), None);
+        assert_eq!(target(r"C:\missing"), None);
         assert_eq!(target(r"/select,C:\dir\gone.txt"), None);
-        assert_eq!(target("//nas/share"), None, "unknown: declined");
-        assert_eq!(target("//nas"), None, "a bare server");
+        assert_eq!(target(r"\\nas\share"), None, "unknown: declined");
+        assert_eq!(target(r"\\nas"), None, "a bare server");
         // Control Panel stays in Explorer.
         assert_eq!(
             target("shell:::{26EE0668-A00A-44D7-9371-BEB064C98683}"),
@@ -1459,9 +1459,9 @@ mod tests {
     fn launch_target_takes_network_folders_unchecked() {
         let disk = |p: &Path| {
             let text = p.to_str().unwrap_or_default();
-            if text.starts_with("//") || text.starts_with("Z:/") {
+            if text.starts_with(r"\\") || text.starts_with(r"Z:\") {
                 OnDisk::Network
-            } else if text == "C:/dir" {
+            } else if text == r"C:\dir" {
                 OnDisk::Folder
             } else {
                 OnDisk::Unknown
@@ -1474,34 +1474,34 @@ mod tests {
                 unchecked: true,
             })
         };
-        assert_eq!(launched("//nas/share"), unchecked("//nas/share"));
-        assert_eq!(launched("//nas/share/pic/"), unchecked("//nas/share/pic"));
+        assert_eq!(launched(r"\\nas\share"), unchecked(r"\\nas\share"));
+        assert_eq!(launched(r"\\nas\share\pic\"), unchecked(r"\\nas\share\pic"));
         assert_eq!(
-            launched("//wsl$/Ubuntu/home"),
-            unchecked("//wsl$/Ubuntu/home")
+            launched(r"\\wsl$\Ubuntu\home"),
+            unchecked(r"\\wsl$\Ubuntu\home")
         );
-        assert_eq!(launched("Z:/mapped"), unchecked("Z:/mapped"));
-        assert_eq!(launched("Z:/"), unchecked("Z:/"));
+        assert_eq!(launched(r"Z:\mapped"), unchecked(r"Z:\mapped"));
+        assert_eq!(launched(r"Z:\"), unchecked(r"Z:\"));
         assert_eq!(
             launched(r"/select,\\nas\share\pic\a.jpg"),
-            unchecked("//nas/share/pic")
+            unchecked(r"\\nas\share\pic")
         );
         assert_eq!(
             launched(r"/select,Z:\mapped\a.jpg"),
-            unchecked("Z:/mapped")
+            unchecked(r"Z:\mapped")
         );
         // What `classify` refuses is never asked about, network or not.
-        assert_eq!(launched("//nas"), None);
-        assert_eq!(launched("//nas/share/t.zip/inner"), None);
+        assert_eq!(launched(r"\\nas"), None);
+        assert_eq!(launched(r"\\nas\share\t.zip\inner"), None);
         // Local: looked at, or declined when not.
         assert_eq!(
-            launched("C:/dir"),
+            launched(r"C:\dir"),
             Some(Launched {
-                target: folder("C:/dir"),
+                target: folder(r"C:\dir"),
                 unchecked: false,
             })
         );
-        assert_eq!(launched("D:/unknown"), None);
+        assert_eq!(launched(r"D:\unknown"), None);
         assert_eq!(launched(r"/select,C:\dir\unknown.txt"), None);
     }
 
@@ -1509,12 +1509,12 @@ mod tests {
     fn bypass_holds_without_using_up() {
         let t0 = Instant::now();
         let mut bypass = Bypass::default();
-        bypass.add(Path::new("C:/t/a.txt"), true, t0);
-        assert!(bypass.holds(Path::new("C:/T"), t0));
-        assert!(bypass.holds(Path::new("C:/t"), t0), "still there");
-        assert!(!bypass.holds(Path::new("C:/t/a.txt"), t0));
-        assert!(!bypass.holds(Path::new("C:/t"), t0 + BYPASS_TTL));
-        assert!(bypass.take(Path::new("C:/t"), t0));
+        bypass.add(Path::new(r"C:\t\a.txt"), true, t0);
+        assert!(bypass.holds(Path::new(r"C:\T"), t0));
+        assert!(bypass.holds(Path::new(r"C:\t"), t0), "still there");
+        assert!(!bypass.holds(Path::new(r"C:\t\a.txt"), t0));
+        assert!(!bypass.holds(Path::new(r"C:\t"), t0 + BYPASS_TTL));
+        assert!(bypass.take(Path::new(r"C:\t"), t0));
     }
 
     /// #913: the same target coming back more than [`REPEAT_LIMIT`] times within
@@ -1526,32 +1526,32 @@ mod tests {
         let window = u64::try_from(REPEAT_WINDOW.as_millis()).unwrap_or(u64::MAX);
         let mut t = 1_000_000;
         for _ in 0..REPEAT_LIMIT {
-            assert_eq!(repeats.note("C:/dl/w.7z", t), Repeat::Go);
+            assert_eq!(repeats.note(r"C:\dl\w.7z", t), Repeat::Go);
             t += 130;
         }
         assert_eq!(
-            repeats.note("c:/DL/W.7z", t),
+            repeats.note(r"c:\DL\W.7z", t),
             Repeat::Stop { first: true },
             "the loop the email showed, a request every 130 ms"
         );
         t += 130;
         assert_eq!(
-            repeats.note("C:/dl/w.7z/", t),
+            repeats.note(r"C:\dl\w.7z\", t),
             Repeat::Stop { first: false },
             "logged once"
         );
-        assert_eq!(repeats.note("C:/dl/other.7z", t), Repeat::Go);
+        assert_eq!(repeats.note(r"C:\dl\other.7z", t), Repeat::Go);
         // Still coming: still stopped.
         for _ in 0..20 {
             t += 130;
             assert_eq!(
-                repeats.note("C:/dl/w.7z", t),
+                repeats.note(r"C:\dl\w.7z", t),
                 Repeat::Stop { first: false }
             );
         }
         // Quiet for the whole window: asked once more, it goes.
         t += window;
-        assert_eq!(repeats.note("C:/dl/w.7z", t), Repeat::Go);
+        assert_eq!(repeats.note(r"C:\dl\w.7z", t), Repeat::Go);
         // Requests spread out wider than the window never stop.
         let mut spread = Repeats::default();
         for n in 0..10 {
@@ -1579,7 +1579,7 @@ mod tests {
         assert_eq!(
             garbage,
             Repeats {
-                seen: vec![("c:/a".to_owned(), 12), ("c:/a".to_owned(), 13)],
+                seen: vec![(r"c:\a".to_owned(), 12), (r"c:\a".to_owned(), 13)],
                 stopped: Vec::new(),
             }
         );
@@ -1590,7 +1590,7 @@ mod tests {
 
     #[test]
     fn targets_have_keys() {
-        assert_eq!(target_key(&folder("C:/dl")), "C:/dl");
+        assert_eq!(target_key(&folder(r"C:\dl")), r"C:\dl");
         assert_eq!(target_key(&Target::Home), HOME);
         assert_eq!(target_key(&Target::RecycleBin), RECYCLE_BIN);
     }
@@ -1599,10 +1599,10 @@ mod tests {
     fn bypass_counts_repeated_reveals() {
         let t0 = Instant::now();
         let mut bypass = Bypass::default();
-        bypass.add(Path::new("C:/t"), false, t0);
-        bypass.add(Path::new("C:/t"), false, t0 + Duration::from_secs(1));
-        assert!(bypass.take(Path::new("C:/t"), t0 + Duration::from_secs(2)));
-        assert!(bypass.take(Path::new("C:/t"), t0 + Duration::from_secs(2)));
-        assert!(!bypass.take(Path::new("C:/t"), t0 + Duration::from_secs(2)));
+        bypass.add(Path::new(r"C:\t"), false, t0);
+        bypass.add(Path::new(r"C:\t"), false, t0 + Duration::from_secs(1));
+        assert!(bypass.take(Path::new(r"C:\t"), t0 + Duration::from_secs(2)));
+        assert!(bypass.take(Path::new(r"C:\t"), t0 + Duration::from_secs(2)));
+        assert!(!bypass.take(Path::new(r"C:\t"), t0 + Duration::from_secs(2)));
     }
 }
