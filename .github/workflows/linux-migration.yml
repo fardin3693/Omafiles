@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  checks: write # the failure-report step posts the full test failures as a check run
 
 concurrency:
   group: linux-migration-${{ github.ref }}
@@ -89,12 +90,8 @@ jobs:
             >"$LOG" 2>&1 && exit 0
           code=$?
           { echo "### test portable crates FAILED"; echo '```'; tail -250 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          {
-            echo "FAILED TESTS:"
-            grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -200
-            echo "PANIC SECTIONS:"
-            awk '/^---- .* stdout ----$/{p=14} p{print; p--}' "$LOG" | head -400
-          } | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
+          grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -45 | \
+          sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
             sed 's/^/::error title=portable tests failed::/' ; echo
           exit "$code"
       - name: app tests (fakes + source checks)
@@ -105,14 +102,37 @@ jobs:
           cargo test --locked -p arke-app >"$LOG" 2>&1 && exit 0
           code=$?
           { echo "### app tests FAILED"; echo '```'; tail -300 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          {
-            echo "FAILED TESTS:"
-            grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -200
-            echo "PANIC SECTIONS:"
-            awk '/^---- .* stdout ----$/{p=14} p{print; p--}' "$LOG" | head -500
-          } | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
+          grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -45 | \
+          sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
             sed 's/^/::error title=app tests failed::/' ; echo
           exit "$code"
+      # The full failure report (every failed test name + its panic section + log tail) as a
+      # check run: annotations cap at ~4 KB and raw logs are unreachable from the sandbox,
+      # but check-run output is 64 KB and readable through api.github.com.
+      - name: publish failure report
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPORT=/tmp/failure-report.md
+          {
+            echo "# linux-migration failure report"
+            echo "commit: $GITHUB_SHA  run: $GITHUB_RUN_ID"
+            for spec in "portable:/tmp/test-portable.log" "app:/tmp/test-app.log"; do
+              label=${spec%%:*}; log=${spec#*:}
+              [ -f "$log" ] || continue
+              echo; echo "## $label tests"
+              echo '### failed tests'; grep -E '^test [^ ]+ \.\.\. FAILED$' "$log" || true
+              echo '### panic sections'; awk '/^---- .* stdout ----$/{p=20} p{print; p--}' "$log" || true
+              echo '### log tail'; tail -120 "$log" || true
+            done
+          } > "$REPORT"
+          # Keep under the 64 KB output.summary limit.
+          head -c 60000 "$REPORT" > "$REPORT.trim" && mv "$REPORT.trim" "$REPORT"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+            -f name="failure report" -f head_sha="$GITHUB_SHA" -f status=completed \
+            -f conclusion=failure -f output[title]="test failures" \
+            -F output[summary]="@$REPORT" || echo "::warning::could not publish failure report"
       - name: sccache stats
         if: always()
         run: sccache --show-stats
