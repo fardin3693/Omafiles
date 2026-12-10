@@ -1,0 +1,91 @@
+# Linux port verification. The agent sandbox cannot compile Rust (its network allowlist
+# blocks rust-lang.org and crates.io), so this workflow is the compiler for every phase of
+# the migration living in linux/ (see linux/MIGRATION.md). Docs-only pushes are filtered
+# out by the paths below; code pushes and manual dispatches run the full loop.
+name: linux-migration
+
+on:
+  push:
+    branches: [arena/a07e12fd-omafiles]
+    paths:
+      - "linux/crates/**"
+      - "linux/tools/**"
+      - "linux/third_party/**"
+      - "linux/Cargo.toml"
+      - "linux/Cargo.lock"
+      - "linux/rust-toolchain.toml"
+      - ".github/workflows/linux-migration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-migration-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
+jobs:
+  verify:
+    name: check · build · test (linux port)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: linux
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+    steps:
+      # Pinned to commit SHAs, same as the root ci.yml.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Same system libraries the root CI's portable job installs (GPUI's Linux platform
+      # links these), plus libxkbcommon-dev (the non-X11 one GPUI's Wayland side needs) and
+      # dbus (tray/portal work in M2).
+      - name: system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libfontconfig-dev libwayland-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libx11-dev libx11-xcb-dev libxcb1-dev \
+            libvulkan-dev libssl-dev libzstd-dev libdbus-1-dev pkg-config
+      # rust-toolchain.toml in linux/ pins 1.100.0; `rustup show` installs the pinned toolchain.
+      - name: toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          working-directory: linux
+          shared-key: linux-migration
+      # sccache keeps what rust-cache can't: rust-cache drops path dependencies (the
+      # third_party GPUI copies) before saving, so GPUI would rebuild every run.
+      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      - name: check portable crates
+        run: >
+          cargo check --locked
+          -p arke-core -p arke-formats -p arke-notes
+          -p arke-remote -p arke-platform -p arke-ui
+      # ARKE_UNPORTED keeps build.rs's Windows-only stop out of the way until M0 makes
+      # Linux a first-class target (then this env and the guard go away).
+      - name: check the app
+        env:
+          ARKE_UNPORTED: "1"
+        run: cargo check --locked -p arke-app
+      - name: build the app
+        env:
+          ARKE_UNPORTED: "1"
+        run: cargo build --locked -p arke-app
+      - name: test portable crates
+        run: >
+          cargo test --locked
+          -p arke-core -p arke-formats -p arke-notes
+          -p arke-remote -p arke-platform
+      - name: app tests (fakes + source checks)
+        env:
+          ARKE_UNPORTED: "1"
+        run: cargo test --locked -p arke-app
+      - name: sccache stats
+        if: always()
+        run: sccache --show-stats
