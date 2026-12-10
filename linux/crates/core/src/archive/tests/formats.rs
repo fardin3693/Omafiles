@@ -72,8 +72,12 @@ fn body() -> Vec<u8> {
 }
 
 fn fixture(name: &str) -> PathBuf {
+    // Component joins: `join("src\\archive\\...")` is one file name on Linux.
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join(r"src\archive\tests\fixtures")
+        .join("src")
+        .join("archive")
+        .join("tests")
+        .join("fixtures")
         .join(name)
 }
 

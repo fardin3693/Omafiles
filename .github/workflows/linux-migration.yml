@@ -79,7 +79,8 @@ jobs:
         run: cargo build --locked -p arke-app
       # Test failures surface as ::error:: annotations (readable via the API) because the
       # sandbox cannot download raw logs (results-receiver host is allowlist-blocked), and
-      # as markdown in the job summary (the run page is public HTML).
+      # as markdown in the job summary (the run page is public HTML). The annotation carries
+      # every failed test name plus the panic sections cargo prints for them.
       - name: test portable crates
         run: |
           LOG=/tmp/test-portable.log
@@ -87,10 +88,13 @@ jobs:
             -p arke-core -p arke-formats -p arke-notes -p arke-remote -p arke-platform \
             >"$LOG" 2>&1 && exit 0
           code=$?
-          { echo "### test portable crates FAILED"; echo '```'; tail -150 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          FAILS=$(grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -40)
-          [ -n "$FAILS" ] || FAILS=$(grep -B2 -A8 -E 'panicked at|error(\[|:)' "$LOG" | tail -60)
-          printf '%s' "$FAILS" | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
+          { echo "### test portable crates FAILED"; echo '```'; tail -250 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "FAILED TESTS:"
+            grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -200
+            echo "PANIC SECTIONS:"
+            awk '/^---- .* stdout ----$/{p=14} p{print; p--}' "$LOG" | head -400
+          } | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
             sed 's/^/::error title=portable tests failed::/' ; echo
           exit "$code"
       - name: app tests (fakes + source checks)
@@ -100,10 +104,13 @@ jobs:
           LOG=/tmp/test-app.log
           cargo test --locked -p arke-app >"$LOG" 2>&1 && exit 0
           code=$?
-          { echo "### app tests FAILED"; echo '```'; tail -200 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          FAILS=$(grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -60)
-          [ -n "$FAILS" ] || FAILS=$(grep -B2 -A8 -E 'panicked at|error(\[|:)' "$LOG" | tail -80)
-          printf '%s' "$FAILS" | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
+          { echo "### app tests FAILED"; echo '```'; tail -300 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "FAILED TESTS:"
+            grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -200
+            echo "PANIC SECTIONS:"
+            awk '/^---- .* stdout ----$/{p=14} p{print; p--}' "$LOG" | head -500
+          } | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
             sed 's/^/::error title=app tests failed::/' ; echo
           exit "$code"
       - name: sccache stats

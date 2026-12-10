@@ -216,7 +216,11 @@ mod tests {
     }
 
     /// A name without a Windows key goes after every real one, in a total order.
+    /// The "no key" form must sort after every real Windows sort key. On Linux `imp::key` is
+    /// always `None`, so every name *is* the fallback form and there are no real keys to sort
+    /// after — the invariant only exists where `LCMapStringEx` does (Windows).
     #[test]
+    #[cfg(windows)]
     fn names_without_a_key_go_last() {
         let mut keys = [key("b"), key("a")];
         keys.sort();

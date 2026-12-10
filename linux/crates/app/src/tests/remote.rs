@@ -568,7 +568,9 @@ fn copying_from_a_phone_downloads_nothing_and_pasting_downloads_with_progress() 
 
 /// A folder moved to a server with a folder link in it, which isn't followed: what can be copied
 /// is, and the original stays, with the reason. Without one it goes to the Recycle Bin.
+/// Windows-only: the test builds a real junction with `cmd /c mklink /J`.
 #[test]
+#[cfg(windows)]
 fn a_moved_folder_with_a_link_in_it_stays() {
     use crate::shell::{Landing, Placed, SettledOp};
     let (tmp, _tmp) = temp_dir("links");

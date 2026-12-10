@@ -978,6 +978,8 @@ fn a_screen_reader_hears_the_update_state(cx: &mut TestAppContext) {
 
 /// An installer that exits before installing (Windows' approval prompt declined, for an all-users
 /// install) leaves Arke open and saying the update didn't happen, instead of Arke being gone.
+/// Windows-only: the fake installer is `cmd /c exit 1223`.
+#[cfg(windows)]
 #[gpui::test]
 fn an_installer_that_stops_early_leaves_arke_open(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -1008,6 +1010,8 @@ fn an_installer_that_stops_early_leaves_arke_open(cx: &mut TestAppContext) {
 
 /// Declining the approval prompt for a downloaded installer keeps the corner notice up with the
 /// reason and Try again, and the sidebar badge; the installer is kept for the retry.
+/// Windows-only: the fake installer is `cmd /c exit 1223`.
+#[cfg(windows)]
 #[gpui::test]
 fn a_declined_installer_keeps_the_notice_with_a_retry(cx: &mut TestAppContext) {
     let fs = FakeFs::new();

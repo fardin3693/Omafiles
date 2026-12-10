@@ -1157,7 +1157,9 @@ mod tests {
 
     /// Scoop registers through its `current` junction and runs the uninstall from the version
     /// folder: the same exe, so "Remove Arke" hands folders back to File Explorer.
+    /// Windows-only: the test builds a real junction with `cmd /c mklink /J`.
     #[test]
+    #[cfg(windows)]
     fn a_registration_through_a_junction_is_this_exe() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let base = tmp_dir.path().to_path_buf();

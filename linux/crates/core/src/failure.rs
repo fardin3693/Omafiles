@@ -272,28 +272,28 @@ mod tests {
     #[test]
     fn retry_picks_the_selected_items_that_hold_failures() {
         let sel = [
-            PathBuf::from(r"C:\t\a.txt"),
-            PathBuf::from(r"C:\t\Folder"),
-            PathBuf::from(r"C:\t\ok.txt"),
-            PathBuf::from(r"C:\t\Folder2"),
+            PathBuf::from("C:/t/a.txt"),
+            PathBuf::from("C:/t/Folder"),
+            PathBuf::from("C:/t/ok.txt"),
+            PathBuf::from("C:/t/Folder2"),
         ];
         let failed = [
-            PathBuf::from(r"c:\t\folder\inner\locked.txt"),
-            PathBuf::from(r"C:\t\a.txt"),
-            PathBuf::from(r"C:\elsewhere\x.txt"),
+            PathBuf::from("c:/t/folder/inner/locked.txt"),
+            PathBuf::from("C:/t/a.txt"),
+            PathBuf::from("C:/elsewhere/x.txt"),
         ];
         assert_eq!(
             retry_targets(&sel, &failed),
             [
-                PathBuf::from(r"C:\t\a.txt"),
-                PathBuf::from(r"C:\t\Folder"),
-                PathBuf::from(r"C:\elsewhere\x.txt"),
+                PathBuf::from("C:/t/a.txt"),
+                PathBuf::from("C:/t/Folder"),
+                PathBuf::from("C:/elsewhere/x.txt"),
             ]
         );
         // "Folder2" is not inside "Folder" just because the name starts the same.
         assert_eq!(
-            retry_targets(&sel, &[PathBuf::from(r"C:\t\Folder2\x")]),
-            [PathBuf::from(r"C:\t\Folder2")]
+            retry_targets(&sel, &[PathBuf::from("C:/t/Folder2/x")]),
+            [PathBuf::from("C:/t/Folder2")]
         );
         assert!(retry_targets(&sel, &[]).is_empty());
     }
