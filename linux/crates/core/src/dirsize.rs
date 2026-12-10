@@ -1128,7 +1128,7 @@ mod tests {
             Some(vec!["users".to_owned()])
         );
         assert_eq!(profiles.way_down(Path::new("C:/Users/me")), None);
-        assert_eq!(profiles.way_down(Path::new(r"D:\")), None);
+        assert_eq!(profiles.way_down(Path::new("D:/")), None);
     }
 
     /// Several roots in one pass count the same as walking each one alone, each into its own
@@ -1357,7 +1357,7 @@ mod tests {
 
     #[test]
     fn sparse_and_compressed_files_fall_back_to_the_estimate() {
-        let missing = Path::new(r"Z:\arke-no-such-folder");
+        let missing = Path::new("Z:/arke-no-such-folder");
         let mut usage = Usage::default();
         // Flagged, but the real size can't be read: rounded up to clusters as before.
         let sparse = Entry::new("a", EntryKind::File, 5000, None, 0x200);

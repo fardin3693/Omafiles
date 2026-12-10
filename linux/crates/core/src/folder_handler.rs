@@ -1024,7 +1024,7 @@ impl BackupStore for FileBackup {
 mod tests {
     use super::*;
 
-    const EXE: &str = r"C:\Apps\Arke\arke.exe";
+    const EXE: &str = "C:/Apps/Arke/arke.exe";
     const OPEN_CMD: &str = r"Software\Classes\Folder\shell\open\command";
     const EXPLORE_CMD: &str = r"Software\Classes\Folder\shell\explore\command";
     const WIN_E_CMD: &str = r"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command";
@@ -1092,7 +1092,7 @@ mod tests {
         assert_eq!(check(false), ComServer::This);
         assert!(asked.lock().is_empty(), "this exe needs no file check");
 
-        let other = r"D:\Tools\arke-0.11.0.exe";
+        let other = "D:/Tools/arke-0.11.0.exe";
         reg.put(COM_SERVER, "", &format!(r#""{other}""#));
         assert_eq!(check(true), ComServer::Other(PathBuf::from(other)));
         assert_eq!(check(false), ComServer::Gone(PathBuf::from(other)));
@@ -1116,7 +1116,7 @@ mod tests {
     fn repairs_a_broken_com_registration_without_backing_it_up() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        apply(&reg, &backup, Path::new(r"D:\Gone\arke.exe")).unwrap();
+        apply(&reg, &backup, Path::new("D:/Gone/arke.exe")).unwrap();
         reg.put_raw(
             COM_SERVER,
             "",
@@ -1222,7 +1222,7 @@ mod tests {
                 "{key} is outside the Folder verbs and the Win+E class"
             );
             assert!(
-                !key.contains(r"\directory") && !key.contains(r"\drive"),
+                !key.contains("/directory") && !key.contains("/drive"),
                 "Directory and Drive stay untouched"
             );
         }
@@ -1312,7 +1312,7 @@ mod tests {
     fn a_release_exe_is_undone_completely() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        let release = Path::new(r"C:\Users\me\Downloads\arke-0.1.1.exe");
+        let release = Path::new("C:/Users/me/Downloads/arke-0.1.1.exe");
         apply(&reg, &backup, release).unwrap();
         let done = restore(&reg, &backup).unwrap();
         assert_eq!(done.left_alone, 0, "nothing mistaken for another program's");
@@ -1337,7 +1337,7 @@ mod tests {
                 created_keys: Vec::new(),
             })
             .unwrap();
-        reg.put(OPEN_CMD, "", &cmd(r"C:\Apps\arke-0.1.1.exe"));
+        reg.put(OPEN_CMD, "", &cmd("C:/Apps/arke-0.1.1.exe"));
         restore(&reg, &backup).unwrap();
         assert_eq!(
             reg.text(OPEN_CMD, ""),
@@ -1353,7 +1353,7 @@ mod tests {
         // An older build created the keys; the backup it left only knows another Arke's values.
         let old_home = r#""D:\dist\arke-test.exe" --home"#;
         reg.put(WIN_E_CMD, "", old_home);
-        reg.put(OPEN_CMD, "", &cmd(r"D:\dist\arke-test.exe"));
+        reg.put(OPEN_CMD, "", &cmd("D:/dist/arke-test.exe"));
         reg.put(OPEN_CMD, "DelegateExecute", STOCK_DELEGATE);
         reg.put(
             r"Software\Classes\Folder\shell\open",
@@ -1402,9 +1402,9 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         // Another file manager registered the same verbs (with a non-empty delegate on one).
-        reg.put(OPEN_CMD, "", &cmd(r"D:\Other\fm.exe"));
+        reg.put(OPEN_CMD, "", &cmd("D:/Other/fm.exe"));
         reg.put(OPEN_CMD, "DelegateExecute", STOCK_DELEGATE);
-        reg.put(EXPLORE_CMD, "", &cmd(r"D:\Other\fm.exe"));
+        reg.put(EXPLORE_CMD, "", &cmd("D:/Other/fm.exe"));
         reg.put(WIN_E_CMD, "", r#""D:\Other\fm.exe""#);
         reg.make_key(r"Software\Classes\Folder");
         let before = reg.snapshot();
@@ -1453,7 +1453,7 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
-        let moved = Path::new(r"E:\Portable\arke.exe");
+        let moved = Path::new("E:/Portable/arke.exe");
         let applied = apply(&reg, &backup, moved).unwrap();
         assert_eq!(
             applied,
@@ -1465,7 +1465,7 @@ mod tests {
         );
         assert_eq!(
             reg.text(EXPLORE_CMD, "").unwrap(),
-            cmd(r"E:\Portable\arke.exe")
+            cmd("E:/Portable/arke.exe")
         );
         assert_eq!(
             reg.text(WIN_E_CMD, "").as_deref(),
@@ -1480,7 +1480,7 @@ mod tests {
     fn a_partial_state_is_completed_and_still_restores() {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
-        reg.put(EXPLORE_CMD, "", &cmd(r"D:\Other\fm.exe"));
+        reg.put(EXPLORE_CMD, "", &cmd("D:/Other/fm.exe"));
         let before = reg.snapshot();
         apply(&reg, &backup, exe()).unwrap();
         // Some of it went missing again (an interrupted run, a cleanup tool).
@@ -1658,10 +1658,10 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
-        reg.put(EXPLORE_CMD, "", &cmd(r"D:\Newer\fm.exe"));
+        reg.put(EXPLORE_CMD, "", &cmd("D:/Newer/fm.exe"));
         let done = restore(&reg, &backup).unwrap();
         assert_eq!(done.left_alone, 1);
-        assert_eq!(reg.text(EXPLORE_CMD, "").unwrap(), cmd(r"D:\Newer\fm.exe"));
+        assert_eq!(reg.text(EXPLORE_CMD, "").unwrap(), cmd("D:/Newer/fm.exe"));
         assert!(reg.text(OPEN_CMD, "").is_none(), "the rest is still undone");
     }
 
@@ -1670,10 +1670,10 @@ mod tests {
         let reg = MemoryRegistry::default();
         let backup = MemoryBackup::default();
         apply(&reg, &backup, exe()).unwrap();
-        reg.put(OPEN_CMD, "", &cmd(r"D:\Newer\fm.exe"));
+        reg.put(OPEN_CMD, "", &cmd("D:/Newer/fm.exe"));
         apply(&reg, &backup, exe()).unwrap();
         restore(&reg, &backup).unwrap();
-        assert_eq!(reg.text(OPEN_CMD, "").unwrap(), cmd(r"D:\Newer\fm.exe"));
+        assert_eq!(reg.text(OPEN_CMD, "").unwrap(), cmd("D:/Newer/fm.exe"));
     }
 
     #[test]
@@ -1701,13 +1701,13 @@ mod tests {
     #[test]
     fn patterns_recognise_only_arke_commands() {
         let cmd_pattern = Pattern::Command(r#" "%1""#.into());
-        assert!(cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x y\Arke.EXE"))));
-        assert!(!cmd_pattern.matches(&RegValue::sz(&cmd(r"C:\x\other.exe"))));
+        assert!(cmd_pattern.matches(&RegValue::sz(&cmd("C:/x y/Arke.EXE"))));
+        assert!(!cmd_pattern.matches(&RegValue::sz(&cmd("C:/x/other.exe"))));
         assert!(!cmd_pattern.matches(&RegValue::sz(r#""C:\x\arke.exe" --home"#)));
-        assert!(!cmd_pattern.matches(&RegValue::sz(r"C:\x\arke.exe %1")));
+        assert!(!cmd_pattern.matches(&RegValue::sz("C:/x/arke.exe %1")));
         assert_eq!(
             registered_exe(r#""C:\a\arke.exe" --home"#),
-            Some(PathBuf::from(r"C:\a\arke.exe"))
+            Some(PathBuf::from("C:/a/arke.exe"))
         );
     }
 

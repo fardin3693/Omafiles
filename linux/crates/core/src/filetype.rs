@@ -383,7 +383,7 @@ mod tests {
         assert!(default_icon_is_the_file("%1"));
         assert!(default_icon_is_the_file("\"%1\""));
         assert!(default_icon_is_the_file(" \"%1\" "));
-        assert!(!default_icon_is_the_file(r"C:\cad\acad.exe,3"));
+        assert!(!default_icon_is_the_file("C:/cad/acad.exe,3"));
         assert!(!default_icon_is_the_file(r#""C:\cad\%1.exe""#));
         assert!(!default_icon_is_the_file(""));
     }

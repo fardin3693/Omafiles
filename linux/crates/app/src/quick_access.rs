@@ -123,7 +123,7 @@ mod tests {
     use crate::shell::{KnownFolder, PlaceKind};
 
     fn p(name: &str) -> PathBuf {
-        PathBuf::from(r"C:\w").join(name)
+        PathBuf::from("C:/w").join(name)
     }
 
     fn places() -> Vec<Place> {
@@ -134,7 +134,7 @@ mod tests {
         .into_iter()
         .map(|(label, kind)| Place {
             label: label.into(),
-            path: PathBuf::from(r"C:\Users\me").join(label),
+            path: PathBuf::from("C:/Users/me").join(label),
             kind: PlaceKind::Folder(kind),
         })
         .collect()
@@ -155,7 +155,7 @@ mod tests {
             pinned: vec![p("listed")],
             ..Settings::default()
         };
-        let desktop = PathBuf::from(r"c:\USERS\me\desktop\");
+        let desktop = PathBuf::from("c:/USERS/me/desktop/");
         assert!(sync(&mut st, &[desktop, p("LISTED")], &places()));
         assert_eq!(st.favorites, None, "default tiles stay the defaults");
         assert_eq!(st.pinned, vec![p("listed")]);

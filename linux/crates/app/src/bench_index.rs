@@ -482,8 +482,8 @@ mod tests {
         let mb = 1024 * 1024;
         let report = Report {
             volumes: vec![
-                (PathBuf::from(r"C:\"), Source::Mft),
-                (PathBuf::from(r"D:\"), Source::Walk(WalkReason::NoJournal)),
+                (PathBuf::from("C:/"), Source::Mft),
+                (PathBuf::from("D:/"), Source::Walk(WalkReason::NoJournal)),
             ],
             items: 3_992_215,
             elapsed: Duration::from_millis(8_240),
@@ -511,7 +511,7 @@ mod tests {
     #[test]
     fn walking_without_the_service_points_to_the_setting() {
         let report = Report {
-            volumes: vec![(PathBuf::from(r"C:\"), Source::Walk(WalkReason::NoService))],
+            volumes: vec![(PathBuf::from("C:/"), Source::Walk(WalkReason::NoService))],
             items: 10,
             elapsed: Duration::from_secs(60),
             memory: Memory::default(),
@@ -538,7 +538,7 @@ mod tests {
 
     #[test]
     fn temp_folders_are_per_process_and_recognized_later() {
-        let base = Path::new(r"C:\Users\me\AppData\Local\Temp");
+        let base = Path::new("C:/Users/me/AppData/Local/Temp");
         let dir = temp_dir_in(base, 4242);
         assert_eq!(dir, base.join("arke-bench-index-4242"));
         let name = dir.file_name().and_then(|n| n.to_str()).unwrap();

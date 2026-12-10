@@ -730,8 +730,8 @@ mod tests {
         let sof = sensor.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
         sensor[sof + 1] = 0xC3;
         let raw = crate::raw::fixtures::tiff_raw(6, &[], &jpeg, &sensor);
-        fs.set_content(r"C:\shots\a.nef", raw);
-        let photo = raw_photo(fs.as_ref(), std::path::Path::new(r"C:\shots\a.nef"), 120).unwrap();
+        fs.set_content("C:/shots/a.nef", raw);
+        let photo = raw_photo(fs.as_ref(), std::path::Path::new("C:/shots/a.nef"), 120).unwrap();
         assert_eq!(
             (photo.image.width, photo.image.height),
             (80, 120),
@@ -739,7 +739,7 @@ mod tests {
         );
         assert_eq!((photo.width, photo.height), (200, 300));
         assert!(
-            raw_thumbnail(fs.as_ref(), std::path::Path::new(r"C:\shots\none.nef"), 96).is_none()
+            raw_thumbnail(fs.as_ref(), std::path::Path::new("C:/shots/none.nef"), 96).is_none()
         );
     }
 

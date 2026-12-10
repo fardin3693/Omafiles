@@ -397,11 +397,11 @@ mod tests {
     fn saving_under_a_taken_name_replaces_in_place() {
         let mut w = Workspaces::default();
         assert_eq!(
-            w.save("  Work  ", vec![tab(&[r"C:\a"])], 0),
+            w.save("  Work  ", vec![tab(&["C:/a"])], 0),
             Ok("Work".into())
         );
-        w.save("Photos", vec![tab(&[r"D:\p"])], 0).unwrap();
-        w.save("work", vec![tab(&[r"C:\b"]), tab(&[r"C:\c", r"C:\d"])], 5)
+        w.save("Photos", vec![tab(&["D:/p"])], 0).unwrap();
+        w.save("work", vec![tab(&["C:/b"]), tab(&["C:/c", "C:/d"])], 5)
             .unwrap();
         let names: Vec<&str> = w.list().iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["work", "Photos"], "same spot, the new spelling");
@@ -409,7 +409,7 @@ mod tests {
         assert_eq!(work.tabs.len(), 2);
         assert_eq!(work.active, 1, "active is clamped to the tabs");
         assert_eq!(
-            w.save("   ", vec![tab(&[r"C:\a"])], 0),
+            w.save("   ", vec![tab(&["C:/a"])], 0),
             Err(NameProblem::Empty)
         );
     }
@@ -417,23 +417,23 @@ mod tests {
     #[test]
     fn tabs_without_a_folder_are_left_out() {
         let mut w = Workspaces::default();
-        w.save("x", vec![tab(&[]), tab(&[r"C:\a"])], 1).unwrap();
+        w.save("x", vec![tab(&[]), tab(&["C:/a"])], 1).unwrap();
         let x = w.get("x").unwrap();
-        assert_eq!(x.tabs, vec![tab(&[r"C:\a"])]);
+        assert_eq!(x.tabs, vec![tab(&["C:/a"])]);
         assert_eq!(x.active, 0);
     }
 
     #[test]
     fn rename_checks_for_empty_and_taken_names() {
         let mut w = Workspaces::default();
-        w.save("A", vec![tab(&[r"C:\a"])], 0).unwrap();
-        w.save("B", vec![tab(&[r"C:\b"])], 0).unwrap();
+        w.save("A", vec![tab(&["C:/a"])], 0).unwrap();
+        w.save("B", vec![tab(&["C:/b"])], 0).unwrap();
         assert_eq!(w.rename("A", "b"), Err(NameProblem::Taken));
         assert_eq!(w.rename("A", " "), Err(NameProblem::Empty));
         assert_eq!(w.rename("A", "a"), Ok("a".into()), "only the case changes");
         assert_eq!(w.rename("a", "Archive"), Ok("Archive".into()));
         assert!(w.get("A").is_none());
-        assert_eq!(w.get("archive").unwrap().tabs, vec![tab(&[r"C:\a"])]);
+        assert_eq!(w.get("archive").unwrap().tabs, vec![tab(&["C:/a"])]);
         assert!(w.take("ARCHIVE").is_some());
         assert_eq!(w.list().len(), 1);
     }
@@ -442,7 +442,7 @@ mod tests {
     fn a_taken_workspace_goes_back_where_it_was_unless_its_name_was_reused() {
         let mut w = Workspaces::default();
         for name in ["A", "B", "C"] {
-            w.save(name, vec![tab(&[r"C:\a"])], 0).unwrap();
+            w.save(name, vec![tab(&["C:/a"])], 0).unwrap();
         }
         assert!(w.take("x").is_none());
         let (ix, b) = w.take("b").unwrap();
@@ -454,9 +454,9 @@ mod tests {
 
         // Saved again under its name meanwhile: the newer one stays.
         let (ix, b) = w.take("B").unwrap();
-        w.save("b", vec![tab(&[r"C:\new"])], 0).unwrap();
+        w.save("b", vec![tab(&["C:/new"])], 0).unwrap();
         assert!(!w.restore(ix, b));
-        assert_eq!(w.get("B").unwrap().tabs, vec![tab(&[r"C:\new"])]);
+        assert_eq!(w.get("B").unwrap().tabs, vec![tab(&["C:/new"])]);
         assert_eq!(w.list().len(), 3);
 
         // The list got shorter meanwhile: it goes at the end.
@@ -470,10 +470,10 @@ mod tests {
     #[test]
     fn an_updated_workspace_can_be_put_back() {
         let mut w = Workspaces::default();
-        w.save("A", vec![tab(&[r"C:\a"])], 0).unwrap();
-        w.save("Work", vec![tab(&[r"C:\old"])], 0).unwrap();
+        w.save("A", vec![tab(&["C:/a"])], 0).unwrap();
+        w.save("Work", vec![tab(&["C:/old"])], 0).unwrap();
         let before = w.get("work").cloned().unwrap();
-        w.save(&before.name, vec![tab(&[r"C:\new"]), tab(&[r"C:\more"])], 1)
+        w.save(&before.name, vec![tab(&["C:/new"]), tab(&["C:/more"])], 1)
             .unwrap();
         let names: Vec<&str> = w.list().iter().map(|s| s.name.as_str()).collect();
         assert_eq!(names, ["A", "Work"], "same name, same place");
@@ -493,7 +493,7 @@ mod tests {
     fn expanded_folders_are_kept_and_old_files_still_load() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("workspaces.json");
-        let mut split = tab(&[r"C:\left", r"D:\right"]);
+        let mut split = tab(&["C:/left", "D:/right"]);
         split.expanded = vec![vec!["src".into(), r"src\app".into()], Vec::new()];
         let mut w = Workspaces::default();
         w.save("Tree", vec![split.clone()], 0).unwrap();
@@ -502,8 +502,8 @@ mod tests {
 
         let parsed = parse(
             br#"{"version": 1, "workspaces": [
-                {"name": "Old", "tabs": [{"panes": ["C:\\a"]}]},
-                {"name": "Odd", "tabs": [{"panes": ["C:\\b"], "expanded": 3}]}
+                {"name": "Old", "tabs": [{"panes": ["C:/a"]}]},
+                {"name": "Odd", "tabs": [{"panes": ["C:/b"], "expanded": 3}]}
             ]}"#,
             &path,
         )
@@ -511,7 +511,7 @@ mod tests {
         assert!(parsed.get("Old").unwrap().tabs[0].expanded.is_empty());
         let odd = parsed.get("Odd").expect("the workspace still loads");
         assert!(odd.tabs[0].expanded.is_empty());
-        assert_eq!(odd.tabs[0].panes, [PathBuf::from(r"C:\b")]);
+        assert_eq!(odd.tabs[0].panes, [PathBuf::from("C:/b")]);
     }
 
     #[test]
@@ -521,7 +521,7 @@ mod tests {
         assert_eq!(clean_name("  two  words "), "two  words");
         let mut w = Workspaces::default();
         assert_eq!(w.free_name("Workspace"), "Workspace");
-        w.save("Workspace", vec![tab(&[r"C:\a"])], 0).unwrap();
+        w.save("Workspace", vec![tab(&["C:/a"])], 0).unwrap();
         assert_ne!(w.free_name("Workspace"), "Workspace");
     }
 
@@ -532,18 +532,18 @@ mod tests {
         let path = dir.join("workspaces.json");
         assert!(load(&path).unwrap().list().is_empty(), "no file yet");
         let mut w = Workspaces::default();
-        let mut split = tab(&[r"C:\left", r"D:\right"]);
+        let mut split = tab(&["C:/left", "D:/right"]);
         split.pinned = true;
         split.synced = true;
         split.active_pane = 1;
-        w.save("Both", vec![split, tab(&[r"C:\x"])], 1).unwrap();
+        w.save("Both", vec![split, tab(&["C:/x"])], 1).unwrap();
         save(&path, w.list()).unwrap();
         assert_eq!(load(&path).unwrap(), w);
 
         let mut bytes = vec![0xEF, 0xBB, 0xBF];
         bytes.extend_from_slice(
             br#"{"version": 1, "workspaces": [
-                {"name": "One", "tabs": [{"panes": ["C:\\a"]}]},
+                {"name": "One", "tabs": [{"panes": ["C:/a"]}]},
                 {"name": 7},
                 {"name": "one", "tabs": []},
                 {"name": "  ", "tabs": []},

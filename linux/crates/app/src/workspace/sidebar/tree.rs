@@ -1361,24 +1361,24 @@ mod tests {
         let fs = arke_core::fake::FakeFs::new();
         let list = |dir: &str| list_subfolders(fs.as_ref(), Some(&Nas), Path::new(dir), false).0;
         assert_eq!(
-            list(r"\\nas"),
-            [PathBuf::from(r"\\nas\docs"), PathBuf::from(r"\\nas\video")]
+            list("//nas"),
+            [PathBuf::from("//nas/docs"), PathBuf::from("//nas/video")]
         );
-        assert!(list(r"C:\gone").is_empty());
-        let names = [r"\\nas\docs", r"\\nas\docs\2026", r"C:\a"].map(|p| child_name(Path::new(p)));
+        assert!(list("C:/gone").is_empty());
+        let names = ["//nas/docs", "//nas/docs/2026", "C:/a"].map(|p| child_name(Path::new(p)));
         assert_eq!(names, ["docs", "2026", "a"]);
     }
 
     #[test]
     fn the_tree_opens_from_the_innermost_root_down_to_the_parent() {
         let places = [
-            drive(r"C:\", false),
-            place(r"C:\Users\me", PlaceKind::Folder(KnownFolder::Profile)),
+            drive("C:/", false),
+            place("C:/Users/me", PlaceKind::Folder(KnownFolder::Profile)),
             place(
-                r"C:\Users\me\Desktop",
+                "C:/Users/me/Desktop",
                 PlaceKind::Folder(KnownFolder::Desktop),
             ),
-            drive(r"Z:\", true),
+            drive("Z:/", true),
         ];
         let paths = |chain: Vec<PathBuf>| -> Vec<String> {
             chain.iter().map(|p| p.display().to_string()).collect()
@@ -1386,86 +1386,86 @@ mod tests {
         assert_eq!(
             paths(follow_chain(
                 &places,
-                Path::new(r"C:\work\reports\2026"),
+                Path::new("C:/work/reports/2026"),
                 false
             )),
-            [r"C:\", r"C:\work", r"C:\work\reports"]
+            ["C:/", "C:/work", "C:/work/reports"]
         );
         // The user folder is under This PC as well, and nearer.
         assert_eq!(
             paths(follow_chain(
                 &places,
-                Path::new(r"C:\Users\me\Desktop\a"),
+                Path::new("C:/Users/me/Desktop/a"),
                 false
             )),
-            [r"C:\Users\me", r"C:\Users\me\Desktop"]
+            ["C:/Users/me", "C:/Users/me/Desktop"]
         );
         assert!(
-            follow_chain(&places, Path::new(r"C:\"), false).is_empty(),
+            follow_chain(&places, Path::new("C:/"), false).is_empty(),
             "a root"
         );
         assert!(
-            follow_chain(&places, Path::new(r"Z:\docs"), false).is_empty(),
+            follow_chain(&places, Path::new("Z:/docs"), false).is_empty(),
             "network drives are under Network"
         );
         // With Network hidden they are listed under This PC, and the tree opens to them (#387).
         assert_eq!(
-            paths(follow_chain(&places, Path::new(r"Z:\docs\a"), true)),
-            [r"Z:\", r"Z:\docs"]
+            paths(follow_chain(&places, Path::new("Z:/docs/a"), true)),
+            ["Z:/", "Z:/docs"]
         );
-        assert!(follow_chain(&places, Path::new(r"\nas\docs\a"), false).is_empty());
+        assert!(follow_chain(&places, Path::new("/nas/docs/a"), false).is_empty());
     }
 
     fn listed_tree() -> Tree {
         let mut tree = Tree::default();
         let p = PathBuf::from;
         tree.listed(
-            p(r"C:\w"),
-            vec![p(r"C:\w\a"), p(r"C:\w\r")],
-            vec![p(r"C:\w\a")],
+            p("C:/w"),
+            vec![p("C:/w/a"), p("C:/w/r")],
+            vec![p("C:/w/a")],
         );
-        tree.listed(p(r"C:\w\r"), vec![p(r"C:\w\r\y")], Vec::new());
-        tree.open.insert(p(r"C:\w\r"));
-        tree.fav_open.insert(p(r"C:\w\r\y"));
+        tree.listed(p("C:/w/r"), vec![p("C:/w/r/y")], Vec::new());
+        tree.open.insert(p("C:/w/r"));
+        tree.fav_open.insert(p("C:/w/r/y"));
         tree
     }
 
     #[test]
     fn a_forgotten_folder_leaves_its_parent_and_takes_what_was_under_it() {
         let mut tree = listed_tree();
-        assert!(tree.forget(Path::new(r"C:\w\r")));
-        let listed = tree.children(Path::new(r"C:\w")).cloned().flatten();
-        assert_eq!(listed.as_deref(), Some(&[PathBuf::from(r"C:\w\a")][..]));
-        assert!(tree.children(Path::new(r"C:\w\r")).is_none());
-        assert!(!tree.is_open(Path::new(r"C:\w\r"), false));
-        assert!(!tree.is_open(Path::new(r"C:\w\r\y"), true));
-        assert!(!tree.forget(Path::new(r"C:\w\r")), "nothing left to forget");
-        assert!(!tree.forget(Path::new(r"C:\w\a.txt")), "a file isn't in it");
+        assert!(tree.forget(Path::new("C:/w/r")));
+        let listed = tree.children(Path::new("C:/w")).cloned().flatten();
+        assert_eq!(listed.as_deref(), Some(&[PathBuf::from("C:/w/a")][..]));
+        assert!(tree.children(Path::new("C:/w/r")).is_none());
+        assert!(!tree.is_open(Path::new("C:/w/r"), false));
+        assert!(!tree.is_open(Path::new("C:/w/r/y"), true));
+        assert!(!tree.forget(Path::new("C:/w/r")), "nothing left to forget");
+        assert!(!tree.forget(Path::new("C:/w/a.txt")), "a file isn't in it");
     }
 
     #[test]
     fn a_new_folder_joins_the_listed_ones_in_order() {
         let mut tree = listed_tree();
-        assert!(tree.appeared(Path::new(r"C:\w"), PathBuf::from(r"C:\w\B")));
+        assert!(tree.appeared(Path::new("C:/w"), PathBuf::from("C:/w/B")));
         let listed = tree
-            .children(Path::new(r"C:\w"))
+            .children(Path::new("C:/w"))
             .cloned()
             .flatten()
             .unwrap();
         assert_eq!(
             *listed,
-            [r"C:\w\a", r"C:\w\B", r"C:\w\r"].map(PathBuf::from)
+            ["C:/w/a", "C:/w/B", "C:/w/r"].map(PathBuf::from)
         );
-        assert!(!tree.appeared(Path::new(r"C:\w"), PathBuf::from(r"C:\w\B")));
+        assert!(!tree.appeared(Path::new("C:/w"), PathBuf::from("C:/w/B")));
         // A folder that was a leaf has a subfolder now, so it gets its chevron.
-        assert!(tree.is_leaf(Path::new(r"C:\w\a")));
-        assert!(tree.appeared(Path::new(r"C:\w\a"), PathBuf::from(r"C:\w\a\n")));
-        assert!(!tree.is_leaf(Path::new(r"C:\w\a")));
+        assert!(tree.is_leaf(Path::new("C:/w/a")));
+        assert!(tree.appeared(Path::new("C:/w/a"), PathBuf::from("C:/w/a/n")));
+        assert!(!tree.is_leaf(Path::new("C:/w/a")));
     }
 
     #[test]
     fn tree_keys_read_back() {
-        for (favorite, depth, path) in [(false, 2, r"C:\a-b\c"), (true, 0, r"C:\x")] {
+        for (favorite, depth, path) in [(false, 2, "C:/a-b/c"), (true, 0, "C:/x")] {
             let key = tree_key(favorite, depth, Path::new(path));
             assert_eq!(
                 parse_tree_key(&key),

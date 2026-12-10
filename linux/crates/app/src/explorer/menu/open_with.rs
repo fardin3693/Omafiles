@@ -250,12 +250,12 @@ mod tests {
 
     #[test]
     fn an_app_added_in_settings_is_listed_once() {
-        let added = [PathBuf::from(r"C:\Tools\Notepad++\notepad++.exe")];
+        let added = [PathBuf::from("C:/Tools/Notepad++/notepad++.exe")];
         let apps = vec![
-            app(r"C:\Windows\notepad.exe"),
-            app(r"c:\tools\notepad++\NOTEPAD++.EXE"),
+            app("C:/Windows/notepad.exe"),
+            app("c:/tools/notepad++/NOTEPAD++.EXE"),
         ];
         let kept: Vec<String> = not_added(apps, &added).into_iter().map(|a| a.id).collect();
-        assert_eq!(kept, [r"C:\Windows\notepad.exe"]);
+        assert_eq!(kept, ["C:/Windows/notepad.exe"]);
     }
 }

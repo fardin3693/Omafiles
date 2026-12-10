@@ -732,16 +732,16 @@ mod tests {
         let quoted = preview(r#""C:\Program Files\Tool\tool.exe" --view {file}"#);
         assert_eq!(
             quoted.program,
-            PathBuf::from(r"C:\Program Files\Tool\tool.exe")
+            PathBuf::from("C:/Program Files/Tool/tool.exe")
         );
-        let pasted = preview(r"C:\Program Files\Tool\Tool.EXE --view {file}");
+        let pasted = preview("C:/Program Files/Tool/Tool.EXE --view {file}");
         assert_eq!(
             pasted.program,
-            PathBuf::from(r"C:\Program Files\Tool\Tool.EXE")
+            PathBuf::from("C:/Program Files/Tool/Tool.EXE")
         );
         // `.exe` inside a folder name doesn't end the program.
-        let odd = preview(r"C:\tools.exe.d\v.exe {file}");
-        assert_eq!(odd.program, PathBuf::from(r"C:\tools.exe.d\v.exe"));
+        let odd = preview("C:/tools.exe.d/v.exe {file}");
+        assert_eq!(odd.program, PathBuf::from("C:/tools.exe.d/v.exe"));
         let bare = preview("viewer {file}");
         assert_eq!(bare.program, PathBuf::from("viewer"));
         assert_eq!(
@@ -754,23 +754,23 @@ mod tests {
     fn placeholders_are_filled_and_paths_quoted() {
         let cmd = preview(r#""C:\v\v.exe" /open {file} /x"#);
         assert_eq!(
-            cmd.preview_args(Path::new(r"C:\Users\u\資料\a b.txt"))
+            cmd.preview_args(Path::new("C:/Users/u/資料/a b.txt"))
                 .unwrap(),
             OsString::from(r#"/open "C:\Users\u\資料\a b.txt" /x"#)
         );
         // A drive root goes bare: `"D:\"` would read as `D:"` to most programs.
         assert_eq!(
-            cmd.preview_args(Path::new(r"D:\")).unwrap(),
+            cmd.preview_args(Path::new("D:/")).unwrap(),
             OsString::from(r"/open D:\ /x")
         );
         // A folder loses its trailing backslash for the same reason.
         assert_eq!(
-            cmd.preview_args(Path::new(r"C:\a folder\")).unwrap(),
+            cmd.preview_args(Path::new("C:/a folder/")).unwrap(),
             OsString::from(r#"/open "C:\a folder" /x"#)
         );
         // Shell characters are only text: nothing runs through a shell.
         assert_eq!(
-            cmd.preview_args(Path::new(r"C:\a & b %PATH% ^ | c.txt"))
+            cmd.preview_args(Path::new("C:/a & b %PATH% ^ | c.txt"))
                 .unwrap(),
             OsString::from(r#"/open "C:\a & b %PATH% ^ | c.txt" /x"#)
         );
@@ -800,20 +800,20 @@ mod tests {
     #[test]
     fn sources_list_dest_and_op() {
         let cmd = copy(r#""C:\c\c.exe" {op} {sources} -> {dest}"#);
-        let op = copy_op(&[r"C:\a\1.txt", r"C:\a\two words"], r"E:\backup");
+        let op = copy_op(&["C:/a/1.txt", "C:/a/two words"], "E:/backup");
         assert_eq!(
             args(&cmd, &op, None).as_deref(),
             Some(r#"Copy "C:\a\1.txt" "C:\a\two words" -> "E:\backup""#)
         );
-        let op = move_op(&[r"C:\a\1.txt"], r"E:\");
+        let op = move_op(&["C:/a/1.txt"], "E:/");
         assert_eq!(
             args(&cmd, &op, None).as_deref(),
             Some(r#"Move "C:\a\1.txt" -> E:\"#)
         );
         let list = copy(r"c.exe {op} *{list} {dest}");
-        let op = copy_op(&[r"C:\a\1", r"C:\a\2"], r"E:\b");
+        let op = copy_op(&["C:/a/1", "C:/a/2"], "E:/b");
         assert_eq!(
-            args(&list, &op, Some(Path::new(r"C:\Temp\list.txt"))).as_deref(),
+            args(&list, &op, Some(Path::new("C:/Temp/list.txt"))).as_deref(),
             Some(r#"Copy *"C:\Temp\list.txt" "E:\b""#)
         );
     }
@@ -821,15 +821,15 @@ mod tests {
     #[test]
     fn moves_need_op_and_other_operations_never_go() {
         let cmd = copy(r"c.exe {sources} {dest}");
-        assert!(cmd.takes(&copy_op(&[r"C:\a"], r"D:\b")));
+        assert!(cmd.takes(&copy_op(&["C:/a"], "D:/b")));
         assert!(
-            !cmd.takes(&move_op(&[r"C:\a"], r"D:\b")),
+            !cmd.takes(&move_op(&["C:/a"], "D:/b")),
             "without {{op}} a move would run as a copy"
         );
-        assert!(copy(r"c.exe {op} {sources} {dest}").takes(&move_op(&[r"C:\a"], r"D:\b")));
-        assert!(!cmd.takes(&copy_op(&[], r"D:\b")), "nothing to copy");
+        assert!(copy(r"c.exe {op} {sources} {dest}").takes(&move_op(&["C:/a"], "D:/b")));
+        assert!(!cmd.takes(&copy_op(&[], "D:/b")), "nothing to copy");
         let rename = FileOp::Rename {
-            path: PathBuf::from(r"C:\a"),
+            path: PathBuf::from("C:/a"),
             new_name: "b".into(),
         };
         assert!(!cmd.takes(&rename));
@@ -839,20 +839,20 @@ mod tests {
     #[test]
     fn without_path_placeholders_the_paths_go_at_the_end() {
         assert_eq!(
-            preview(r"C:\v\v.exe")
-                .preview_args(Path::new(r"C:\a.txt"))
+            preview("C:/v/v.exe")
+                .preview_args(Path::new("C:/a.txt"))
                 .unwrap(),
             OsString::from(r#""C:\a.txt""#)
         );
         assert_eq!(
-            preview(r"C:\v\v.exe /s")
-                .preview_args(Path::new(r"C:\a.txt"))
+            preview("C:/v/v.exe /s")
+                .preview_args(Path::new("C:/a.txt"))
                 .unwrap(),
             OsString::from(r#"/s "C:\a.txt""#)
         );
-        let cmd = copy(r"C:\c\c.exe /y");
+        let cmd = copy("C:/c/c.exe /y");
         assert_eq!(
-            args(&cmd, &copy_op(&[r"C:\a", r"C:\b"], r"D:\x"), None).as_deref(),
+            args(&cmd, &copy_op(&["C:/a", "C:/b"], "D:/x"), None).as_deref(),
             Some(r#"/y "C:\a" "C:\b" "D:\x""#)
         );
     }
@@ -861,7 +861,7 @@ mod tests {
     fn braces_escape_and_bad_placeholders_are_refused() {
         assert_eq!(
             preview(r"v.exe {{x}} {file}")
-                .preview_args(Path::new(r"C:\a"))
+                .preview_args(Path::new("C:/a"))
                 .unwrap(),
             OsString::from(r#"{x} "C:\a""#)
         );
@@ -892,22 +892,22 @@ mod tests {
     #[test]
     fn the_stored_command_line_reads_back() {
         let line = command_line(
-            Path::new(r"C:\Program Files\T\T.exe"),
+            Path::new("C:/Program Files/T/T.exe"),
             "{op} *{list} {dest}",
         );
         assert_eq!(line, r#""C:\Program Files\T\T.exe" {op} *{list} {dest}"#);
         let cmd = copy(&line);
-        assert_eq!(cmd.program, PathBuf::from(r"C:\Program Files\T\T.exe"));
+        assert_eq!(cmd.program, PathBuf::from("C:/Program Files/T/T.exe"));
         assert!(cmd.takes_moves());
     }
 
     #[test]
     fn list_files_are_utf8_with_a_bom_one_path_per_line() {
-        let bytes = list_bytes(&[PathBuf::from(r"C:\相片\a.jpg"), PathBuf::from(r"D:\b")]);
+        let bytes = list_bytes(&[PathBuf::from("C:/相片/a.jpg"), PathBuf::from("D:/b")]);
         assert_eq!(&bytes[..3], [0xEF, 0xBB, 0xBF]);
         assert_eq!(
             String::from_utf8(bytes[3..].to_vec()).unwrap(),
-            "C:\\相片\\a.jpg\r\nD:\\b\r\n"
+            "C:/相片/a.jpg\r\nD:/b\r\n"
         );
         assert!(is_list_name(OsStr::new("arke-list-12-0.txt")));
         assert!(is_list_name(OsStr::new("arke-teracopy-12-0.TXT")));
@@ -941,9 +941,9 @@ mod tests {
         assert!(alone.launch.is_none());
         let pipe = alone.pipe.expect("a pipe");
         assert_eq!(
-            pipe.render(Path::new(r"C:\q\a b.txt"), Some("S-1-5-21-7")),
+            pipe.render(Path::new("C:/q/a b.txt"), Some("S-1-5-21-7")),
             Ok((
-                r"\\.\pipe\Tool.Pipe.S-1-5-21-7".to_owned(),
+                "//./pipe/Tool.Pipe.S-1-5-21-7".to_owned(),
                 "Toggle|C:\\q\\a b.txt\r\n".to_owned()
             ))
         );
@@ -962,7 +962,7 @@ mod tests {
         assert!(inside.launch.is_none());
         let pipe = inside.pipe.expect("a pipe");
         assert_eq!(
-            pipe.render(Path::new(r"C:\a"), None).map(|(_, line)| line),
+            pipe.render(Path::new("C:/a"), None).map(|(_, line)| line),
             Ok("a||b C:\\a\r\n".to_owned())
         );
     }
@@ -973,12 +973,12 @@ mod tests {
             .pipe
             .expect("a pipe");
         assert_eq!(
-            pipe.render(Path::new(r"D:\"), Some("S-1")).unwrap().1,
+            pipe.render(Path::new("D:/"), Some("S-1")).unwrap().1,
             "S-1|{D:\\}|S-1\r\n"
         );
         // No SID to put in, or a path that isn't text: refused, not sent half-made.
         assert_eq!(
-            pipe.render(Path::new(r"D:\"), None),
+            pipe.render(Path::new("D:/"), None),
             Err(TemplateError::NoSid)
         );
         let odd = PathBuf::from(crate::platform::sys::os_string_from_wide(&[
@@ -997,7 +997,7 @@ mod tests {
     fn sid_fills_a_command_line_too() {
         let cmd = preview(r"v.exe --user {sid} {file}");
         let paths = Paths {
-            file: Some(Path::new(r"C:\a")),
+            file: Some(Path::new("C:/a")),
             sid: Some("S-1-5-7"),
             ..Paths::default()
         };
@@ -1020,7 +1020,7 @@ mod tests {
         assert_eq!(look_err("pipe:   || v.exe"), TemplateError::NoPipe);
         assert_eq!(
             look_err(r"pipe:\\server\pipe\x msg"),
-            TemplateError::BadPipe(r"\\server\pipe\x".to_owned())
+            TemplateError::BadPipe("//server/pipe/x".to_owned())
         );
         assert_eq!(
             look_err("pipe:Tool msg {file}"),
@@ -1028,7 +1028,7 @@ mod tests {
         );
         assert_eq!(
             look_err(r"pipe:\\.\pipe\ msg"),
-            TemplateError::BadPipe(r"\\.\pipe\".to_owned())
+            TemplateError::BadPipe("//./pipe/".to_owned())
         );
         assert_eq!(look_err(r"pipe:\\.\pipe\x"), TemplateError::NoMessage);
         assert_eq!(look_err(r"pipe:\\.\pipe\x  || v"), TemplateError::NoMessage);

@@ -1585,9 +1585,9 @@ mod tests {
     fn user_data_is_no_setting() {
         let defaults = Settings::default();
         let mut s = Settings {
-            favorites: Some(vec![std::path::PathBuf::from(r"C:\w")]),
+            favorites: Some(vec![std::path::PathBuf::from("C:/w")]),
             menu_hidden: vec!["copy-path".to_owned()],
-            search_excluded: vec![std::path::PathBuf::from(r"C:\big")],
+            search_excluded: vec![std::path::PathBuf::from("C:/big")],
             show_hidden: true,
             hidden_sections: vec![crate::settings::SidebarSection::Network],
             sidebar_order: vec!["tabs".to_owned()],

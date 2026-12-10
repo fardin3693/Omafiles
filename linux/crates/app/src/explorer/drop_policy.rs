@@ -1318,7 +1318,7 @@ mod tests {
             ),
             (
                 "no key, to a share: copy",
-                drag(Files, ROW).to(DestKind::Unc, r"\\nas\share"),
+                drag(Files, ROW).to(DestKind::Unc, "//nas/share"),
                 takes(COPY, INTO, COPY_TO),
             ),
             (
@@ -1360,7 +1360,7 @@ mod tests {
                 drag(Files, ROW)
                     .ctrl()
                     .shift()
-                    .to(DestKind::Unc, r"\\nas\share"),
+                    .to(DestKind::Unc, "//nas/share"),
                 takes(LINK, INTO, SHORTCUTS),
             ),
             (
@@ -1873,7 +1873,7 @@ mod tests {
             ),
             (
                 "a program on a share opens them",
-                drag(Files, PROGRAM).to(DestKind::Unc, r"\\nas\share"),
+                drag(Files, PROGRAM).to(DestKind::Unc, "//nas/share"),
                 takes(Op::OpenWith, INTO, OPEN_WITH),
             ),
             (
@@ -2115,7 +2115,7 @@ mod tests {
             ),
             (
                 "bin items into a share",
-                drag(Recycled, ROW).to(DestKind::Unc, r"\\nas\share"),
+                drag(Recycled, ROW).to(DestKind::Unc, "//nas/share"),
                 takes(MOVE, INTO, MOVE_TO),
             ),
             (

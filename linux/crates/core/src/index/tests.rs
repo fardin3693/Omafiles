@@ -49,12 +49,12 @@ fn file(name: &str) -> Entry {
 fn sample() -> Index {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\",
+        "C:/",
         vec![dir("Users"), dir("$Recycle.Bin"), file("pagefile.sys")],
     );
-    fs.insert_dir(r"C:\Users", vec![dir("me")]);
+    fs.insert_dir("C:/Users", vec![dir("me")]);
     fs.insert_dir(
-        r"C:\Users\me",
+        "C:/Users/me",
         vec![
             dir("Documents"),
             dir("Pictures"),
@@ -64,16 +64,16 @@ fn sample() -> Index {
         ],
     );
     fs.insert_dir(
-        r"C:\Users\me\Documents",
+        "C:/Users/me/Documents",
         vec![file("季報告.pdf"), file("report.docx")],
     );
-    fs.insert_dir(r"C:\Users\me\Pictures", vec![file("report-cover.png")]);
-    fs.insert_dir(r"C:\$Recycle.Bin", vec![file("deleted-report.txt")]);
-    fs.insert_dir(r"C:\Users\me\link", vec![file("inside-link.txt")]);
+    fs.insert_dir("C:/Users/me/Pictures", vec![file("report-cover.png")]);
+    fs.insert_dir("C:/$Recycle.Bin", vec![file("deleted-report.txt")]);
+    fs.insert_dir("C:/Users/me/link", vec![file("inside-link.txt")]);
     let progress = BuildProgress::default();
     Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         4,
         &AtomicBool::new(false),
         &progress,
@@ -167,10 +167,10 @@ fn same_both_ways(index: &Index, query: &Query, show_hidden: bool) -> Vec<IndexH
 /// An index of `n` files under one folder.
 fn flat(n: u32) -> Index {
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     for i in 0..n {
         index.push(root, &format!("report_{i:07}.txt"), 0, 1, 0);
     }

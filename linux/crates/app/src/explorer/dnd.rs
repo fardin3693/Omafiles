@@ -2543,13 +2543,13 @@ mod tests {
 
     #[test]
     fn a_volume_is_a_drive_a_share_or_a_server() {
-        assert_eq!(volume(Path::new(r"C:\a\x.txt")).as_deref(), Some("c:"));
+        assert_eq!(volume(Path::new("C:/a/x.txt")).as_deref(), Some("c:"));
         assert_eq!(
-            volume(Path::new(r"c:\B")),
-            volume(Path::new(r"C:\b")),
+            volume(Path::new("c:/B")),
+            volume(Path::new("C:/b")),
             "drive letter case doesn't matter"
         );
-        assert_ne!(volume(Path::new(r"C:\a")), volume(Path::new(r"D:\a")));
+        assert_ne!(volume(Path::new("C:/a")), volume(Path::new("D:/a")));
         assert_eq!(
             volume(Path::new("sftp://u@h/a/x.txt")),
             volume(Path::new("sftp://u@h/b"))
@@ -2562,17 +2562,17 @@ mod tests {
 
     #[test]
     fn items_on_several_volumes_have_none_in_common() {
-        let one = [PathBuf::from(r"C:\a\x"), PathBuf::from(r"c:\b\y")];
+        let one = [PathBuf::from("C:/a/x"), PathBuf::from("c:/b/y")];
         assert_eq!(common_volume(&one).as_deref(), Some("c:"));
-        let two = [PathBuf::from(r"C:\a\x"), PathBuf::from(r"D:\b\y")];
+        let two = [PathBuf::from("C:/a/x"), PathBuf::from("D:/b/y")];
         assert_eq!(common_volume(&two), None);
         assert_eq!(common_volume(&[]), None);
     }
 
     #[test]
     fn the_kind_of_a_folder_comes_from_its_path() {
-        assert_eq!(dest_kind(Path::new(r"C:\a")), DestKind::Local);
-        assert_eq!(dest_kind(Path::new(r"\\nas\share\a")), DestKind::Unc);
+        assert_eq!(dest_kind(Path::new("C:/a")), DestKind::Local);
+        assert_eq!(dest_kind(Path::new("//nas/share/a")), DestKind::Unc);
         assert_eq!(dest_kind(Path::new("sftp://u@h/a")), DestKind::Remote);
         assert_eq!(
             dest_kind(Path::new("mtp://phone/Internal")),
@@ -2594,8 +2594,8 @@ mod tests {
         for name in ["notes.txt", "script.ps1", "exe", "archive.zip"] {
             assert!(!runs_dropped_files(name), "{name}");
         }
-        assert_eq!(program_name(Path::new(r"C:\a\Editor.lnk")), "Editor");
-        assert_eq!(program_name(Path::new(r"C:\a\app.exe")), "app.exe");
+        assert_eq!(program_name(Path::new("C:/a/Editor.lnk")), "Editor");
+        assert_eq!(program_name(Path::new("C:/a/app.exe")), "app.exe");
     }
 
     #[test]
@@ -2624,17 +2624,17 @@ mod tests {
 
     #[test]
     fn a_useless_drop_is_into_the_same_folder_or_into_itself() {
-        let src = [PathBuf::from(r"C:\d\a.txt")];
-        assert!(!useful_drop(&src, Path::new(r"C:\d")));
-        assert!(useful_drop(&src, Path::new(r"C:\d\target")));
-        let folder = [PathBuf::from(r"C:\d\target")];
-        assert!(!useful_drop(&folder, Path::new(r"C:\d\target\sub")));
-        assert!(!useful_drop(&[], Path::new(r"C:\e")));
+        let src = [PathBuf::from("C:/d/a.txt")];
+        assert!(!useful_drop(&src, Path::new("C:/d")));
+        assert!(useful_drop(&src, Path::new("C:/d/target")));
+        let folder = [PathBuf::from("C:/d/target")];
+        assert!(!useful_drop(&folder, Path::new("C:/d/target/sub")));
+        assert!(!useful_drop(&[], Path::new("C:/e")));
         // Where they are already, a copy or shortcuts still do something (#667).
-        assert!(already_in(&src, Path::new(r"C:\d")));
-        assert!(!already_in(&src, Path::new(r"C:\d\target")));
-        assert!(!already_in(&folder, Path::new(r"C:\d\target\sub")));
-        assert!(!already_in(&[], Path::new(r"C:\e")));
+        assert!(already_in(&src, Path::new("C:/d")));
+        assert!(!already_in(&src, Path::new("C:/d/target")));
+        assert!(!already_in(&folder, Path::new("C:/d/target/sub")));
+        assert!(!already_in(&[], Path::new("C:/e")));
     }
 
     #[test]

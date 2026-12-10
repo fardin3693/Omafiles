@@ -377,7 +377,7 @@ mod tests {
     fn relists_of_one_folder_go_out_at_most_once_a_second() {
         let mut relists = Relists::default();
         let start = Instant::now();
-        let (mut first, first_events) = watch_of(r"O:\");
+        let (mut first, first_events) = watch_of("O:/");
         first.record(ChangeEvent::Rescan, start);
         step(&mut first, &mut relists, start + WATCH_DEBOUNCE);
         assert_eq!(
@@ -388,7 +388,7 @@ mod tests {
         assert_eq!(first.due(), None, "nothing left to do");
 
         // The relist opened a new watch, which keeps asking.
-        let (mut second, events) = watch_of(r"O:\");
+        let (mut second, events) = watch_of("O:/");
         for i in 1..10 {
             let at = start + ms(90 * i);
             second.record(ChangeEvent::Rescan, at);
@@ -415,14 +415,14 @@ mod tests {
         assert_eq!(second.due(), None);
 
         // A second after the last relist: at once.
-        let (mut third, events) = watch_of(r"O:\");
+        let (mut third, events) = watch_of("O:/");
         let later = trailing + RELIST_EVERY;
         third.record(ChangeEvent::Rescan, later);
         step(&mut third, &mut relists, later + WATCH_DEBOUNCE);
         assert_eq!(relists_sent(&events), 1);
 
         // Another folder isn't held back by this one.
-        let (mut other, events) = watch_of(r"C:\w");
+        let (mut other, events) = watch_of("C:/w");
         other.record(ChangeEvent::Rescan, later);
         step(&mut other, &mut relists, later + WATCH_DEBOUNCE);
         assert_eq!(relists_sent(&events), 1);
@@ -435,9 +435,9 @@ mod tests {
     fn deltas_are_not_held_back() {
         let mut relists = Relists::default();
         let start = Instant::now();
-        let (mut watched, events) = watch_of(r"O:\");
+        let (mut watched, events) = watch_of("O:/");
         watched.record(
-            ChangeEvent::Changed(vec![Change::Removed(PathBuf::from(r"O:\a.txt"))]),
+            ChangeEvent::Changed(vec![Change::Removed(PathBuf::from("O:/a.txt"))]),
             start,
         );
         step(&mut watched, &mut relists, start + WATCH_DEBOUNCE);
@@ -454,7 +454,7 @@ mod tests {
         step(&mut watched, &mut relists, asked + WATCH_DEBOUNCE);
         let changed = asked + ms(200);
         watched.record(
-            ChangeEvent::Changed(vec![Change::Removed(PathBuf::from(r"O:\b.txt"))]),
+            ChangeEvent::Changed(vec![Change::Removed(PathBuf::from("O:/b.txt"))]),
             changed,
         );
         step(&mut watched, &mut relists, changed + WATCH_DEBOUNCE);
@@ -472,7 +472,7 @@ mod tests {
 
         // Long after: forgotten when the next relist goes out.
         let quiet = trailing + 10 * RELIST_EVERY;
-        let (mut other, _) = watch_of(r"C:\w");
+        let (mut other, _) = watch_of("C:/w");
         other.record(ChangeEvent::Rescan, quiet);
         step(&mut other, &mut relists, quiet + WATCH_DEBOUNCE);
         assert_eq!(relists.0.len(), 1, "only the folder just relisted");

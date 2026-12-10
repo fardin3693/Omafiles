@@ -446,22 +446,22 @@ mod tests {
     fn adds_once_in_order() {
         let mut shelf = Shelf::default();
         assert_eq!(
-            shelf.add([(p(r"C:\a\x.txt"), false), (p(r"D:\b"), true)]),
+            shelf.add([(p("C:/a/x.txt"), false), (p("D:/b"), true)]),
             2
         );
         // Same path in another case or with a trailing separator: not added again.
         assert_eq!(
             shelf.add([
-                (p(r"c:\A\X.TXT"), false),
-                (p(r"D:\b\"), true),
-                (p(r"E:\c"), false)
+                (p("c:/A/X.TXT"), false),
+                (p("D:/b/"), true),
+                (p("E:/c"), false)
             ]),
             1
         );
         let paths: Vec<_> = shelf.items().iter().map(|i| i.path.clone()).collect();
-        assert_eq!(paths, [p(r"C:\a\x.txt"), p(r"D:\b"), p(r"E:\c")]);
-        assert!(shelf.remove(Path::new(r"C:\A\x.txt")));
-        assert!(!shelf.remove(Path::new(r"C:\a\x.txt")));
+        assert_eq!(paths, [p("C:/a/x.txt"), p("D:/b"), p("E:/c")]);
+        assert!(shelf.remove(Path::new("C:/A/x.txt")));
+        assert!(!shelf.remove(Path::new("C:/a/x.txt")));
         assert_eq!(shelf.len(), 2);
         shelf.clear();
         assert!(shelf.is_empty());
@@ -470,27 +470,27 @@ mod tests {
     #[test]
     fn keeps_at_most_the_newest_items() {
         let mut shelf = Shelf::default();
-        shelf.add((0..MAX_ITEMS + 5).map(|n| (p(&format!(r"C:\f{n}")), false)));
+        shelf.add((0..MAX_ITEMS + 5).map(|n| (p(&format!("C:/f{n}")), false)));
         assert_eq!(shelf.len(), MAX_ITEMS);
-        assert_eq!(shelf.items()[0].path, p(r"C:\f5"));
+        assert_eq!(shelf.items()[0].path, p("C:/f5"));
     }
 
     #[test]
     fn missing_items_stay_unless_moved_away() {
         let mut shelf = Shelf::default();
         shelf.add([
-            (p(r"C:\kept"), false),
-            (p(r"C:\gone"), false),
-            (p(r"C:\moved"), false),
-            (p(r"C:\now_dir"), false),
+            (p("C:/kept"), false),
+            (p("C:/gone"), false),
+            (p("C:/moved"), false),
+            (p("C:/now_dir"), false),
         ]);
-        let moved: HashSet<String> = [folder_key(Path::new(r"C:\moved"))].into();
+        let moved: HashSet<String> = [folder_key(Path::new("C:/moved"))].into();
         let changed = shelf.apply_check(
             &[
-                (p(r"C:\kept"), Some(false)),
-                (p(r"C:\gone"), None),
-                (p(r"C:\moved"), None),
-                (p(r"C:\now_dir"), Some(true)),
+                (p("C:/kept"), Some(false)),
+                (p("C:/gone"), None),
+                (p("C:/moved"), None),
+                (p("C:/now_dir"), Some(true)),
             ],
             &moved,
         );
@@ -503,14 +503,14 @@ mod tests {
         assert_eq!(
             state,
             [
-                (p(r"C:\kept"), false, false),
-                (p(r"C:\gone"), true, false),
-                (p(r"C:\now_dir"), false, true),
+                (p("C:/kept"), false, false),
+                (p("C:/gone"), true, false),
+                (p("C:/now_dir"), false, true),
             ]
         );
-        assert_eq!(shelf.present(), [p(r"C:\kept"), p(r"C:\now_dir")]);
+        assert_eq!(shelf.present(), [p("C:/kept"), p("C:/now_dir")]);
         // Back again: no longer missing.
-        shelf.apply_check(&[(p(r"C:\gone"), Some(false))], &HashSet::new());
+        shelf.apply_check(&[(p("C:/gone"), Some(false))], &HashSet::new());
         assert!(!shelf.items()[1].missing);
     }
 
@@ -520,12 +520,12 @@ mod tests {
         let dir = tmp_dir.path().to_path_buf();
         let file = dir.join("shelf.json");
         let mut shelf = Shelf::default();
-        shelf.add([(p(r"C:\a b\c.txt"), false), (p(r"\\nas\share\d"), true)]);
+        shelf.add([(p("C:/a b/c.txt"), false), (p("//nas/share/d"), true)]);
         save(&file, shelf.items().to_vec()).unwrap();
         assert_eq!(load(&file).unwrap(), shelf);
         std::fs::write(
             &file,
-            br#"{"version":1,"items":[{"path":"C:\\ok"},{"nope":1},{"path":"C:\\ok"}]}"#,
+            br#"{"version":1,"items":[{"path":"C:/ok"},{"nope":1},{"path":"C:/ok"}]}"#,
         )
         .unwrap();
         let loaded = load(&file).unwrap();

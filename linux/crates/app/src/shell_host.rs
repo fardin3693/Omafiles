@@ -2220,7 +2220,7 @@ mod tests {
     /// Host side reads a real menu and only serves the last queued query.
     #[test]
     fn host_serves_real_menus() {
-        let notepad = PathBuf::from(r"C:\Windows\notepad.exe");
+        let notepad = PathBuf::from("C:/Windows/notepad.exe");
         if !notepad.exists() {
             return;
         }
@@ -2323,7 +2323,7 @@ mod tests {
     /// submenu: the answer comes back as an error instead of a hang.
     #[test]
     fn host_answers_submenu_fills() {
-        let notepad = PathBuf::from(r"C:\Windows\notepad.exe");
+        let notepad = PathBuf::from("C:/Windows/notepad.exe");
         if !notepad.exists() {
             return;
         }
@@ -2547,22 +2547,22 @@ mod tests {
     #[test]
     fn a_spare_warms_up_with_the_kinds_of_items_last_right_clicked() {
         let mut recent = Vec::new();
-        remember(&mut recent, Path::new(r"C:\work\a.zip"), false);
-        remember(&mut recent, Path::new(r"C:\work\src"), false);
-        remember(&mut recent, Path::new(r"C:\work"), true);
-        remember(&mut recent, Path::new(r"C:\work\b.ZIP"), false);
+        remember(&mut recent, Path::new("C:/work/a.zip"), false);
+        remember(&mut recent, Path::new("C:/work/src"), false);
+        remember(&mut recent, Path::new("C:/work"), true);
+        remember(&mut recent, Path::new("C:/work/b.ZIP"), false);
         assert_eq!(
             recent,
             [
-                (PathBuf::from(r"C:\work\b.ZIP"), false),
-                (PathBuf::from(r"C:\work"), true),
-                (PathBuf::from(r"C:\work\src"), false),
+                (PathBuf::from("C:/work/b.ZIP"), false),
+                (PathBuf::from("C:/work"), true),
+                (PathBuf::from("C:/work/src"), false),
             ]
         );
-        remember(&mut recent, Path::new(r"C:\work\c.rs"), false);
+        remember(&mut recent, Path::new("C:/work/c.rs"), false);
         assert_eq!(recent.len(), RECENT_KINDS);
-        assert_eq!(recent[0], (PathBuf::from(r"C:\work\c.rs"), false));
-        assert!(!recent.contains(&(PathBuf::from(r"C:\work\src"), false)));
+        assert_eq!(recent[0], (PathBuf::from("C:/work/c.rs"), false));
+        assert!(!recent.contains(&(PathBuf::from("C:/work/src"), false)));
     }
 
     /// #726: a kind of item a host was given up on is not warmed up with again, whichever item
@@ -2570,13 +2570,13 @@ mod tests {
     #[test]
     fn a_spare_skips_the_kinds_given_up_on() {
         let mut learned = Learned::default();
-        remember(&mut learned.recent, Path::new(r"C:\work\a.psd"), false);
-        remember(&mut learned.recent, Path::new(r"C:\work"), true);
+        remember(&mut learned.recent, Path::new("C:/work/a.psd"), false);
+        remember(&mut learned.recent, Path::new("C:/work"), true);
         learned
             .stuck
-            .push(kind_of(Path::new(r"D:\other\b.PSD"), false));
-        assert_eq!(learned.warm_menus(), [(PathBuf::from(r"C:\work"), true)]);
-        learned.stuck.push(kind_of(Path::new(r"C:\x"), true));
+            .push(kind_of(Path::new("D:/other/b.PSD"), false));
+        assert_eq!(learned.warm_menus(), [(PathBuf::from("C:/work"), true)]);
+        learned.stuck.push(kind_of(Path::new("C:/x"), true));
         assert!(learned.warm_menus().is_empty());
     }
 
@@ -2649,7 +2649,7 @@ mod tests {
     /// last right-clicked) before it says it is warm, and then serves menus as usual.
     #[test]
     fn a_host_warms_up_with_what_it_is_told_then_serves() {
-        let notepad = PathBuf::from(r"C:\Windows\notepad.exe");
+        let notepad = PathBuf::from("C:/Windows/notepad.exe");
         if !notepad.exists() {
             return;
         }

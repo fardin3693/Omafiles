@@ -899,19 +899,19 @@ mod tests {
     #[test]
     fn changes_outdate_the_folder_and_its_ancestors() {
         let shared = SharedSizes::default();
-        for p in [r"C:\u", r"C:\u\a", r"C:\u\a\b", r"C:\u\c"] {
+        for p in ["C:/u", "C:/u/a", "C:/u/a/b", "C:/u/c"] {
             shared.put(PathBuf::from(p), 1, None);
         }
-        shared.outdate_with_ancestors(Path::new(r"C:\u\a\b"));
+        shared.outdate_with_ancestors(Path::new("C:/u/a/b"));
         // Walked again, but the last value is still there to show.
-        assert_eq!(shared.get(Path::new(r"C:\u\a")).map(|k| k.bytes), Some(1));
-        let left: Vec<bool> = [r"C:\u", r"C:\u\a", r"C:\u\a\b", r"C:\u\c"]
+        assert_eq!(shared.get(Path::new("C:/u/a")).map(|k| k.bytes), Some(1));
+        let left: Vec<bool> = ["C:/u", "C:/u/a", "C:/u/a/b", "C:/u/c"]
             .iter()
             .map(|p| shared.reusable(Path::new(p), None).is_some())
             .collect();
         assert_eq!(left, [false, false, false, true]);
         // A changed modified time means changed direct contents.
         let at = Some(SystemTime::now());
-        assert_eq!(shared.reusable(Path::new(r"C:\u\c"), at), None);
+        assert_eq!(shared.reusable(Path::new("C:/u/c"), at), None);
     }
 }

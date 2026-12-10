@@ -1125,7 +1125,7 @@ mod tests {
         let raw = r#""C:\Program Files\Arke\arke.exe" --api {"v":1,"cmd":"state"}"#;
         assert_eq!(command_line_request("{v:1,cmd:state}", raw), json);
         // ... and with a space in it, the whole request is wrapped in one more pair.
-        let open = r#"{"v":1,"cmd":"open","path":"S:\\Studio\\Client work","new_tab":true}"#;
+        let open = r#"{"v":1,"cmd":"open","path":"S:/Studio/Client work","new_tab":true}"#;
         let raw = format!(r#"arke.exe --api "{open}""#);
         assert_eq!(command_line_request("{v:1,cmd:open,path:S:", &raw), open);
         // Not JSON either way: the argument as given, for the bad_request reply.
@@ -1253,20 +1253,20 @@ mod tests {
             Ok(Request::State { selection: true })
         );
         assert_eq!(
-            parse(br#"{"v":1,"cmd":"open","path":"C:\\work"}"#),
+            parse(br#"{"v":1,"cmd":"open","path":"C:/work"}"#),
             Ok(Request::Open {
-                path: PathBuf::from(r"C:\work"),
+                path: PathBuf::from("C:/work"),
                 new_tab: false,
                 select: Vec::new(),
             })
         );
         assert_eq!(
             parse(
-                r#"{"v":1,"cmd":"open","path":"C:\\測試","new_tab":true,"select":["a b.txt","C:\\測試\\c.txt"]}"#
+                r#"{"v":1,"cmd":"open","path":"C:/測試","new_tab":true,"select":["a b.txt","C:/測試/c.txt"]}"#
                     .as_bytes()
             ),
             Ok(Request::Open {
-                path: PathBuf::from(r"C:\測試"),
+                path: PathBuf::from("C:/測試"),
                 new_tab: true,
                 // A full path stands for its name.
                 select: vec!["a b.txt".into(), "c.txt".into()],
@@ -1291,9 +1291,9 @@ mod tests {
             r#"{"v":1,"cmd":5}"#,
             r#"{"v":1,"cmd":"open"}"#,
             r#"{"v":1,"cmd":"open","path":""}"#,
-            r#"{"v":1,"cmd":"open","path":"C:\\x","new_tab":"yes"}"#,
-            r#"{"v":1,"cmd":"open","path":"C:\\x","select":"a.txt"}"#,
-            r#"{"v":1,"cmd":"open","path":"C:\\x","select":[1]}"#,
+            r#"{"v":1,"cmd":"open","path":"C:/x","new_tab":"yes"}"#,
+            r#"{"v":1,"cmd":"open","path":"C:/x","select":"a.txt"}"#,
+            r#"{"v":1,"cmd":"open","path":"C:/x","select":[1]}"#,
             r#"{"v":1,"cmd":"open","path":"relative\\x"}"#,
             r#"{"v":1,"cmd":"run"}"#,
             r#"{"v":1,"cmd":"search"}"#,
@@ -1317,7 +1317,7 @@ mod tests {
             "unknown_command"
         );
         assert_eq!(code(r#"{"v":1,"cmd":"run","id":"delete"}"#), "not_allowed");
-        let (value, action) = reply(r#"{"v":1,"cmd":"open","path":"C:\\gone"}"#, Probe::Missing);
+        let (value, action) = reply(r#"{"v":1,"cmd":"open","path":"C:/gone"}"#, Probe::Missing);
         assert_eq!(value["error"]["code"], "not_found");
         assert!(value["error"]["message"].as_str().is_some());
         assert!(action.is_none());
@@ -1326,7 +1326,7 @@ mod tests {
     #[test]
     fn open_queues_the_folder_and_what_to_select() {
         let (value, action) = reply(
-            r#"{"v":1,"cmd":"open","path":"C:\\work","new_tab":true,"select":["a.txt"]}"#,
+            r#"{"v":1,"cmd":"open","path":"C:/work","new_tab":true,"select":["a.txt"]}"#,
             Probe::Folder,
         );
         assert_eq!(value, json!({ "v": 1, "ok": true }));
@@ -1334,21 +1334,21 @@ mod tests {
             action,
             Some(Action::Open {
                 target: Target::LastUsed,
-                path: PathBuf::from(r"C:\work"),
+                path: PathBuf::from("C:/work"),
                 new_tab: true,
                 select: vec!["a.txt".into()],
             })
         );
         // A file: its folder, with it selected.
         let (_, action) = reply(
-            r#"{"v":1,"cmd":"open","path":"C:\\work\\report.docx"}"#,
+            r#"{"v":1,"cmd":"open","path":"C:/work/report.docx"}"#,
             Probe::File,
         );
         assert_eq!(
             action,
             Some(Action::Open {
                 target: Target::LastUsed,
-                path: PathBuf::from(r"C:\work"),
+                path: PathBuf::from("C:/work"),
                 new_tab: false,
                 select: vec!["report.docx".into()],
             })
@@ -1472,10 +1472,10 @@ mod tests {
         );
         assert_eq!(
             location_json(&Location::Search {
-                path: Some(PathBuf::from(r"D:\Work")),
+                path: Some(PathBuf::from("D:/Work")),
                 query: "x".into(),
             }),
-            json!({ "kind": "search", "path": r"D:\Work", "query": "x" })
+            json!({ "kind": "search", "path": "D:/Work", "query": "x" })
         );
         assert_eq!(
             location_json(&Location::Remote("sftp://host/home".into())),
@@ -1495,7 +1495,7 @@ mod tests {
             Request::State { selection: false },
             Request::Commands,
             Request::Open {
-                path: PathBuf::from(r"C:\測試\a b"),
+                path: PathBuf::from("C:/測試/a b"),
                 new_tab: true,
                 select: vec!["x.txt".into()],
             },
@@ -1580,8 +1580,8 @@ mod tests {
         let index = FakeIndex {
             asked: Mutex::new(Vec::new()),
             index: Ok(vec![
-                hit(r"C:\docs\report.pdf", false, Some(12345)),
-                hit(r"C:\docs\reports", true, None),
+                hit("C:/docs/report.pdf", false, Some(12345)),
+                hit("C:/docs/reports", true, None),
             ]),
         };
         let answer = answer(
@@ -1596,8 +1596,8 @@ mod tests {
             json!({
                 "v": 1,
                 "hits": [
-                    { "path": r"C:\docs\report.pdf", "is_dir": false, "size": 12345 },
-                    { "path": r"C:\docs\reports", "is_dir": true, "size": null },
+                    { "path": "C:/docs/report.pdf", "is_dir": false, "size": 12345 },
+                    { "path": "C:/docs/reports", "is_dir": true, "size": null },
                 ],
             })
         );
@@ -1613,7 +1613,7 @@ mod tests {
         let index = Arc::new(FakeIndex {
             asked: Mutex::new(Vec::new()),
             index: Ok((0..5)
-                .map(|n| hit(&format!(r"C:\x\{n}.txt"), false, Some(n)))
+                .map(|n| hit(&format!("C:/x/{n}.txt"), false, Some(n)))
                 .collect()),
         });
         let caller = std::thread::current().id();
@@ -1632,7 +1632,7 @@ mod tests {
         .unwrap();
         let value: Value = serde_json::from_slice(&reply).unwrap();
         assert_eq!(value["hits"].as_array().unwrap().len(), 3);
-        assert_eq!(value["hits"][2]["path"], r"C:\x\2.txt");
+        assert_eq!(value["hits"][2]["path"], "C:/x/2.txt");
         let asked = index.asked.lock();
         assert_eq!(asked.len(), 1);
         assert_eq!((asked[0].0.as_str(), asked[0].1), ("x", 3));
@@ -1643,7 +1643,7 @@ mod tests {
     fn a_search_over_wm_copydata_is_not_run() {
         let index = FakeIndex {
             asked: Mutex::new(Vec::new()),
-            index: Ok(vec![hit(r"C:\a.txt", false, Some(1))]),
+            index: Ok(vec![hit("C:/a.txt", false, Some(1))]),
         };
         let answer = answer(
             br#"{"v":1,"cmd":"search","query":"a"}"#,

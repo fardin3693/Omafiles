@@ -1335,22 +1335,22 @@ mod tests {
             package_manager_for(Path::new(p), &roots)
         };
         assert_eq!(
-            pm(r"C:\Users\me\scoop\apps\arke\current\arke.exe", &[]),
+            pm("C:/Users/me/scoop/apps/arke/current/arke.exe", &[]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
-            pm(r"D:\Tools\apps\arke\0.2.0\arke.exe", &[r"D:\Tools\"]),
+            pm("D:/Tools/apps/arke/0.2.0/arke.exe", &["D:/Tools/"]),
             Some(PackageManager::Scoop)
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\arke.exe",
+                "C:/Users/me/AppData/Local/Microsoft/WinGet/Packages/Koimsurai.Arke_x/arke.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
         );
-        assert_eq!(pm(r"C:\Users\me\Downloads\arke.exe", &[r"D:\Tools"]), None);
-        assert_eq!(pm(r"D:\Tools-old\apps\arke.exe", &[r"D:\Tools"]), None);
+        assert_eq!(pm("C:/Users/me/Downloads/arke.exe", &["D:/Tools"]), None);
+        assert_eq!(pm("D:/Tools-old/apps/arke.exe", &["D:/Tools"]), None);
     }
 
     fn v(s: &str) -> Version {
@@ -1668,9 +1668,9 @@ mod tests {
         assert_eq!(arm.exe_url, "as");
         // Releases from before the installer have none: an installed copy waits for one.
         assert!(pick_for(json, Channel::Stable, &v("0.4.0"), "-setup").is_none());
-        assert!(is_setup(Path::new(r"C:\u\arke-0.4.0-setup.exe")));
-        assert!(is_setup(Path::new(r"C:\u\arke-0.4.0-arm64-setup.exe")));
-        assert!(!is_setup(Path::new(r"C:\u\arke-0.4.0.exe")));
+        assert!(is_setup(Path::new("C:/u/arke-0.4.0-setup.exe")));
+        assert!(is_setup(Path::new("C:/u/arke-0.4.0-arm64-setup.exe")));
+        assert!(!is_setup(Path::new("C:/u/arke-0.4.0.exe")));
     }
 
     #[test]

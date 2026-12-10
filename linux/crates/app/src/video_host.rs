@@ -956,7 +956,7 @@ pub(crate) mod tests {
 
     fn clip(name: &str) -> VideoSession {
         open(
-            &PathBuf::from(format!(r"C:\clips\{name}")),
+            &PathBuf::from(format!("C:/clips/{name}")),
             0x1_0000_0042,
             (640, 360),
         )
@@ -983,7 +983,7 @@ pub(crate) mod tests {
         let commands = [
             Command::Open {
                 session: 7,
-                path: PathBuf::from(r"C:\clips\trip.mp4"),
+                path: PathBuf::from("C:/clips/trip.mp4"),
                 adapter: 0x1_0000_00ab,
                 pid: 4242,
                 max_width: 2560,

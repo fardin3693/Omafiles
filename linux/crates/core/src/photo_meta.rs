@@ -137,7 +137,7 @@ mod tests {
     #[test]
     fn a_header_is_read_once_and_kept() {
         let fs = crate::fake::FakeFs::new();
-        let path = Path::new(r"C:\p\a.jpg");
+        let path = Path::new("C:/p/a.jpg");
         let tiff = tiff_block(4000, 3000, 6, "2026:12:24 10:00:00");
         fs.set_content(path, jpeg_head(4000, 3000, Some(&tiff)));
         let cache = ThumbCache::new(1 << 20, None);

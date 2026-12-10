@@ -312,9 +312,9 @@ mod tests {
             Request::Quit,
             Request::Open(OpenRequest {
                 // Non-ASCII and a space, to cover the encoding.
-                path: Some(PathBuf::from(r"C:\Users\測試\報告 2026")),
+                path: Some(PathBuf::from("C:/Users/測試/報告 2026")),
                 bench: Some(BenchMode::Scroll),
-                bench_out: Some(PathBuf::from(r"C:\Temp\out.txt")),
+                bench_out: Some(PathBuf::from("C:/Temp/out.txt")),
                 launched_unix_ms: 1_762_000_000_123,
                 page: Some(Page::RecycleBin),
                 new_window: false,
@@ -328,7 +328,7 @@ mod tests {
                 new_window: false,
             }),
             Request::Open(OpenRequest {
-                path: Some(PathBuf::from(r"C:\work")),
+                path: Some(PathBuf::from("C:/work")),
                 bench: None,
                 bench_out: None,
                 launched_unix_ms: 5,
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn older_open_requests_ask_for_no_new_window() {
         // Path, no benchmark, no output file, launch time 5, no page.
-        let fields = ["open", r"C:\work", "", "", "5", ""];
+        let fields = ["open", "C:/work", "", "", "5", ""];
         let old: Vec<u8> = fields
             .iter()
             .flat_map(|f| utf16(f).into_iter().chain([0]))
@@ -354,22 +354,22 @@ mod tests {
         let Some(Request::Open(open)) = decode(&old) else {
             panic!("an older request still decodes");
         };
-        assert_eq!(open.path, Some(PathBuf::from(r"C:\work")));
+        assert_eq!(open.path, Some(PathBuf::from("C:/work")));
         assert!(!open.new_window);
     }
 
     #[test]
     fn select_requests_carry_every_item() {
         let req = Request::Select {
-            folder: PathBuf::from(r"C:\Users\測試"),
+            folder: PathBuf::from("C:/Users/測試"),
             items: vec![
-                PathBuf::from(r"C:\Users\測試\a b.txt"),
-                PathBuf::from(r"C:\Users\測試\c.txt"),
+                PathBuf::from("C:/Users/測試/a b.txt"),
+                PathBuf::from("C:/Users/測試/c.txt"),
             ],
         };
         assert_eq!(decode(&encode(&req)), Some(req));
         let none = Request::Select {
-            folder: PathBuf::from(r"C:\x"),
+            folder: PathBuf::from("C:/x"),
             items: Vec::new(),
         };
         assert_eq!(decode(&encode(&none)), Some(none));
@@ -380,7 +380,7 @@ mod tests {
         for json in [
             r#"{"v":1,"cmd":"state"}"#,
             // Non-ASCII, quotes and backslashes, as a path in a request has them.
-            r#"{"v":1,"cmd":"open","path":"C:\\測試 \"x\"","select":["a b.txt"]}"#,
+            r#"{"v":1,"cmd":"open","path":"C:/測試 \"x\"","select":["a b.txt"]}"#,
             "",
         ] {
             let req = Request::Api(json.to_owned());

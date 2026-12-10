@@ -144,7 +144,7 @@ mod tests {
     #[test]
     fn listed_names_of_local_items_pass_through() {
         let local = FakeFs::new();
-        let dir = Path::new(r"C:\w");
+        let dir = Path::new("C:/w");
         local.insert_dir(
             dir,
             vec![Entry::new("Report.txt", EntryKind::File, 1, None, 0)],

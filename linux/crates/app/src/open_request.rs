@@ -511,8 +511,8 @@ mod tests {
     #[test]
     fn a_tab_with_no_folder_follows_the_startup_setting() {
         use settings::StartLocation;
-        let home = || PathBuf::from(r"C:\Users\me");
-        let last = Some(PathBuf::from(r"C:\last"));
+        let home = || PathBuf::from("C:/Users/me");
+        let last = Some(PathBuf::from("C:/last"));
         assert_eq!(
             fresh_tab(StartLocation::HomePage, last.clone(), home()),
             Target::Home
@@ -527,7 +527,7 @@ mod tests {
         );
         assert_eq!(
             fresh_tab(StartLocation::LastFolder, last, home()),
-            Target::Folder(PathBuf::from(r"C:\last"))
+            Target::Folder(PathBuf::from("C:/last"))
         );
         assert_eq!(
             fresh_tab(StartLocation::LastFolder, None, home()),

@@ -1184,13 +1184,13 @@ mod tests {
         };
         record(24, "ab.txt", &mut raw); // 12 + 12 bytes
         record(0, "新しい", &mut raw);
-        let paths = changed_paths(&raw, Path::new(r"C:\w"));
+        let paths = changed_paths(&raw, Path::new("C:/w"));
         assert_eq!(
             paths,
-            [PathBuf::from(r"C:\w\ab.txt"), PathBuf::from(r"C:\w\新しい")]
+            [PathBuf::from("C:/w/ab.txt"), PathBuf::from("C:/w/新しい")]
         );
         // A truncated record ends the list instead of reading past the buffer.
-        assert_eq!(changed_paths(&raw[..30], Path::new(r"C:\w")).len(), 1);
+        assert_eq!(changed_paths(&raw[..30], Path::new("C:/w")).len(), 1);
     }
 
     /// The large-fetch listing gives exactly what std's listing does: names, kinds (a junction is
@@ -1279,16 +1279,16 @@ mod tests {
         assert!(read_dir(&dir).is_none(), "listed like std");
         assert!(crate::fs::Fs::read_dir(&crate::fs::RealFs, &dir).is_ok());
         no_large_fetch().lock().remove(&volume);
-        assert_eq!(volume_of(Path::new(r"\\NAS\Share\docs")), r"\\nas\share");
-        assert_eq!(volume_of(Path::new(r"X:\docs")), "x:");
+        assert_eq!(volume_of(Path::new("//NAS/Share/docs")), "//nas/share");
+        assert_eq!(volume_of(Path::new("X:/docs")), "x:");
     }
 
     #[test]
     fn network_paths_are_told_by_the_path_or_the_drive_type() {
-        assert!(is_network(Path::new(r"\\nas\share\docs")));
+        assert!(is_network(Path::new("//nas/share/docs")));
         assert!(is_network(Path::new(r"\\?\UNC\nas\share")));
         assert!(!is_network(Path::new(r"\\?\C:\Windows")));
-        assert!(!is_network(Path::new(r"\\.\pipe\x")));
+        assert!(!is_network(Path::new("//./pipe/x")));
         assert!(!is_network(Path::new("relative")));
         let system = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_owned());
         assert!(!is_network(&Path::new(&system).join("Windows")));
@@ -1390,7 +1390,7 @@ mod tests {
         raw.extend(record(1, "no-info.bin", 9, 0, 0, true));
         let records = extended_records(&raw).unwrap();
         assert_eq!(records.len(), 8);
-        let root = Path::new(r"C:\w");
+        let root = Path::new("C:/w");
         let changes = changes_of(records, root);
         let time = |t: u64| filetime(t as u32, (t >> 32) as u32);
 
@@ -1475,7 +1475,7 @@ mod tests {
     fn extended_records_fall_back_only_when_unsupported() {
         let paths = Sink::Paths(Arc::new(Box::new(|_| {}) as WatchCallback));
         let changes = Sink::Changes(Arc::new(Box::new(|_| {}) as ChangeCallback));
-        let root = Path::new(r"C:\w");
+        let root = Path::new("C:/w");
         assert_eq!(Records::first(&paths, root), Records::Plain);
         let fresh = Records::first(&changes, root);
         assert_eq!(fresh, Records::Extended { confirmed: false });
@@ -1507,7 +1507,7 @@ mod tests {
     /// volume start with plain records.
     #[test]
     fn unreadable_extended_records_switch_the_watch_to_plain_ones() {
-        let root = Path::new(r"\\nas-536\share\docs");
+        let root = Path::new("//nas-536/share/docs");
         let mut plain = Vec::new();
         plain.extend(0u32.to_le_bytes());
         plain.extend(3u32.to_le_bytes());
@@ -1537,13 +1537,13 @@ mod tests {
 
         // What the switch remembers: later watches of the volume, and only of it, read plain.
         let changes = Sink::Changes(Arc::new(Box::new(|_| {}) as ChangeCallback));
-        let other = Path::new(r"\\nas-536\other");
+        let other = Path::new("//nas-536/other");
         assert_eq!(
             Records::first(&changes, other),
             Records::Extended { confirmed: false }
         );
         plain_only().lock().insert(volume_of(root));
-        let later = Path::new(r"\\NAS-536\Share\docs\sub");
+        let later = Path::new("//NAS-536/Share/docs/sub");
         assert_eq!(Records::first(&changes, later), Records::Plain);
         assert_eq!(
             Records::first(&changes, other),

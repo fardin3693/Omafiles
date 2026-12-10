@@ -2552,9 +2552,9 @@ mod tests {
 
     fn item(name: &str) -> RecycledItem {
         RecycledItem {
-            now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+            now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
             name: name.to_owned(),
-            from: PathBuf::from(r"C:\o"),
+            from: PathBuf::from("C:/o"),
             deleted: None,
             size: 1,
             is_dir: false,
@@ -2567,7 +2567,7 @@ mod tests {
     fn a_partly_failed_purge_counts_items_that_went_and_items_that_stayed() {
         let origins: Vec<PathBuf> = ["a.txt", "dir", "b.txt", "c.txt"]
             .iter()
-            .map(|n| PathBuf::from(r"C:\o").join(n))
+            .map(|n| PathBuf::from("C:/o").join(n))
             .collect();
         let failure = |path: &str| {
             ItemFailure::new(
@@ -2577,9 +2577,9 @@ mod tests {
             )
         };
         let failed = [
-            failure(r"C:\o\b.txt"),
-            failure(r"C:\o\dir\x.txt"),
-            failure(r"C:\o\dir\y.txt"),
+            failure("C:/o/b.txt"),
+            failure("C:/o/dir/x.txt"),
+            failure("C:/o/dir/y.txt"),
         ];
         assert_eq!(purge_tally(&origins, &failed), (2, 2));
         assert_eq!(purge_tally(&origins, &[]), (4, 0));

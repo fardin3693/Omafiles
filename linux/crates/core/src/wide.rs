@@ -23,10 +23,10 @@ mod tests {
 
     #[test]
     fn takes_str_os_str_and_paths_alike() {
-        let expected: Vec<u16> = r"C:\Ünï 文件".encode_utf16().chain([0]).collect();
-        assert_eq!(wide(r"C:\Ünï 文件"), expected);
-        assert_eq!(wide(OsStr::new(r"C:\Ünï 文件")), expected);
-        assert_eq!(wide(Path::new(r"C:\Ünï 文件")), expected);
-        assert_eq!(wide(String::from(r"C:\Ünï 文件")), expected);
+        let expected: Vec<u16> = "C:/Ünï 文件".encode_utf16().chain([0]).collect();
+        assert_eq!(wide("C:/Ünï 文件"), expected);
+        assert_eq!(wide(OsStr::new("C:/Ünï 文件")), expected);
+        assert_eq!(wide(Path::new("C:/Ünï 文件")), expected);
+        assert_eq!(wide(String::from("C:/Ünï 文件")), expected);
     }
 }

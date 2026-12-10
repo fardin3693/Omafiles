@@ -206,10 +206,10 @@ mod tests {
     fn rank_paths_scores_and_highlights() {
         // CJK path segments check that char positions become multi-byte ranges correctly.
         let list: Vec<String> = [
-            r"C:\Users\me\Downloads",
-            r"D:\相簿\2026",
-            r"D:\相簿\2026\十月",
-            r"C:\Projects\garden-planner",
+            "C:/Users/me/Downloads",
+            "D:/相簿/2026",
+            "D:/相簿/2026/十月",
+            "C:/Projects/garden-planner",
         ]
         .iter()
         .map(ToString::to_string)
@@ -237,9 +237,9 @@ mod tests {
     #[test]
     fn fields_match_by_name_or_by_location() {
         let rows = [
-            ["report.docx", r"C:\Users\me\Documents"],
-            ["photo.jpg", r"C:\Users\me\Pictures"],
-            ["notes.txt", r"D:\work\docs"],
+            ["report.docx", "C:/Users/me/Documents"],
+            ["photo.jpg", "C:/Users/me/Pictures"],
+            ["notes.txt", "D:/work/docs"],
         ];
         let how = [FieldMatch::Fuzzy, FieldMatch::Words];
         assert_eq!(filter_fields(&rows, &how, " "), None, "blank: no filter");

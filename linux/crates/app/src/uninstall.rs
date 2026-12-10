@@ -855,7 +855,7 @@ mod tests {
 
     #[test]
     fn plans_every_step_in_order() {
-        let root = Path::new(r"C:\Users\me\AppData");
+        let root = Path::new("C:/Users/me/AppData");
         let mut m = machine(root);
         m.service = true;
         let steps = plan(&m, false);
@@ -868,20 +868,20 @@ mod tests {
                 Step::DeleteShortcut(
                     Shortcut::StartMenu,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke.lnk"
+                        "C:/Users/me/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Arke.lnk"
                     )
                 ),
                 Step::DeleteShortcut(
                     Shortcut::Startup,
                     PathBuf::from(
-                        r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke.lnk"
+                        "C:/Users/me/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/Arke.lnk"
                     )
                 ),
                 Step::ForgetPasswords,
                 Step::ClearJumpList,
-                Step::DeleteData(PathBuf::from(r"C:\Users\me\AppData\Local\Arke")),
-                Step::DeleteSettings(PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke")),
-                Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\arke.exe")),
+                Step::DeleteData(PathBuf::from("C:/Users/me/AppData/Local/Arke")),
+                Step::DeleteSettings(PathBuf::from("C:/Users/me/AppData/Roaming/Arke")),
+                Step::DeleteExe(PathBuf::from("C:/Users/me/AppData/Tools/arke.exe")),
             ]
         );
     }
@@ -890,8 +890,8 @@ mod tests {
     /// this copy goes: the service, passwords, jump list and data folders stay for the other.
     #[test]
     fn another_copy_keeps_what_is_shared() {
-        let root = Path::new(r"C:\Users\me\AppData");
-        let other = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe");
+        let root = Path::new("C:/Users/me/AppData");
+        let other = PathBuf::from("C:/Users/me/AppData/Local/Programs/Arke/arke.exe");
         let mut m = machine(root);
         m.service = true;
         m.others = vec![other.clone()];
@@ -904,22 +904,22 @@ mod tests {
                     Step::KeepShared(other.clone()),
                     Step::RestoreFolderHandler {
                         settings: Some(PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Arke\settings.json"
+                            "C:/Users/me/AppData/Roaming/Arke/settings.json"
                         )),
                     },
                     Step::DeleteShortcut(
                         Shortcut::StartMenu,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Arke.lnk"
+                            "C:/Users/me/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Arke.lnk"
                         )
                     ),
                     Step::DeleteShortcut(
                         Shortcut::Startup,
                         PathBuf::from(
-                            r"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Arke.lnk"
+                            "C:/Users/me/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/Arke.lnk"
                         )
                     ),
-                    Step::DeleteExe(PathBuf::from(r"C:\Users\me\AppData\Tools\arke.exe")),
+                    Step::DeleteExe(PathBuf::from("C:/Users/me/AppData/Tools/arke.exe")),
                 ]
             );
         }
@@ -957,26 +957,26 @@ mod tests {
 
     #[test]
     fn matches_its_own_exe_only() {
-        let exe = Path::new(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe");
+        let exe = Path::new("C:/Users/me/AppData/Local/Programs/Arke/arke.exe");
         assert!(crate::instance::same_file(
-            Path::new(r"c:\users\ME\appdata\local\programs\arke\ARKE.EXE"),
+            Path::new("c:/users/ME/appdata/local/programs/arke/ARKE.EXE"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"D:\Arke\arke.exe"),
+            Path::new("D:/Arke/arke.exe"),
             exe
         ));
         assert!(!crate::instance::same_file(
-            Path::new(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe.old"),
+            Path::new("C:/Users/me/AppData/Local/Programs/Arke/arke.exe.old"),
             exe
         ));
     }
 
     #[test]
     fn leaves_an_installed_copy_to_its_uninstaller() {
-        let root = Path::new(r"C:\Users\me\AppData");
+        let root = Path::new("C:/Users/me/AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\AppData\Local\Programs\Arke\arke.exe");
+        m.exe = PathBuf::from("C:/Users/me/AppData/Local/Programs/Arke/arke.exe");
         m.setup = true;
         let steps = plan(&m, false);
         assert_eq!(steps.last(), Some(&Step::LeaveToSetup));
@@ -996,9 +996,9 @@ mod tests {
 
     #[test]
     fn keeps_settings_and_package_managed_exes() {
-        let root = Path::new(r"C:\Users\me\AppData");
+        let root = Path::new("C:/Users/me/AppData");
         let mut m = machine(root);
-        m.exe = PathBuf::from(r"C:\Users\me\scoop\apps\arke\current\arke.exe");
+        m.exe = PathBuf::from("C:/Users/me/scoop/apps/arke/current/arke.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         let steps = plan(&m, true);
         assert!(
@@ -1007,11 +1007,11 @@ mod tests {
         );
         assert!(steps.contains(&Step::RestoreFolderHandler {
             settings: Some(PathBuf::from(
-                r"C:\Users\me\AppData\Roaming\Arke\settings.json"
+                "C:/Users/me/AppData/Roaming/Arke/settings.json"
             ))
         }));
         assert!(steps.contains(&Step::KeepSettings(PathBuf::from(
-            r"C:\Users\me\AppData\Roaming\Arke"
+            "C:/Users/me/AppData/Roaming/Arke"
         ))));
         assert!(
             !steps.iter().any(|s| matches!(s, Step::DeleteSettings(_))),
@@ -1022,14 +1022,14 @@ mod tests {
         assert_eq!(steps.last(), Some(&Step::KeepExe(PackageManager::Scoop)));
         // winget's portable folder too; a plain folder is Arke's to delete.
         let winget = PathBuf::from(
-            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\arke.exe",
+            "C:/Users/me/AppData/Local/Microsoft/WinGet/Packages/Koimsurai.Arke_x/arke.exe",
         );
         m.manager = crate::update::package_manager_for(&winget, &[]);
         assert_eq!(
             plan(&m, false).last(),
             Some(&Step::KeepExe(PackageManager::Winget))
         );
-        m.exe = PathBuf::from(r"D:\Apps\Arke\arke.exe");
+        m.exe = PathBuf::from("D:/Apps/Arke/arke.exe");
         m.manager = crate::update::package_manager_for(&m.exe, &[]);
         assert_eq!(
             plan(&m, false).last(),
@@ -1039,7 +1039,7 @@ mod tests {
 
     #[test]
     fn sandbox_and_missing_folders_leave_steps_out() {
-        let mut m = machine(Path::new(r"C:\Temp\arke-test"));
+        let mut m = machine(Path::new("C:/Temp/arke-test"));
         m.sandbox = true;
         m.appdata = None;
         let steps = plan(&m, false);
@@ -1051,23 +1051,23 @@ mod tests {
                 .any(|s| matches!(s, Step::DeleteShortcut(..) | Step::DeleteSettings(_)))
         );
         assert!(steps.contains(&Step::DeleteData(PathBuf::from(
-            r"C:\Temp\arke-test\Local\Arke"
+            "C:/Temp/arke-test/Local/Arke"
         ))));
     }
 
     #[test]
     fn refuses_folders_that_are_not_arkes_own() {
-        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Roaming\Arke")).is_ok());
-        assert!(check_folder(Path::new(r"C:\Users\me\AppData\Local\arke")).is_ok());
+        assert!(check_folder(Path::new("C:/Users/me/AppData/Roaming/Arke")).is_ok());
+        assert!(check_folder(Path::new("C:/Users/me/AppData/Local/arke")).is_ok());
         for bad in [
-            r"C:\Arke",
-            r"C:\",
-            r"C:\Users\me\AppData\Roaming",
-            r"C:\Users\Arke",
+            "C:/Arke",
+            "C:/",
+            "C:/Users/me/AppData/Roaming",
+            "C:/Users/Arke",
             r"Arke",
             r"AppData\Arke",
-            r"C:\Users\me\AppData\Roaming\Arke\..",
-            r"C:\Users\me\AppData\Roaming\Arkey",
+            "C:/Users/me/AppData/Roaming/Arke/..",
+            "C:/Users/me/AppData/Roaming/Arkey",
         ] {
             assert!(check_folder(Path::new(bad)).is_err(), "{bad}");
         }
@@ -1097,14 +1097,14 @@ mod tests {
 
     #[test]
     fn exe_deletion_quotes_the_path_and_retries() {
-        let exe = Path::new(r"C:\Program Files (x86)\My Tools & Co\arke.exe");
+        let exe = Path::new("C:/Program Files (x86)/My Tools & Co/arke.exe");
         assert!(check_exe(exe).is_ok());
         let command = delete_exe_command(exe);
         assert!(command.contains(r#"del /f /q "C:\Program Files (x86)\My Tools & Co\arke.exe""#));
         assert!(command.contains(r#""C:\Program Files (x86)\My Tools & Co\arke.exe.old""#));
         assert!(command.contains("for /l %i in (1,1,60)"));
-        assert!(check_exe(Path::new(r"C:\x\100%\arke.exe")).is_err());
-        assert!(check_exe(Path::new(r"C:\x\arke.dll")).is_err());
+        assert!(check_exe(Path::new("C:/x/100%/arke.exe")).is_err());
+        assert!(check_exe(Path::new("C:/x/arke.dll")).is_err());
         assert!(check_exe(Path::new(r"arke.exe")).is_err());
     }
 
@@ -1134,7 +1134,7 @@ mod tests {
     /// as planned, and nothing else changes.
     #[test]
     fn the_settings_stay_when_folders_were_not_handed_back() {
-        let settings = PathBuf::from(r"C:\Users\me\AppData\Roaming\Arke");
+        let settings = PathBuf::from("C:/Users/me/AppData/Roaming/Arke");
         assert_eq!(
             after_restore(Step::DeleteSettings(settings.clone()), true),
             Step::KeepForRetry(settings.clone())
@@ -1143,14 +1143,14 @@ mod tests {
             after_restore(Step::DeleteSettings(settings.clone()), false),
             Step::DeleteSettings(settings.clone())
         );
-        let data = PathBuf::from(r"C:\Users\me\AppData\Local\Arke");
+        let data = PathBuf::from("C:/Users/me/AppData/Local/Arke");
         assert_eq!(
             after_restore(Step::DeleteData(data.clone()), true),
             Step::DeleteData(data)
         );
         assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\Arke"));
         assert!(matches!(
-            run_step(&Step::KeepForRetry(settings), Path::new(r"C:\x\arke.exe")),
+            run_step(&Step::KeepForRetry(settings), Path::new("C:/x/arke.exe")),
             Outcome::Skipped(_)
         ));
     }

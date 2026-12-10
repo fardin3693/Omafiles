@@ -360,14 +360,14 @@ mod tests {
     fn file_round_trips_and_skips_bad_items() {
         let mut f = Frecency::default();
         let t = now();
-        f.record(Path::new(r"C:\Users\me\report.docx"), false, t);
-        f.record(Path::new(r"C:\Users\me\Projects"), true, t);
+        f.record(Path::new("C:/Users/me/report.docx"), false, t);
+        f.record(Path::new("C:/Users/me/Projects"), true, t);
         let json = serde_json::to_vec(&to_file(&f)).unwrap_or_default();
         let back = parse(&json, Path::new("h.json"), t).unwrap_or_default();
         assert_eq!(back.len(), 2);
-        assert!(back.value(Path::new(r"C:\Users\me\Projects"), t) > 0.99);
+        assert!(back.value(Path::new("C:/Users/me/Projects"), t) > 0.99);
 
-        let mixed = br#"{"version":1,"items":[{"path":"C:\\a","weight":1.0,"last":4102444800},{"path":7}]}"#;
+        let mixed = br#"{"version":1,"items":[{"path":"C:/a","weight":1.0,"last":4102444800},{"path":7}]}"#;
         let back = parse(mixed, Path::new("h.json"), 4_102_444_800).unwrap_or_default();
         assert_eq!(back.len(), 1);
         assert!(parse(b"not json", Path::new("h.json"), t).is_err());
@@ -375,8 +375,8 @@ mod tests {
 
     #[test]
     fn servers_and_relative_paths_are_not_recorded() {
-        assert!(recordable(Path::new(r"C:\Users")));
-        assert!(recordable(Path::new(r"\\nas\share\x")));
+        assert!(recordable(Path::new("C:/Users")));
+        assert!(recordable(Path::new("//nas/share/x")));
         assert!(!recordable(Path::new("relative")));
     }
 }

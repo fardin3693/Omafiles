@@ -239,8 +239,8 @@ mod tests {
     #[test]
     fn old_teracopy_and_quicklook_switches_become_the_external_programs() {
         use crate::external::{Command, Preview, Use};
-        let teracopy = PathBuf::from(r"C:\Program Files\TeraCopy\TeraCopy.exe");
-        let quicklook = PathBuf::from(r"C:\Users\u\AppData\Local\Programs\QuickLook\QuickLook.exe");
+        let teracopy = PathBuf::from("C:/Program Files/TeraCopy/TeraCopy.exe");
+        let quicklook = PathBuf::from("C:/Users/u/AppData/Local/Programs/QuickLook/QuickLook.exe");
         let looked = parking_lot::Mutex::new(Vec::new());
         let found = |tool: Tool| {
             looked.lock().push(tool);
@@ -276,8 +276,8 @@ mod tests {
             .unwrap();
         assert_eq!(copy.program, teracopy);
         let move_op = crate::shell::FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\a")],
-            dest: PathBuf::from(r"D:\b"),
+            sources: vec![PathBuf::from("C:/a")],
+            dest: PathBuf::from("D:/b"),
         };
         assert!(copy.takes(&move_op), "moves went to TeraCopy too");
         assert!(
@@ -322,15 +322,15 @@ mod tests {
     #[test]
     fn teracopy_is_looked_for_in_both_program_files_folders_once() {
         let env = |name: &str| match name {
-            "ProgramW6432" | "ProgramFiles" => Some(OsString::from(r"C:\Program Files")),
-            "ProgramFiles(x86)" => Some(OsString::from(r"C:\Program Files (x86)")),
+            "ProgramW6432" | "ProgramFiles" => Some(OsString::from("C:/Program Files")),
+            "ProgramFiles(x86)" => Some(OsString::from("C:/Program Files (x86)")),
             _ => None,
         };
         assert_eq!(
             teracopy_candidates(env),
             [
-                PathBuf::from(r"C:\Program Files\TeraCopy\TeraCopy.exe"),
-                PathBuf::from(r"C:\Program Files (x86)\TeraCopy\TeraCopy.exe"),
+                PathBuf::from("C:/Program Files/TeraCopy/TeraCopy.exe"),
+                PathBuf::from("C:/Program Files (x86)/TeraCopy/TeraCopy.exe"),
             ]
         );
     }
@@ -338,42 +338,42 @@ mod tests {
     #[test]
     fn quicklook_is_looked_for_in_its_install_folders_and_scoop() {
         let env = |name: &str| match name {
-            "LOCALAPPDATA" => Some(OsString::from(r"C:\Users\u\AppData\Local")),
-            "ProgramW6432" | "ProgramFiles" => Some(OsString::from(r"C:\Program Files")),
-            "ProgramFiles(x86)" => Some(OsString::from(r"C:\Program Files (x86)")),
-            "USERPROFILE" => Some(OsString::from(r"C:\Users\u")),
+            "LOCALAPPDATA" => Some(OsString::from("C:/Users/u/AppData/Local")),
+            "ProgramW6432" | "ProgramFiles" => Some(OsString::from("C:/Program Files")),
+            "ProgramFiles(x86)" => Some(OsString::from("C:/Program Files (x86)")),
+            "USERPROFILE" => Some(OsString::from("C:/Users/u")),
             _ => None,
         };
         assert_eq!(
             quicklook_candidates(env),
             [
-                PathBuf::from(r"C:\Users\u\AppData\Local\Programs\QuickLook\QuickLook.exe"),
-                PathBuf::from(r"C:\Program Files\QuickLook\QuickLook.exe"),
-                PathBuf::from(r"C:\Program Files (x86)\QuickLook\QuickLook.exe"),
-                PathBuf::from(r"C:\Users\u\scoop\apps\quicklook\current\QuickLook.exe"),
+                PathBuf::from("C:/Users/u/AppData/Local/Programs/QuickLook/QuickLook.exe"),
+                PathBuf::from("C:/Program Files/QuickLook/QuickLook.exe"),
+                PathBuf::from("C:/Program Files (x86)/QuickLook/QuickLook.exe"),
+                PathBuf::from("C:/Users/u/scoop/apps/quicklook/current/QuickLook.exe"),
             ]
         );
-        let scoop = |name: &str| (name == "SCOOP").then(|| OsString::from(r"D:\scoop"));
+        let scoop = |name: &str| (name == "SCOOP").then(|| OsString::from("D:/scoop"));
         assert_eq!(
             quicklook_candidates(scoop),
             [PathBuf::from(
-                r"D:\scoop\apps\quicklook\current\QuickLook.exe"
+                "D:/scoop/apps/quicklook/current/QuickLook.exe"
             )]
         );
         let env = |name: &str| match name {
-            "APPDATA" => Some(OsString::from(r"C:\Users\u\AppData\Roaming")),
-            "ProgramData" => Some(OsString::from(r"C:\ProgramData")),
+            "APPDATA" => Some(OsString::from("C:/Users/u/AppData/Roaming")),
+            "ProgramData" => Some(OsString::from("C:/ProgramData")),
             _ => None,
         };
         let menu = r"Microsoft\Windows\Start Menu\Programs";
         assert_eq!(
             quicklook_shortcuts(env),
             [
-                PathBuf::from(format!(r"C:\Users\u\AppData\Roaming\{menu}\QuickLook.lnk")),
+                PathBuf::from(format!("C:/Users/u/AppData/Roaming/{menu}/QuickLook.lnk")),
                 PathBuf::from(format!(
-                    r"C:\Users\u\AppData\Roaming\{menu}\Startup\QuickLook.lnk"
+                    "C:/Users/u/AppData/Roaming/{menu}/Startup/QuickLook.lnk"
                 )),
-                PathBuf::from(format!(r"C:\ProgramData\{menu}\QuickLook.lnk")),
+                PathBuf::from(format!("C:/ProgramData/{menu}/QuickLook.lnk")),
             ]
         );
     }

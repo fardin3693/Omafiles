@@ -239,21 +239,21 @@ mod tests {
     #[test]
     fn keys_ignore_case_and_trailing_separators() {
         // A drive root is saved as older versions read it.
-        assert_eq!(key(Path::new(r"Z:\")), "z:");
+        assert_eq!(key(Path::new("Z:/")), "z:");
         assert_eq!(key(Path::new("Z:/")), "z:");
         assert_eq!(key(Path::new(r"\\?\Z:\")), "z:");
-        assert_eq!(key(Path::new(r"\\NAS\Docs\")), r"\\nas\docs");
-        assert_eq!(key(Path::new(r"\\?\UNC\nas\Docs")), r"\\nas\docs");
-        assert_eq!(key(Path::new(r"Z:\Media\")), r"z:\media");
-        assert_eq!(key(Path::new(r"\\nas\docs")), key(Path::new(r"\\NAS\DOCS")));
+        assert_eq!(key(Path::new("//NAS/Docs/")), "//nas/docs");
+        assert_eq!(key(Path::new(r"\\?\UNC\nas\Docs")), "//nas/docs");
+        assert_eq!(key(Path::new("Z:/Media/")), "z:/media");
+        assert_eq!(key(Path::new("//nas/docs")), key(Path::new("//NAS/DOCS")));
     }
 
     #[test]
     fn only_drive_roots_have_a_letter() {
-        assert_eq!(drive_letter(Path::new(r"z:\")), Some('Z'));
-        assert_eq!(drive_letter(Path::new(r"Z:")), Some('Z'));
-        assert_eq!(drive_letter(Path::new(r"Z:\a")), None);
-        assert_eq!(drive_letter(Path::new(r"\\nas\docs")), None);
+        assert_eq!(drive_letter(Path::new("z:/")), Some('Z'));
+        assert_eq!(drive_letter(Path::new("Z:")), Some('Z'));
+        assert_eq!(drive_letter(Path::new("Z:/a")), None);
+        assert_eq!(drive_letter(Path::new("//nas/docs")), None);
     }
 
     #[test]
@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn a_custom_name_replaces_the_default_and_empty_restores_it() {
         let mut s = Settings::default();
-        let drive = PathBuf::from(r"Z:\");
+        let drive = PathBuf::from("Z:/");
         s.rename_place(&drive, "  Backup\n ", "docs");
         assert_eq!(s.place_name(&drive), Some("Backup"));
         assert_eq!(
@@ -289,9 +289,9 @@ mod tests {
     #[test]
     fn a_favorite_name_is_kept_apart_from_place_names() {
         let mut s = Settings::default();
-        let folder = PathBuf::from(r"C:\Work\Reports");
+        let folder = PathBuf::from("C:/Work/Reports");
         s.rename_favorite(&folder, " Q4 ", "Reports");
-        assert_eq!(s.favorite_name(Path::new(r"c:\work\reports\")), Some("Q4"));
+        assert_eq!(s.favorite_name(Path::new("c:/work/reports/")), Some("Q4"));
         assert!(
             s.place_names.is_empty(),
             "tab titles and the path bar keep the folder's name"
@@ -307,7 +307,7 @@ mod tests {
     fn a_drive_keeps_its_letter_out_of_the_editable_name() {
         let place = Place {
             label: "docs (\\\\nas) (Z:)".into(),
-            path: PathBuf::from(r"Z:\"),
+            path: PathBuf::from("Z:/"),
             kind: PlaceKind::Drive {
                 remote: true,
                 space: None,

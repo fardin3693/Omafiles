@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn stored_names_lose_folders_and_control_characters() {
-        assert_eq!(clean_name(b"C:\\data\\out.csv").as_deref(), Some("out.csv"));
+        assert_eq!(clean_name(b"C:/data/out.csv").as_deref(), Some("out.csv"));
         assert_eq!(clean_name(b"a/b/c.txt").as_deref(), Some("c.txt"));
         assert_eq!(clean_name(b"ev\x07il.txt").as_deref(), Some("evil.txt"));
         assert_eq!(clean_name(b"dir/").as_deref(), None);

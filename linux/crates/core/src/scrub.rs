@@ -396,7 +396,7 @@ mod tests {
 
     fn alice() -> Identity {
         Identity {
-            profile: Some(r"C:\Users\alice".into()),
+            profile: Some("C:/Users/alice".into()),
             user: Some("alice".into()),
             computer: Some("DESKTOP-42".into()),
         }
@@ -417,10 +417,10 @@ mod tests {
             scrub("c:/users/alice/AppData", &who, false),
             "%USERPROFILE%/AppData"
         );
-        assert_eq!(scrub(r"C:\Users\alice", &who, false), "%USERPROFILE%");
+        assert_eq!(scrub("C:/Users/alice", &who, false), "%USERPROFILE%");
         // Debug-printed paths double their backslashes.
         assert_eq!(
-            scrub(r#"path: "C:\\Users\\alice\\x""#, &who, false),
+            scrub(r#"path: "C:/Users/alice/x""#, &who, false),
             r#"path: "%USERPROFILE%\\x""#
         );
     }
@@ -430,14 +430,14 @@ mod tests {
         let who = alice();
         // alicex is someone else: their folder name is hidden, but not as the profile.
         assert_eq!(
-            scrub(r"C:\Users\alicex\a", &who, false),
-            r"C:\Users\<user>\a"
+            scrub("C:/Users/alicex/a", &who, false),
+            "C:/Users/<user>/a"
         );
         assert_eq!(
-            scrub(r"C:\Users\Public\x", &who, false),
-            r"C:\Users\Public\x"
+            scrub("C:/Users/Public/x", &who, false),
+            "C:/Users/Public/x"
         );
-        assert_eq!(scrub(r"D:\Users\bob\x", &who, false), r"D:\Users\<user>\x");
+        assert_eq!(scrub("D:/Users/bob/x", &who, false), "D:/Users/<user>/x");
     }
 
     #[test]
@@ -454,7 +454,7 @@ mod tests {
     #[test]
     fn handles_names_that_are_not_ascii() {
         let who = Identity {
-            profile: Some(r"C:\Users\王小明".into()),
+            profile: Some("C:/Users/王小明".into()),
             user: Some("王小明".into()),
             computer: None,
         };
@@ -481,7 +481,7 @@ mod tests {
         );
         assert_eq!(
             scrub(
-                r"C:\Users\alice\AppData\Roaming\Arke\settings.json",
+                "C:/Users/alice/AppData/Roaming/Arke/settings.json",
                 &who,
                 true
             ),
@@ -489,12 +489,12 @@ mod tests {
         );
         // A path at the end of a sentence: the words after `name.ext` stay.
         assert_eq!(
-            scrub(r"C:\Users\alice\Desktop\notes.txt was moved", &who, true),
+            scrub("C:/Users/alice/Desktop/notes.txt was moved", &who, true),
             r"%USERPROFILE%\Desktop\***.txt was moved"
         );
         // Without masking, names stay.
         assert_eq!(
-            scrub(r"C:\Users\alice\Desktop\notes.txt", &who, false),
+            scrub("C:/Users/alice/Desktop/notes.txt", &who, false),
             r"%USERPROFILE%\Desktop\notes.txt"
         );
     }
@@ -533,8 +533,8 @@ mod tests {
         );
         // Device paths and pipes are not servers.
         assert_eq!(
-            scrub(r"\\.\pipe\arke.1.x", &who, false),
-            r"\\.\pipe\arke.1.x"
+            scrub("//./pipe/arke.1.x", &who, false),
+            "//./pipe/arke.1.x"
         );
         assert_eq!(scrub(r"\\?\C:\x", &who, false), r"\\?\C:\x");
     }
@@ -542,7 +542,7 @@ mod tests {
     #[test]
     fn missing_or_tiny_values_change_nothing() {
         let who = Identity {
-            profile: Some(r"C:\".into()),
+            profile: Some("C:/".into()),
             user: Some("a".into()),
             computer: Some(String::new()),
         };

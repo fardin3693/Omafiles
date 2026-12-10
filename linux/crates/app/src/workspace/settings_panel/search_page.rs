@@ -700,12 +700,12 @@ mod tests {
     #[test]
     fn hot_entries_follow_the_exclusions() {
         let hot = vec![
-            (p(r"C:\a\cache"), 900),
-            (p(r"C:\b\logs"), 500),
-            (p(r"C:\b"), 300),
-            (p(r"D:\work\tmp"), 250),
+            (p("C:/a/cache"), 900),
+            (p("C:/b/logs"), 500),
+            (p("C:/b"), 300),
+            (p("D:/work/tmp"), 250),
         ];
-        let excluded = [p(r"C:\b"), p(r"C:\a\cache")];
+        let excluded = [p("C:/b"), p("C:/a/cache")];
         let entry = |folder: &str, changes, excluded| HotEntry {
             folder: p(folder),
             changes,
@@ -714,9 +714,9 @@ mod tests {
         assert_eq!(
             hot_entries(hot, &excluded),
             [
-                entry(r"C:\a\cache", 900, true),
-                entry(r"C:\b", 300, true),
-                entry(r"D:\work\tmp", 250, false),
+                entry("C:/a/cache", 900, true),
+                entry("C:/b", 300, true),
+                entry("D:/work/tmp", 250, false),
             ]
         );
     }
@@ -724,17 +724,17 @@ mod tests {
     #[test]
     fn busy_folders_keep_their_place_while_shown() {
         let mut shown = Vec::new();
-        super::keep_in_place(&mut shown, vec![(p(r"C:\a"), 900), (p(r"C:\b"), 500)]);
+        super::keep_in_place(&mut shown, vec![(p("C:/a"), 900), (p("C:/b"), 500)]);
         // `b` overtook, `c` is new, and `a` (left out of the search) isn't counted anymore.
-        super::keep_in_place(&mut shown, vec![(p(r"C:\c"), 990), (p(r"C:\b"), 950)]);
+        super::keep_in_place(&mut shown, vec![(p("C:/c"), 990), (p("C:/b"), 950)]);
         assert_eq!(
             shown,
-            [(p(r"C:\a"), 900), (p(r"C:\b"), 950), (p(r"C:\c"), 990)]
+            [(p("C:/a"), 900), (p("C:/b"), 950), (p("C:/c"), 990)]
         );
     }
 
     #[test]
     fn no_hot_folders_no_entries() {
-        assert!(hot_entries(Vec::new(), &[p(r"C:\x")]).is_empty());
+        assert!(hot_entries(Vec::new(), &[p("C:/x")]).is_empty());
     }
 }

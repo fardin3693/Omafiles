@@ -224,7 +224,7 @@ mod tests {
     use super::super::MemoryRegistry;
     use super::*;
 
-    const EXE: &str = r"C:\Users\me\Tools\Arke\arke.exe";
+    const EXE: &str = "C:/Users/me/Tools/Arke/arke.exe";
     const SERVER: &str =
         r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}\LocalServer32";
     const CLASS: &str = r"Software\Classes\CLSID\{8F3B6C21-4E7A-4D2B-9C5E-A1D04F7E3340}";
@@ -294,7 +294,7 @@ mod tests {
         let reg = machine();
         installer(&reg, EXE);
         assert_eq!(read(&reg, exe(), THERE), Machine::This { ours: false });
-        let installed = r"C:\Program Files\Arke\arke.exe";
+        let installed = "C:/Program Files/Arke/arke.exe";
         installer(&reg, installed);
         let before = reg.snapshot();
         let state = read(&reg, exe(), THERE);
@@ -315,7 +315,7 @@ mod tests {
     #[test]
     fn the_registration_of_another_copy_is_pointed_here_but_not_removed() {
         let reg = machine();
-        let other = Path::new(r"D:\Apps\arke-0.11.0.exe");
+        let other = Path::new("D:/Apps/arke-0.11.0.exe");
         register(&reg, other).unwrap();
         let state = read(&reg, exe(), THERE);
         assert_eq!(state, Machine::Other { ours: true });
@@ -348,7 +348,7 @@ mod tests {
         let reg = machine();
         for bad in [
             r"arke.exe",
-            r"C:\Tools\arke.bat",
+            "C:/Tools/arke.bat",
             r#"C:\Tools\ar"ke.exe"#,
             r"\\?\",
             "",

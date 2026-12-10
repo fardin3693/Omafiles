@@ -377,7 +377,7 @@ mod tests {
             "T",
             log::Level::Error,
             "",
-            Some(r"C:\Users\x\.cargo\registry\src\index-abc\gpui-pre-windows-0.3.14\src\window.rs"),
+            Some("C:/Users/x/.cargo/registry/src/index-abc/gpui-pre-windows-0.3.14/src/window.rs"),
             Some(846),
             format_args!("invalid window handle"),
         );

@@ -276,14 +276,14 @@ mod tests {
         };
         let store = Frecency::from_visits(
             [
-                visit(r"C:\Users\Me\", 1.0),
+                visit("C:/Users/Me/", 1.0),
                 visit(r"\\?\c:\users\me", 3.0),
                 visit("C:/Users/Me", 2.0),
             ],
             NOW,
         );
         assert_eq!(store.len(), 1);
-        assert!((store.value(Path::new(r"c:\users\me"), NOW) - 3.0).abs() < 1e-9);
+        assert!((store.value(Path::new("c:/users/me"), NOW) - 3.0).abs() < 1e-9);
     }
 
     #[test]
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn visits_add_up_and_fade() {
         let mut f = Frecency::default();
-        let p = Path::new(r"C:\work\report.docx");
+        let p = Path::new("C:/work/report.docx");
         f.record(p, false, NOW);
         f.record(p, false, NOW + DAY);
         f.record(p, false, NOW + 2 * DAY);
@@ -307,17 +307,17 @@ mod tests {
         );
         // Another letter case is the same item — Windows path identity only.
         #[cfg(windows)]
-        assert!((f.value(Path::new(r"c:\WORK\Report.docx"), NOW + 2 * DAY) - fresh).abs() < 1e-9);
+        assert!((f.value(Path::new("c:/WORK/Report.docx"), NOW + 2 * DAY) - fresh).abs() < 1e-9);
         let later = f.value(p, NOW + 2 * DAY + HALF_LIFE);
         assert!((later - fresh / 2.0).abs() < 1e-9);
-        assert!(f.value(Path::new(r"C:\other"), NOW).abs() < f64::EPSILON);
+        assert!(f.value(Path::new("C:/other"), NOW).abs() < f64::EPSILON);
     }
 
     #[test]
     fn recent_visits_beat_old_frequent_ones() {
         let mut f = Frecency::default();
-        let old = Path::new(r"C:\old.txt");
-        let new = Path::new(r"C:\new.txt");
+        let old = Path::new("C:/old.txt");
+        let new = Path::new("C:/new.txt");
         for day in 0..10 {
             f.record(old, false, NOW + day * DAY);
         }
@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn quick_repeats_count_once() {
         let mut f = Frecency::default();
-        let p = Path::new(r"C:\a");
+        let p = Path::new("C:/a");
         f.record(p, true, NOW);
         f.record(p, true, NOW + 5);
         f.record(p, true, NOW + 10);
@@ -344,16 +344,16 @@ mod tests {
     fn keeps_the_strongest_within_the_cap() {
         let mut f = Frecency::with_cap(3);
         for (i, name) in ["a", "b", "c", "d"].iter().enumerate() {
-            let p = PathBuf::from(format!(r"C:\{name}"));
+            let p = PathBuf::from(format!("C:/{name}"));
             // "a" is visited most, "d" once and last.
             for k in 0..(4 - i as u64) {
                 f.record(&p, false, NOW + i as u64 * 1000 + k * REPEAT_GAP);
             }
         }
         assert_eq!(f.len(), 3);
-        assert!(f.value(Path::new(r"C:\a"), NOW + 4000) > 3.9);
+        assert!(f.value(Path::new("C:/a"), NOW + 4000) > 3.9);
         assert!(
-            f.value(Path::new(r"C:\d"), NOW + 4000) <= f64::EPSILON,
+            f.value(Path::new("C:/d"), NOW + 4000) <= f64::EPSILON,
             "the weakest is dropped"
         );
     }
@@ -371,15 +371,15 @@ mod tests {
         };
         let f = Frecency::from_visits(
             [
-                visit(r"C:\fresh", 2.0, NOW),
-                visit(r"C:\faded", 1.0, NOW - 200 * DAY),
-                visit(r"C:\nan", f64::NAN, NOW),
-                visit(r"C:\FRESH", 1.0, NOW),
+                visit("C:/fresh", 2.0, NOW),
+                visit("C:/faded", 1.0, NOW - 200 * DAY),
+                visit("C:/nan", f64::NAN, NOW),
+                visit("C:/FRESH", 1.0, NOW),
             ],
             NOW,
         );
         assert_eq!(f.len(), 1);
-        assert!((f.value(Path::new(r"C:\fresh"), NOW) - 2.0).abs() < 1e-9);
+        assert!((f.value(Path::new("C:/fresh"), NOW) - 2.0).abs() < 1e-9);
     }
 
     /// Windows-only: `C:\a` and `C:\A` are the same item on Windows, not on Linux.
@@ -387,14 +387,14 @@ mod tests {
     #[cfg(windows)]
     fn absorbing_adds_visits_made_while_loading() {
         let mut saved = Frecency::default();
-        saved.record(Path::new(r"C:\a"), true, NOW);
+        saved.record(Path::new("C:/a"), true, NOW);
         let mut fresh = Frecency::default();
-        fresh.record(Path::new(r"C:\A"), true, NOW + 60);
-        fresh.record(Path::new(r"C:\b"), false, NOW + 60);
+        fresh.record(Path::new("C:/A"), true, NOW + 60);
+        fresh.record(Path::new("C:/b"), false, NOW + 60);
         saved.absorb(&fresh, NOW + 60);
         assert_eq!(saved.len(), 2);
-        assert!(saved.value(Path::new(r"C:\a"), NOW + 60) > 1.99);
-        assert!((saved.value(Path::new(r"C:\b"), NOW + 60) - 1.0).abs() < 1e-9);
+        assert!(saved.value(Path::new("C:/a"), NOW + 60) > 1.99);
+        assert!((saved.value(Path::new("C:/b"), NOW + 60) - 1.0).abs() < 1e-9);
     }
 
     /// Windows-only: the snapshot is looked up with a differently-cased key (`c:\two`).
@@ -402,13 +402,13 @@ mod tests {
     #[cfg(windows)]
     fn snapshot_lists_strongest_first() {
         let mut f = Frecency::default();
-        f.record(Path::new(r"C:\one"), true, NOW);
-        f.record(Path::new(r"C:\two"), false, NOW);
-        f.record(Path::new(r"C:\two"), false, NOW + REPEAT_GAP);
+        f.record(Path::new("C:/one"), true, NOW);
+        f.record(Path::new("C:/two"), false, NOW);
+        f.record(Path::new("C:/two"), false, NOW + REPEAT_GAP);
         let snap = f.snapshot(NOW + REPEAT_GAP);
-        assert_eq!(snap.items()[0].path, Path::new(r"C:\two"));
-        assert!(snap.value_of(r"c:\two") > snap.value_of(r"c:\one"));
-        assert!(snap.value_of(r"c:\none").abs() < f32::EPSILON);
+        assert_eq!(snap.items()[0].path, Path::new("C:/two"));
+        assert!(snap.value_of("c:/two") > snap.value_of("c:/one"));
+        assert!(snap.value_of("c:/none").abs() < f32::EPSILON);
         f.clear();
         assert!(f.snapshot(NOW).is_empty());
     }

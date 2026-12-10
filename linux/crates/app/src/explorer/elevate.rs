@@ -258,31 +258,31 @@ mod tests {
     #[test]
     fn only_access_denied_is_offered_to_run_as_administrator() {
         let op = copy(
-            &[r"C:\s\a.txt", r"C:\s\b", r"C:\s\c.txt"],
-            r"C:\Program Files\X",
+            &["C:/s/a.txt", "C:/s/b", "C:/s/c.txt"],
+            "C:/Program Files/X",
         );
         let error = ShellError::Items {
             failed: vec![
-                failure(r"C:\s\a.txt", FailReason::AccessDenied),
-                failure(r"C:\Program Files\X\b\inner.dll", FailReason::AccessDenied),
-                failure(r"C:\s\c.txt", FailReason::InUse),
+                failure("C:/s/a.txt", FailReason::AccessDenied),
+                failure("C:/Program Files/X/b/inner.dll", FailReason::AccessDenied),
+                failure("C:/s/c.txt", FailReason::InUse),
             ],
         };
         assert_eq!(
             elevation_of(&op, &error),
-            Some(copy(&[r"C:\s\a.txt", r"C:\s\b"], r"C:\Program Files\X"))
+            Some(copy(&["C:/s/a.txt", "C:/s/b"], "C:/Program Files/X"))
         );
         let delete = FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\.cache"), PathBuf::from(r"C:\other")],
+            paths: vec![PathBuf::from("C:/.cache"), PathBuf::from("C:/other")],
             recycle: true,
         };
         let denied = ShellError::Items {
-            failed: vec![failure(r"C:\.cache\x\y.bin", FailReason::AccessDenied)],
+            failed: vec![failure("C:/.cache/x/y.bin", FailReason::AccessDenied)],
         };
         assert_eq!(
             elevation_of(&delete, &denied),
             Some(FileOp::Delete {
-                paths: vec![PathBuf::from(r"C:\.cache")],
+                paths: vec![PathBuf::from("C:/.cache")],
                 recycle: true,
             })
         );
@@ -296,13 +296,13 @@ mod tests {
             FailReason::Other,
         ] {
             let error = ShellError::Items {
-                failed: vec![failure(r"C:\.cache", reason)],
+                failed: vec![failure("C:/.cache", reason)],
             };
             assert_eq!(elevation_of(&delete, &error), None, "{reason:?}");
         }
         // Refused as a whole, before any item: the whole operation.
         let new_folder = FileOp::NewFolder {
-            parent: PathBuf::from(r"C:\"),
+            parent: PathBuf::from("C:/"),
             name: "New folder".into(),
         };
         let refused = ShellError::Io(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
@@ -319,7 +319,7 @@ mod tests {
         };
         assert_eq!(
             elevation_of(&op, &by_name),
-            Some(copy(&[r"C:\s\c.txt"], r"C:\Program Files\X"))
+            Some(copy(&["C:/s/c.txt"], "C:/Program Files/X"))
         );
     }
 }

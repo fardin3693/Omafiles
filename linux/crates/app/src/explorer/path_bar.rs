@@ -2062,11 +2062,11 @@ mod tests {
     fn the_recent_list_shows_each_place_once_and_at_most_twenty() {
         let paths = |list: &[&str]| list.iter().map(PathBuf::from).collect::<Vec<_>>();
         assert_eq!(
-            recent_locations(&paths(&[r"C:\a", r"c:\A\", r"C:\b", r"C:\a"])),
-            paths(&[r"C:\a", r"C:\b"])
+            recent_locations(&paths(&["C:/a", "c:/A/", "C:/b", "C:/a"])),
+            paths(&["C:/a", "C:/b"])
         );
         let many: Vec<PathBuf> = (0..50)
-            .map(|n| PathBuf::from(format!(r"D:\f{n}")))
+            .map(|n| PathBuf::from(format!("D:/f{n}")))
             .collect();
         let shown = recent_locations(&many);
         assert_eq!(shown.len(), RECENT_SHOWN);
@@ -2076,18 +2076,18 @@ mod tests {
 
     #[test]
     fn splits_typed_paths() {
-        let base = Path::new(r"C:\home");
+        let base = Path::new("C:/home");
         assert_eq!(
-            split_input(base, r"C:\Users\al"),
-            Some((PathBuf::from(r"C:\Users\"), "al".to_owned()))
+            split_input(base, "C:/Users/al"),
+            Some((PathBuf::from("C:/Users/"), "al".to_owned()))
         );
         assert_eq!(
             split_input(base, "D:"),
-            Some((PathBuf::from(r"D:\"), String::new()))
+            Some((PathBuf::from("D:/"), String::new()))
         );
         assert_eq!(
             split_input(base, "docs"),
-            Some((PathBuf::from(r"C:\home"), "docs".to_owned()))
+            Some((PathBuf::from("C:/home"), "docs".to_owned()))
         );
         assert_eq!(split_input(base, "  "), None);
     }

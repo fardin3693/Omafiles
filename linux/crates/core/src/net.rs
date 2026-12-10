@@ -408,17 +408,17 @@ mod tests {
     #[test]
     fn wsl_paths_are_recognised() {
         for yes in [
-            r"\\wsl$\Ubuntu\home",
-            r"\\wsl.localhost\Ubuntu",
-            r"\\WSL.LOCALHOST\Ubuntu\home\me",
+            "//wsl$/Ubuntu/home",
+            "//wsl.localhost/Ubuntu",
+            "//WSL.LOCALHOST/Ubuntu/home/me",
             r"\\?\UNC\wsl$\Ubuntu\tmp",
         ] {
             assert!(is_wsl(Path::new(yes)), "{yes}");
         }
         for no in [
-            r"\\nas\share\wsl$",
-            r"\\wsl-server\share",
-            r"C:\wsl$\x",
+            "//nas/share/wsl$",
+            "//wsl-server/share",
+            "C:/wsl$/x",
             r"\\?\C:\wsl$",
             "wsl$",
         ] {
@@ -429,66 +429,66 @@ mod tests {
     #[test]
     fn finds_the_server_of_unc_paths() {
         assert_eq!(
-            server_of(Path::new(r"\\nas\share\docs")),
+            server_of(Path::new("//nas/share/docs")),
             Some("nas".into())
         );
         assert_eq!(
-            server_of(Path::new(r"\\10.0.0.5\x")),
+            server_of(Path::new("//10.0.0.5/x")),
             Some("10.0.0.5".into())
         );
         assert_eq!(
             server_of(Path::new(r"\\?\UNC\nas\share\a")),
             Some("nas".into())
         );
-        assert_eq!(server_of(Path::new(r"C:\Users")), None);
+        assert_eq!(server_of(Path::new("C:/Users")), None);
         assert_eq!(
-            server_of(Path::new(r"\\wsl.localhost\Ubuntu\home")),
+            server_of(Path::new("//wsl.localhost/Ubuntu/home")),
             None,
             "WSL is not SMB"
         );
-        assert_eq!(server_of(Path::new(r"\\wsl$\Ubuntu")), None);
-        assert_eq!(server_of(Path::new(r"\\localhost\c$")), None);
+        assert_eq!(server_of(Path::new("//wsl$/Ubuntu")), None);
+        assert_eq!(server_of(Path::new("//localhost/c$")), None);
         assert_eq!(
-            server_of(Path::new(r"\\server@SSL\DavWWWRoot")),
+            server_of(Path::new("//server@SSL/DavWWWRoot")),
             None,
             "WebDAV"
         );
         assert_eq!(
-            share_root(Path::new(r"\\nas\share\a\b")),
-            Some(PathBuf::from(r"\\nas\share"))
+            share_root(Path::new("//nas/share/a/b")),
+            Some(PathBuf::from("//nas/share"))
         );
-        assert_eq!(share_root(Path::new(r"C:\a")), None);
+        assert_eq!(share_root(Path::new("C:/a")), None);
     }
 
     #[test]
     fn bare_server_paths_are_recognized() {
-        assert_eq!(bare_server(Path::new(r"\\192.0.2.10")), Some("192.0.2.10"));
-        assert_eq!(bare_server(Path::new(r"\\nas\")), Some("nas"));
-        assert_eq!(bare_server(Path::new(r"\\nas\share")), None);
-        assert_eq!(bare_server(Path::new(r"\\nas\share\")), None);
-        assert_eq!(bare_server(Path::new(r"\\")), None);
+        assert_eq!(bare_server(Path::new("//192.0.2.10")), Some("192.0.2.10"));
+        assert_eq!(bare_server(Path::new("//nas/")), Some("nas"));
+        assert_eq!(bare_server(Path::new("//nas/share")), None);
+        assert_eq!(bare_server(Path::new("//nas/share/")), None);
+        assert_eq!(bare_server(Path::new("//")), None);
         assert_eq!(bare_server(Path::new(r"\\?\C:\x")), None);
         assert_eq!(bare_server(Path::new(r"\\?")), None, "device namespace");
-        assert_eq!(bare_server(Path::new(r"\\.")), None, "device namespace");
-        assert_eq!(bare_server(Path::new(r"C:\nas")), None);
+        assert_eq!(bare_server(Path::new("//.")), None, "device namespace");
+        assert_eq!(bare_server(Path::new("C:/nas")), None);
         assert_eq!(bare_server(Path::new("sftp://h")), None);
-        assert_eq!(share_server(Path::new(r"\\nas")), Some("nas"));
-        assert_eq!(share_server(Path::new(r"\\localhost")), Some("localhost"));
+        assert_eq!(share_server(Path::new("//nas")), Some("nas"));
+        assert_eq!(share_server(Path::new("//localhost")), Some("localhost"));
         assert_eq!(
-            share_server(Path::new(r"\\wsl$")),
+            share_server(Path::new("//wsl$")),
             None,
             "WSL lists its distros"
         );
-        assert_eq!(share_server(Path::new(r"\\wsl.localhost\")), None);
-        assert_eq!(share_server(Path::new(r"\\nas@SSL")), None, "WebDAV");
-        assert_eq!(server_of(Path::new(r"\\nas")), Some("nas".into()));
-        assert_eq!(server_of(Path::new(r"\\localhost")), None, "not probed");
-        assert!(is_share_root(Path::new(r"\\nas\team")));
-        assert!(is_share_root(Path::new(r"\\nas\team\")));
-        assert!(is_share_root(&PathBuf::from(r"\\nas").join("team")));
-        assert!(!is_share_root(Path::new(r"\\nas\team\docs")));
-        assert!(!is_share_root(Path::new(r"\\nas")));
-        assert!(!is_share_root(Path::new(r"C:\")));
+        assert_eq!(share_server(Path::new("//wsl.localhost/")), None);
+        assert_eq!(share_server(Path::new("//nas@SSL")), None, "WebDAV");
+        assert_eq!(server_of(Path::new("//nas")), Some("nas".into()));
+        assert_eq!(server_of(Path::new("//localhost")), None, "not probed");
+        assert!(is_share_root(Path::new("//nas/team")));
+        assert!(is_share_root(Path::new("//nas/team/")));
+        assert!(is_share_root(&PathBuf::from("//nas").join("team")));
+        assert!(!is_share_root(Path::new("//nas/team/docs")));
+        assert!(!is_share_root(Path::new("//nas")));
+        assert!(!is_share_root(Path::new("C:/")));
     }
 
     #[test]

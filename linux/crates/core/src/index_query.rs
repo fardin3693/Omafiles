@@ -924,7 +924,7 @@ mod tests {
         assert!(!q.has_filters());
         assert!(Query::parse("  ", tw()).is_empty());
         assert!(has_filter_syntax("ext:pdf"));
-        assert!(!has_filter_syntax(r"C:\Users"));
+        assert!(!has_filter_syntax("C:/Users"));
     }
 
     #[test]

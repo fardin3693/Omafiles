@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn decodes_through_system_tar_with_stdin_and_no_window() {
-        let tar = PathBuf::from(r"C:\Windows\System32\tar.exe");
+        let tar = PathBuf::from("C:/Windows/System32/tar.exe");
         let dir = tempfile::tempdir().unwrap();
         let input = dir.path().join("input");
         fs::write(&input, b"").unwrap();
@@ -349,7 +349,7 @@ mod tests {
         drop(cmd);
         if let Some(found) = tar_exe() {
             let found = found.to_string_lossy().to_ascii_lowercase();
-            assert!(found.ends_with(r"\system32\tar.exe"), "{found}");
+            assert!(found.ends_with("/system32/tar.exe"), "{found}");
         }
     }
 

@@ -443,7 +443,7 @@ pub(crate) mod tests {
     static SERIAL: Mutex<()> = Mutex::new(());
 
     fn ask_for(name: &str) -> Result<Option<Thumbnail>, HostError> {
-        video_thumbnail(&PathBuf::from(format!(r"C:\clips\{name}")), 16)
+        video_thumbnail(&PathBuf::from(format!("C:/clips/{name}")), 16)
     }
 
     fn host_pid() -> Option<u32> {
@@ -483,7 +483,7 @@ pub(crate) mod tests {
     #[test]
     fn a_hung_pdf_does_not_block_videos() {
         let _serial = SERIAL.lock();
-        let pdf = |name: &str| pdf_thumbnail(&PathBuf::from(format!(r"C:\docs\{name}")), 16);
+        let pdf = |name: &str| pdf_thumbnail(&PathBuf::from(format!("C:/docs/{name}")), 16);
         assert!(pdf("a.pdf").unwrap().is_some());
         assert!(ask_for("trip.mp4").unwrap().is_some());
         assert!(pdf("hang.pdf").unwrap().is_none());
@@ -496,7 +496,7 @@ pub(crate) mod tests {
     #[test]
     fn details_come_from_the_host() {
         let _serial = SERIAL.lock();
-        let clip = |name: &str| media_details(&PathBuf::from(format!(r"C:\clips\{name}")));
+        let clip = |name: &str| media_details(&PathBuf::from(format!("C:/clips/{name}")));
         let details = clip("trip.mp4").unwrap().expect("details");
         assert_eq!(details.resolution(), Some((1920, 1080)));
         assert_eq!(details.duration_ms, Some(60_000));

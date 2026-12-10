@@ -377,8 +377,8 @@ mod tests {
     #[test]
     fn rejects_non_urls() {
         for bad in [
-            r"C:\Users",
-            r"\\nas\share",
+            "C:/Users",
+            "//nas/share",
             "sftp:/one-slash",
             "ftp://h/x",
             "sftp://",
@@ -390,7 +390,7 @@ mod tests {
         }
         assert!(is_remote(Path::new("sftp://h/x")));
         assert!(is_remote(Path::new("HTTPS://h")));
-        assert!(!is_remote(Path::new(r"C:\sftp")));
+        assert!(!is_remote(Path::new("C:/sftp")));
     }
 
     #[test]
@@ -411,8 +411,8 @@ mod tests {
         assert_eq!(dir.join("x").parent(), Some(dir.as_path()));
         assert_eq!(dir.parent(), Some(root.as_path()));
         assert_eq!(
-            canonical(PathBuf::from(r"C:\x")),
-            PathBuf::from(r"C:\x"),
+            canonical(PathBuf::from("C:/x")),
+            PathBuf::from("C:/x"),
             "local paths unchanged"
         );
     }

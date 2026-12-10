@@ -118,15 +118,15 @@ mod tests {
     #[test]
     fn a_synced_folder_keeps_its_own_name_when_listed() {
         let label = root_label("Synology Drive", "工作專案".into());
-        let roots = [root("SynologyDrive", &label, r"C:\Users\me\工作專案")];
-        let pinned = [pin("Synology Drive", r"C:\Users\me\工作專案")];
+        let roots = [root("SynologyDrive", &label, "C:/Users/me/工作專案")];
+        let pinned = [pin("Synology Drive", "C:/Users/me/工作專案")];
         assert_eq!(labels(&pick(&roots, &pinned)), ["工作專案"]);
     }
 
     #[test]
     fn one_provider_one_root_is_unchanged() {
-        let roots = [root("OneDrive", "OneDrive", r"C:\Users\me\OneDrive")];
-        let pinned = [pin("OneDrive", r"c:\users\me\onedrive\")];
+        let roots = [root("OneDrive", "OneDrive", "C:/Users/me/OneDrive")];
+        let pinned = [pin("OneDrive", "c:/users/me/onedrive/")];
         assert_eq!(labels(&pick(&roots, &pinned)), ["OneDrive"]);
         assert_eq!(labels(&pick(&roots, &[])), ["OneDrive"], "nothing pinned");
     }
@@ -134,14 +134,14 @@ mod tests {
     #[test]
     fn a_provider_with_a_root_per_library_shows_the_pinned_one() {
         let roots = [
-            root("Nutstore", "Nutstore", r"C:\Users\me\Nutstore\Nutstore"),
-            root("Nutstore", "Nutstore-media", r"D:\media"),
-            root("Nutstore", "Nutstore-work", r"C:\Users\me\Nutstore\work"),
-            root("OneDrive", "OneDrive", r"C:\Users\me\OneDrive"),
+            root("Nutstore", "Nutstore", "C:/Users/me/Nutstore/Nutstore"),
+            root("Nutstore", "Nutstore-media", "D:/media"),
+            root("Nutstore", "Nutstore-work", "C:/Users/me/Nutstore/work"),
+            root("OneDrive", "OneDrive", "C:/Users/me/OneDrive"),
         ];
         let pinned = [
-            pin("Nutstore", r"C:\Users\me\Nutstore\Nutstore"),
-            pin("OneDrive", r"C:\Users\me\OneDrive"),
+            pin("Nutstore", "C:/Users/me/Nutstore/Nutstore"),
+            pin("OneDrive", "C:/Users/me/OneDrive"),
         ];
         assert_eq!(labels(&pick(&roots, &pinned)), ["Nutstore", "OneDrive"]);
     }
@@ -149,34 +149,34 @@ mod tests {
     #[test]
     fn roots_inside_a_pinned_folder_show_as_that_folder_once() {
         let roots = [
-            root("Nutstore", "Nutstore", r"C:\Users\me\Nutstore\Nutstore"),
-            root("Nutstore", "Nutstore-work", r"C:\Users\me\Nutstore\work"),
+            root("Nutstore", "Nutstore", "C:/Users/me/Nutstore/Nutstore"),
+            root("Nutstore", "Nutstore-work", "C:/Users/me/Nutstore/work"),
         ];
-        let pinned = [pin("坚果云", r"C:\Users\me\Nutstore")];
+        let pinned = [pin("坚果云", "C:/Users/me/Nutstore")];
         let picked = pick(&roots, &pinned);
         assert_eq!(labels(&picked), ["坚果云"]);
-        assert_eq!(picked[0].1, PathBuf::from(r"C:\Users\me\Nutstore"));
+        assert_eq!(picked[0].1, PathBuf::from("C:/Users/me/Nutstore"));
     }
 
     #[test]
     fn a_provider_that_pinned_nothing_keeps_its_roots() {
         let roots = [
-            root("Other", "A", r"C:\a"),
-            root("Other", "B", r"C:\b"),
-            root("OneDrive", "OneDrive", r"C:\Users\me\OneDrive"),
+            root("Other", "A", "C:/a"),
+            root("Other", "B", "C:/b"),
+            root("OneDrive", "OneDrive", "C:/Users/me/OneDrive"),
         ];
-        let pinned = [pin("OneDrive", r"C:\Users\me\OneDrive")];
+        let pinned = [pin("OneDrive", "C:/Users/me/OneDrive")];
         assert_eq!(labels(&pick(&roots, &pinned)), ["A", "B", "OneDrive"]);
     }
 
     #[test]
     fn a_sibling_with_a_common_prefix_is_not_inside() {
         let roots = [
-            root("P", "Docs", r"C:\Docs"),
-            root("P", "Docs2", r"C:\Docs2"),
+            root("P", "Docs", "C:/Docs"),
+            root("P", "Docs2", "C:/Docs2"),
         ];
-        let pinned = [pin("Docs", r"C:\Docs")];
+        let pinned = [pin("Docs", "C:/Docs")];
         assert_eq!(labels(&pick(&roots, &pinned)), ["Docs"]);
-        assert!(!key_within(r"c:\docs2", r"c:\docs"));
+        assert!(!key_within("c:/docs2", "c:/docs"));
     }
 }

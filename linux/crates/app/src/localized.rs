@@ -399,9 +399,9 @@ mod tests {
         );
         assert_eq!(
             icon_in(
-                "[.ShellClassInfo]\r\niconresource = \"C:\\Icons\\a, b.ico\" , 2\r\nIconFile=x.ico\r\n"
+                "[.ShellClassInfo]\r\niconresource = \"C:/Icons/a, b.ico\" , 2\r\nIconFile=x.ico\r\n"
             ),
-            spec(r"C:\Icons\a, b.ico", 2)
+            spec("C:/Icons/a, b.ico", 2)
         );
         assert_eq!(
             icon_in(
@@ -430,23 +430,23 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn icon_files_are_found_where_windows_looks() {
-        let dir = Path::new(r"D:\Art\Covers");
-        let expand = |s: &str| s.replace("%SystemRoot%", r"C:\Windows");
+        let dir = Path::new("D:/Art/Covers");
+        let expand = |s: &str| s.replace("%SystemRoot%", "C:/Windows");
         assert_eq!(
             icon_file(dir, "cover.ico", expand),
-            PathBuf::from(r"D:\Art\Covers\cover.ico")
+            PathBuf::from("D:/Art/Covers/cover.ico")
         );
         assert_eq!(
             icon_file(dir, r"..\shared\a.ico", expand),
-            PathBuf::from(r"D:\Art\Covers\..\shared\a.ico")
+            PathBuf::from("D:/Art/Covers/../shared/a.ico")
         );
         assert_eq!(
             icon_file(dir, r"%SystemRoot%\system32\shell32.dll", expand),
-            PathBuf::from(r"C:\Windows\system32\shell32.dll")
+            PathBuf::from("C:/Windows/system32/shell32.dll")
         );
         assert_eq!(
-            icon_file(dir, r"E:\icons\b.ico", expand),
-            PathBuf::from(r"E:\icons\b.ico")
+            icon_file(dir, "E:/icons/b.ico", expand),
+            PathBuf::from("E:/icons/b.ico")
         );
     }
 
@@ -454,20 +454,20 @@ mod tests {
     /// apart from icons the user picked.
     #[test]
     fn windows_own_folder_icons_are_told_apart() {
-        let windows = Path::new(r"C:\WINDOWS");
-        let imageres = Path::new(r"C:\Windows\System32\imageres.dll");
+        let windows = Path::new("C:/WINDOWS");
+        let imageres = Path::new("C:/Windows/System32/imageres.dll");
         assert!(is_windows_default(imageres, -184, windows));
         assert!(
             !is_windows_default(imageres, 184, windows),
             "picked in Change Icon"
         );
         assert!(!is_windows_default(
-            Path::new(r"D:\Art\cover.ico"),
+            Path::new("D:/Art/cover.ico"),
             -1,
             windows
         ));
         assert!(!is_windows_default(
-            Path::new(r"C:\WindowsApps\x.dll"),
+            Path::new("C:/WindowsApps/x.dll"),
             -1,
             windows
         ));
@@ -478,8 +478,8 @@ mod tests {
     /// told apart (#915); any other one of Windows' own icons is none of them.
     #[test]
     fn windows_own_folder_icons_name_their_folder() {
-        let imageres = Path::new(r"C:\Windows\System32\imageres.dll");
-        let shell32 = Path::new(r"C:\WINDOWS\system32\SHELL32.dll");
+        let imageres = Path::new("C:/Windows/System32/imageres.dll");
+        let shell32 = Path::new("C:/WINDOWS/system32/SHELL32.dll");
         for (file, index, kind) in [
             (imageres, -183, KnownFolder::Desktop),
             (imageres, -184, KnownFolder::Downloads),
@@ -499,7 +499,7 @@ mod tests {
         assert_eq!(known_by_icon(imageres, -186), None);
         assert_eq!(known_by_icon(shell32, -184), None);
         assert_eq!(known_by_icon(imageres, -235), None);
-        assert_eq!(known_by_icon(Path::new(r"D:\icons\cover.ico"), -184), None);
+        assert_eq!(known_by_icon(Path::new("D:/icons/cover.ico"), -184), None);
         assert_eq!(
             known_by_icon(imageres, 184),
             None,
@@ -511,8 +511,8 @@ mod tests {
     /// bare; anything else is none of them.
     #[test]
     fn windows_own_folder_names_name_their_folder() {
-        let windows = Path::new(r"C:\Windows");
-        let expand = |s: &str| s.replace("%SystemRoot%", r"C:\Windows");
+        let windows = Path::new("C:/Windows");
+        let expand = |s: &str| s.replace("%SystemRoot%", "C:/Windows");
         let bare = |id: i32| known_by_name(&format!("@shell32.dll,{id}"), expand, windows);
         assert_eq!(bare(-21769), Some(KnownFolder::Desktop));
         assert_eq!(bare(-21798), Some(KnownFolder::Downloads));
@@ -530,8 +530,8 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_own_folder_names_count_only_from_windows() {
-        let windows = Path::new(r"C:\Windows");
-        let expand = |s: &str| s.replace("%SystemRoot%", r"C:\Windows");
+        let windows = Path::new("C:/Windows");
+        let expand = |s: &str| s.replace("%SystemRoot%", "C:/Windows");
         assert_eq!(
             known_by_name(
                 r"@%SystemRoot%\system32\shell32.dll,-21798",

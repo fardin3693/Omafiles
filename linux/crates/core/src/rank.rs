@@ -307,11 +307,11 @@ mod tests {
         }
         RankSignals::new(
             Some(Arc::new(f.snapshot(NOW + 3600))),
-            Some(Path::new(r"C:\Users\me")),
+            Some(Path::new("C:/Users/me")),
             &[
-                PathBuf::from(r"C:\Windows"),
-                PathBuf::from(r"C:\Program Files"),
-                PathBuf::from(r"C:\Users\me\AppData"),
+                PathBuf::from("C:/Windows"),
+                PathBuf::from("C:/Program Files"),
+                PathBuf::from("C:/Users/me/AppData"),
             ],
         )
     }
@@ -361,65 +361,65 @@ mod tests {
     #[test]
     fn path_bonus_prefers_the_profile_and_shallow_paths() {
         let s = signals(&[]);
-        assert_eq!(path_bonus(r"c:\users\me\documents\a.txt", &s), HOME_BONUS);
+        assert_eq!(path_bonus("c:/users/me/documents/a.txt", &s), HOME_BONUS);
         assert_eq!(
-            path_bonus(r"c:\users\me\appdata\local\a.txt", &s),
+            path_bonus("c:/users/me/appdata/local/a.txt", &s),
             -SYSTEM_PENALTY
         );
-        assert_eq!(path_bonus(r"c:\windows\a.txt", &s), -SYSTEM_PENALTY);
-        assert_eq!(path_bonus(r"c:\program files\x\a.txt", &s), -SYSTEM_PENALTY);
+        assert_eq!(path_bonus("c:/windows/a.txt", &s), -SYSTEM_PENALTY);
+        assert_eq!(path_bonus("c:/program files/x/a.txt", &s), -SYSTEM_PENALTY);
         // Only whole folder names: "C:\Windows.old" isn't Windows, "C:\Users\meg" isn't "me".
-        assert_eq!(path_bonus(r"c:\windows.old\a.txt", &s), 0);
-        assert_eq!(path_bonus(r"c:\users\meg\a.txt", &s), 0);
-        let deep = r"c:\d1\d2\d3\d4\d5\d6\d7\a.txt";
+        assert_eq!(path_bonus("c:/windows.old/a.txt", &s), 0);
+        assert_eq!(path_bonus("c:/users/meg/a.txt", &s), 0);
+        let deep = "c:/d1/d2/d3/d4/d5/d6/d7/a.txt";
         assert_eq!(path_bonus(deep, &s), -3);
-        let very_deep = format!(r"c:{}\a.txt", r"\d".repeat(40));
+        let very_deep = format!("c:{}/a.txt", "/d".repeat(40));
         assert_eq!(path_bonus(&very_deep, &s), -MAX_DEPTH_PENALTY);
     }
 
     #[test]
     fn the_copy_in_use_comes_first_among_same_names() {
         let mut hits = vec![
-            hit(r"C:\a\README.md", 200),
-            hit(r"C:\b\README.md", 200),
-            hit(r"C:\Users\me\code\arke\README.md", 200),
-            hit(r"C:\c\README.md", 200),
+            hit("C:/a/README.md", 200),
+            hit("C:/b/README.md", 200),
+            hit("C:/Users/me/code/arke/README.md", 200),
+            hit("C:/c/README.md", 200),
         ];
         rerank(
             &mut hits,
             &q("readme"),
-            &signals(&[(r"C:\Users\me\code\arke\README.md", 3)]),
+            &signals(&[("C:/Users/me/code/arke/README.md", 3)]),
         );
-        assert_eq!(hits[0].path, Path::new(r"C:\Users\me\code\arke\README.md"));
+        assert_eq!(hits[0].path, Path::new("C:/Users/me/code/arke/README.md"));
         // The rest: shorter paths first, otherwise as they were.
         assert_eq!(
             paths(&hits[1..]),
-            [r"C:\a\README.md", r"C:\b\README.md", r"C:\c\README.md"]
+            ["C:/a/README.md", "C:/b/README.md", "C:/c/README.md"]
         );
     }
 
     #[test]
     fn use_never_lifts_a_worse_match_above_a_better_one() {
         let mut hits = vec![
-            hit(r"C:\x\report.docx", 150),
-            hit(r"C:\x\report-final.docx", 150),
-            hit(r"C:\x\r_e_p_o_r_t.txt", 160),
+            hit("C:/x/report.docx", 150),
+            hit("C:/x/report-final.docx", 150),
+            hit("C:/x/r_e_p_o_r_t.txt", 160),
         ];
         // The fuzzy and prefix matches are used a lot, the exact one never.
         rerank(
             &mut hits,
             &q("report"),
             &signals(&[
-                (r"C:\x\r_e_p_o_r_t.txt", 50),
-                (r"C:\x\report-final.docx", 50),
+                ("C:/x/r_e_p_o_r_t.txt", 50),
+                ("C:/x/report-final.docx", 50),
             ]),
         );
         assert_eq!(
             paths(&hits),
             [
-                r"C:\x\report.docx",
-                r"C:\x\report-final.docx",
-                r"C:\x\r_e_p_o_r_t.txt"
+                "C:/x/report.docx",
+                "C:/x/report-final.docx",
+                "C:/x/r_e_p_o_r_t.txt"
             ]
         );
     }
@@ -427,30 +427,30 @@ mod tests {
     #[test]
     fn use_reorders_only_close_scores_within_a_class() {
         // Both fuzzy: a small score gap is overcome by use, a large one isn't.
-        let mut close = vec![hit(r"C:\x\rxpxrt1", 120), hit(r"C:\x\rxpxrt2", 110)];
-        rerank(&mut close, &q("rprt"), &signals(&[(r"C:\x\rxpxrt2", 3)]));
-        assert_eq!(close[0].path, Path::new(r"C:\x\rxpxrt2"));
-        let mut far = vec![hit(r"C:\x\rxpxrt1", 200), hit(r"C:\x\rxpxrt2", 100)];
-        rerank(&mut far, &q("rprt"), &signals(&[(r"C:\x\rxpxrt2", 50)]));
-        assert_eq!(far[0].path, Path::new(r"C:\x\rxpxrt1"));
+        let mut close = vec![hit("C:/x/rxpxrt1", 120), hit("C:/x/rxpxrt2", 110)];
+        rerank(&mut close, &q("rprt"), &signals(&[("C:/x/rxpxrt2", 3)]));
+        assert_eq!(close[0].path, Path::new("C:/x/rxpxrt2"));
+        let mut far = vec![hit("C:/x/rxpxrt1", 200), hit("C:/x/rxpxrt2", 100)];
+        rerank(&mut far, &q("rprt"), &signals(&[("C:/x/rxpxrt2", 50)]));
+        assert_eq!(far[0].path, Path::new("C:/x/rxpxrt1"));
     }
 
     #[test]
     fn profile_beats_system_folders_on_equal_matches() {
         let mut hits = vec![
-            hit(r"C:\Windows\System32\notes.txt", 100),
-            hit(r"C:\Users\me\AppData\Local\notes.txt", 100),
-            hit(r"C:\Users\me\Documents\notes.txt", 100),
-            hit(r"D:\notes.txt", 100),
+            hit("C:/Windows/System32/notes.txt", 100),
+            hit("C:/Users/me/AppData/Local/notes.txt", 100),
+            hit("C:/Users/me/Documents/notes.txt", 100),
+            hit("D:/notes.txt", 100),
         ];
         rerank(&mut hits, &q("notes"), &signals(&[]));
         assert_eq!(
             paths(&hits),
             [
-                r"C:\Users\me\Documents\notes.txt",
-                r"D:\notes.txt",
-                r"C:\Windows\System32\notes.txt",
-                r"C:\Users\me\AppData\Local\notes.txt",
+                "C:/Users/me/Documents/notes.txt",
+                "D:/notes.txt",
+                "C:/Windows/System32/notes.txt",
+                "C:/Users/me/AppData/Local/notes.txt",
             ]
         );
     }
@@ -458,34 +458,34 @@ mod tests {
     #[test]
     fn filters_only_queries_keep_their_order() {
         let mut hits = vec![
-            hit(r"C:\Windows\new.txt", 900),
-            hit(r"C:\Users\me\old.txt", 100),
+            hit("C:/Windows/new.txt", 900),
+            hit("C:/Users/me/old.txt", 100),
         ];
         rerank(
             &mut hits,
             &q("ext:txt"),
-            &signals(&[(r"C:\Users\me\old.txt", 9)]),
+            &signals(&[("C:/Users/me/old.txt", 9)]),
         );
-        assert_eq!(hits[0].path, Path::new(r"C:\Windows\new.txt"));
+        assert_eq!(hits[0].path, Path::new("C:/Windows/new.txt"));
     }
 
     #[test]
     fn merge_adds_visited_items_once_and_keeps_the_limit() {
-        let hits = vec![hit(r"C:\a\README.md", 200), hit(r"C:\b\README.md", 200)];
+        let hits = vec![hit("C:/a/README.md", 200), hit("C:/b/README.md", 200)];
         let extra = vec![
-            hit(r"c:\B\readme.md", 200),
-            hit(r"C:\Users\me\deep\README.md", 200),
+            hit("c:/B/readme.md", 200),
+            hit("C:/Users/me/deep/README.md", 200),
         ];
         let out = merge(
             hits,
             extra,
             &q("readme"),
-            &signals(&[(r"C:\Users\me\deep\README.md", 2)]),
+            &signals(&[("C:/Users/me/deep/README.md", 2)]),
             2,
         );
         assert_eq!(
             paths(&out),
-            [r"C:\Users\me\deep\README.md", r"C:\a\README.md"]
+            ["C:/Users/me/deep/README.md", "C:/a/README.md"]
         );
     }
 
@@ -493,11 +493,11 @@ mod tests {
     fn frecent_hits_match_filter_and_check_the_disk() {
         let mut f = Frecency::default();
         for path in [
-            r"C:\Users\me\README.md",
-            r"C:\Users\me\gone\README.md",
-            r"C:\Users\me\notes.txt",
-            r"C:\Users\me\.hidden\README.md",
-            r"E:\README.md",
+            "C:/Users/me/README.md",
+            "C:/Users/me/gone/README.md",
+            "C:/Users/me/notes.txt",
+            "C:/Users/me/.hidden/README.md",
+            "E:/README.md",
         ] {
             f.record(Path::new(path), false, NOW);
         }
@@ -511,9 +511,9 @@ mod tests {
                 hidden: s.contains(".hidden"),
             })
         };
-        let covers = |p: &Path| p.starts_with(r"C:\");
+        let covers = |p: &Path| p.starts_with("C:/");
         let found = frecent_hits(&snap, &q("readme"), false, 10, covers, stat);
-        assert_eq!(paths(&found), [r"C:\Users\me\README.md"]);
+        assert_eq!(paths(&found), ["C:/Users/me/README.md"]);
         assert_eq!(found[0].highlights.len(), 1);
         assert_eq!(found[0].highlights[0], 0..6);
         let shown = frecent_hits(&snap, &q("readme"), true, 10, covers, stat);

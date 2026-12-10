@@ -2209,11 +2209,11 @@ pub(crate) mod tests {
 
     #[test]
     fn only_operations_on_servers_are_routed() {
-        let local = PathBuf::from(r"C:\a");
+        let local = PathBuf::from("C:/a");
         let server = PathBuf::from("sftp://u@h/home");
         assert!(!RemoteShell::touches_remote(&FileOp::Copy {
             sources: vec![local.clone()],
-            dest: PathBuf::from(r"D:\"),
+            dest: PathBuf::from("D:/"),
         }));
         assert!(RemoteShell::touches_remote(&FileOp::Copy {
             sources: vec![local.clone()],

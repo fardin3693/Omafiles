@@ -568,13 +568,13 @@ mod tests {
 
     #[test]
     fn names_and_folders() {
-        assert_eq!(file_name(Path::new(r"C:\a\b.txt")), "b.txt");
-        assert_eq!(folder_name(Path::new(r"C:\a\b.txt")), "a");
-        assert_eq!(folder_name(Path::new(r"D:\b.txt")), r"D:\");
-        assert_eq!(location(Path::new(r"C:\a\b\c.txt")), r"C:\a\b");
-        assert_eq!(location(Path::new(r"D:\b.txt")), r"D:\");
+        assert_eq!(file_name(Path::new("C:/a/b.txt")), "b.txt");
+        assert_eq!(folder_name(Path::new("C:/a/b.txt")), "a");
+        assert_eq!(folder_name(Path::new("D:/b.txt")), "D:/");
+        assert_eq!(location(Path::new("C:/a/b/c.txt")), "C:/a/b");
+        assert_eq!(location(Path::new("D:/b.txt")), "D:/");
         let item = ShelfItem {
-            path: PathBuf::from(r"C:\a\photo.JPG"),
+            path: PathBuf::from("C:/a/photo.JPG"),
             is_dir: false,
             missing: false,
         };

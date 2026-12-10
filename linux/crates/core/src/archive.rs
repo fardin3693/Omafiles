@@ -2373,7 +2373,7 @@ mod tests {
                 (ArchiveEntry::new_file(CJK_FILE), b"hello".to_vec()),
                 (ArchiveEntry::new_file(WIDE_FILE), b"wide".to_vec()),
                 (ArchiveEntry::new_file("../evil.txt"), b"evil".to_vec()),
-                (link, b"C:\\Windows".to_vec()),
+                (link, b"C:/Windows".to_vec()),
             ],
             4,
         );

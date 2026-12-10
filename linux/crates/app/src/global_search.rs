@@ -1247,11 +1247,11 @@ mod tests {
     #[test]
     fn a_remapped_drive_letter_gets_its_own_cache() {
         let p = PathBuf::from;
-        let x = p(r"X:\");
-        let first = net_cache_name(&x, Some(&p(r"\\10.0.0.1\dad")));
-        assert_ne!(first, net_cache_name(&x, Some(&p(r"\\10.0.0.2\other"))));
-        assert_eq!(first, net_cache_name(&x, Some(&p(r"\\10.0.0.1\DAD"))));
-        let share = p(r"\\nas\share");
+        let x = p("X:/");
+        let first = net_cache_name(&x, Some(&p("//10.0.0.1/dad")));
+        assert_ne!(first, net_cache_name(&x, Some(&p("//10.0.0.2/other"))));
+        assert_eq!(first, net_cache_name(&x, Some(&p("//10.0.0.1/DAD"))));
+        let share = p("//nas/share");
         assert_eq!(
             net_cache_name(&share, Some(&share)),
             format!("index-net-{:016x}.bin", fnv(&share))
@@ -1266,24 +1266,24 @@ mod tests {
         let unc = |root: &Path| {
             root.to_string_lossy()
                 .starts_with("X:")
-                .then(|| p(r"\\10.0.0.1\dad"))
+                .then(|| p("//10.0.0.1/dad"))
         };
         let roots = vec![
-            p(r"X:\"),
-            p(r"\\10.0.0.1\DAD"),
-            p(r"\\10.0.0.1\dad\Projects"),
-            p(r"\\nas\other"),
-            p(r"\\nas\other\"),
-            p(r"\\nas\other2"),
+            p("X:/"),
+            p("//10.0.0.1/DAD"),
+            p("//10.0.0.1/dad/Projects"),
+            p("//nas/other"),
+            p("//nas/other/"),
+            p("//nas/other2"),
         ];
         assert_eq!(
             one_walk_per_share(roots, unc),
-            [p(r"X:\"), p(r"\\nas\other"), p(r"\\nas\other2")]
+            [p("X:/"), p("//nas/other"), p("//nas/other2")]
         );
         // A folder listed before its share still goes: the share covers it.
         assert_eq!(
-            one_walk_per_share(vec![p(r"\\nas\s\sub"), p(r"\\nas\s")], |_| None),
-            [p(r"\\nas\s")]
+            one_walk_per_share(vec![p("//nas/s/sub"), p("//nas/s")], |_| None),
+            [p("//nas/s")]
         );
     }
 
@@ -1292,24 +1292,24 @@ mod tests {
         let p = PathBuf::from;
         let mut st = crate::settings::Settings {
             global_search: true,
-            search_excluded: vec![p(r"C:\Games")],
-            search_skipped_drives: vec![p(r"D:\")],
+            search_excluded: vec![p("C:/Games")],
+            search_skipped_drives: vec![p("D:/")],
             ..crate::settings::Settings::default()
         };
-        assert_eq!(local_search_state(&st, Path::new(r"C:\Work")), Some(true));
-        assert_eq!(local_search_state(&st, Path::new(r"c:\games")), Some(false));
+        assert_eq!(local_search_state(&st, Path::new("C:/Work")), Some(true));
+        assert_eq!(local_search_state(&st, Path::new("c:/games")), Some(false));
         // Parent excluded or whole drive not indexed: can't change it here.
-        assert_eq!(local_search_state(&st, Path::new(r"C:\Games\Steam")), None);
-        assert_eq!(local_search_state(&st, Path::new(r"D:\Media")), None);
+        assert_eq!(local_search_state(&st, Path::new("C:/Games/Steam")), None);
+        assert_eq!(local_search_state(&st, Path::new("D:/Media")), None);
         assert_eq!(
-            local_search_state(&st, Path::new(r"C:\GamesBackup")),
+            local_search_state(&st, Path::new("C:/GamesBackup")),
             Some(true)
         );
         st.global_search = false;
-        assert_eq!(local_search_state(&st, Path::new(r"C:\Work")), None);
+        assert_eq!(local_search_state(&st, Path::new("C:/Work")), None);
         assert!(arke_core::path::same(
-            Path::new(r"C:\Games\"),
-            Path::new(r"c:\GAMES")
+            Path::new("C:/Games/"),
+            Path::new("c:/GAMES")
         ));
     }
 
@@ -1320,33 +1320,33 @@ mod tests {
         let p = PathBuf::from;
         let table = |root: &Path| {
             let device = match root.to_str()? {
-                r"C:\" => r"\Device\HarddiskVolume3",
-                r"D:\" => r"\Device\HarddiskVolume5",
+                "C:/" => "/Device/HarddiskVolume3",
+                "D:/" => "/Device/HarddiskVolume5",
                 // Same volume as D: under a second letter.
-                r"E:\" => r"\Device\HARDDISKVOLUME5",
-                r"S:\" => r"\??\C:\Users\me\AppData\Local\Temp\Arke Demo",
+                "E:/" => "/Device/HARDDISKVOLUME5",
+                "S:/" => "/??/C:/Users/me/AppData/Local/Temp/Arke Demo",
                 // subst of a subst: still on C:.
-                r"T:\" => r"\??\S:\nested",
+                "T:/" => "/??/S:/nested",
                 // subst of a folder on a drive that isn't indexed (skipped in settings).
-                r"U:\" => r"\??\F:\Media",
+                "U:/" => "/??/F:/Media",
                 _ => return None,
             };
             Some(DriveTarget::parse(device))
         };
-        let roots = ["C:\\", "D:\\", "E:\\", "S:\\", "T:\\", "U:\\", "V:\\"].map(p);
+        let roots = ["C:/", "D:/", "E:/", "S:/", "T:/", "U:/", "V:/"].map(p);
         assert_eq!(
             distinct_volumes(roots.to_vec(), table),
-            ["C:\\", "D:\\", "U:\\", "V:\\"].map(p),
+            ["C:/", "D:/", "U:/", "V:/"].map(p),
             "S: and T: are folders on C:, E: is D: again; U: and the unknown V: stay"
         );
         // Order doesn't matter: a subst drive listed before its drive is still dropped.
         assert_eq!(
-            distinct_volumes(["S:\\", "C:\\"].map(p).to_vec(), table),
-            [p("C:\\")]
+            distinct_volumes(["S:/", "C:/"].map(p).to_vec(), table),
+            [p("C:/")]
         );
         assert_eq!(
-            DriveTarget::parse(r"\??\C:\Users"),
-            DriveTarget::Folder(p(r"C:\Users"))
+            DriveTarget::parse("/??/C:/Users"),
+            DriveTarget::Folder(p("C:/Users"))
         );
     }
 
@@ -1355,7 +1355,7 @@ mod tests {
     fn the_system_drive_is_a_volume() {
         let device = crate::platform::sys::dos_device('C').expect("C: exists");
         assert!(
-            matches!(DriveTarget::parse(&device), DriveTarget::Volume(v) if v.starts_with(r"\device\")),
+            matches!(DriveTarget::parse(&device), DriveTarget::Volume(v) if v.starts_with("/device/")),
             "{device}"
         );
     }

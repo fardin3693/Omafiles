@@ -2648,26 +2648,26 @@ mod tests {
     fn a_missing_optical_drive_does_not_hold_the_list_up() {
         // A drive that doesn't exist answers "not ready" or "not found" at once.
         let started = std::time::Instant::now();
-        assert_eq!(optical_space(&wide(r"Q:\")), None);
+        assert_eq!(optical_space(&wide("Q:/")), None);
         assert!(started.elapsed() < OPTICAL_SPACE_WAIT + Duration::from_millis(500));
     }
 
     #[test]
     fn shortcuts_are_not_recorded_as_recent() {
-        assert!(is_lnk(Path::new(r"C:\x\a.LNK")));
-        assert!(!is_lnk(Path::new(r"C:\x\a.txt")));
-        assert!(!records_as_recent(Path::new(r"C:\x\a.lnk")));
+        assert!(is_lnk(Path::new("C:/x/a.LNK")));
+        assert!(!is_lnk(Path::new("C:/x/a.txt")));
+        assert!(!records_as_recent(Path::new("C:/x/a.lnk")));
     }
 
     #[test]
     fn arke_temp_copies_are_not_recorded_as_recent() {
-        let temp = Path::new(r"C:\Users\u\AppData\Local\Temp");
+        let temp = Path::new("C:/Users/u/AppData/Local/Temp");
         assert!(in_arke_temp(&temp.join(r"Arke\remote\h\a.txt"), temp));
         assert!(in_arke_temp(&temp.join(r"ARKE\Remote\a.txt"), temp));
         assert!(in_arke_temp(&temp.join(r"Arke drops\1\a.txt"), temp));
         assert!(!in_arke_temp(&temp.join("a.txt"), temp));
         assert!(!in_arke_temp(&temp.join(r"Arkeology\a.txt"), temp));
-        assert!(!in_arke_temp(Path::new(r"C:\Docs\a.txt"), temp));
+        assert!(!in_arke_temp(Path::new("C:/Docs/a.txt"), temp));
     }
 
     #[test]

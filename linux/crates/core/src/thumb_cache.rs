@@ -1149,7 +1149,7 @@ mod tests {
 
     fn key(name: &str, px: u32) -> ThumbKey {
         ThumbKey {
-            path: PathBuf::from(format!(r"C:\pics\{name}")),
+            path: PathBuf::from(format!("C:/pics/{name}")),
             modified: Some(UNIX_EPOCH + Duration::from_secs(1_700_000_000)),
             size: 1234,
             px,

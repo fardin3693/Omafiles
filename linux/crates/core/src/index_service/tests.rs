@@ -25,7 +25,7 @@ fn wait(what: &str, ok: impl Fn() -> bool) {
 
 fn opts(cache: Option<PathBuf>) -> IndexOptions {
     IndexOptions {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         cache,
         threads: 2,
         thread_init: Arc::new(|| {}),
@@ -54,7 +54,7 @@ fn ready(svc: &IndexService) -> bool {
 
 fn share_opts(cache: Option<PathBuf>) -> IndexOptions {
     IndexOptions {
-        roots: vec![PathBuf::from(r"\\nas\s")],
+        roots: vec![PathBuf::from("//nas/s")],
         incremental: true,
         refresh_after: Duration::from_hours(1),
         ..opts(cache)
@@ -65,11 +65,11 @@ fn share_fs() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     let then = Some(std::time::UNIX_EPOCH + Duration::from_secs(1_000));
     fs.insert_dir(
-        r"\\nas\s",
+        "//nas/s",
         vec![Entry::new("docs", EntryKind::Dir, 0, then, 0)],
     );
     fs.insert_dir(
-        r"\\nas\s\docs",
+        "//nas/s/docs",
         vec![Entry::new("plan.txt", EntryKind::File, 1, None, 0)],
     );
     fs
