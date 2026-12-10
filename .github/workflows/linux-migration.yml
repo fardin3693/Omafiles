@@ -57,7 +57,7 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          working-directory: linux
+          workspaces: linux
           shared-key: linux-migration
       # sccache keeps what rust-cache can't: rust-cache drops path dependencies (the
       # third_party GPUI copies) before saving, so GPUI would rebuild every run.
@@ -77,15 +77,35 @@ jobs:
         env:
           ARKE_UNPORTED: "1"
         run: cargo build --locked -p arke-app
+      # Test failures surface as ::error:: annotations (readable via the API) because the
+      # sandbox cannot download raw logs (results-receiver host is allowlist-blocked), and
+      # as markdown in the job summary (the run page is public HTML).
       - name: test portable crates
-        run: >
-          cargo test --locked
-          -p arke-core -p arke-formats -p arke-notes
-          -p arke-remote -p arke-platform
+        run: |
+          LOG=/tmp/test-portable.log
+          cargo test --locked \
+            -p arke-core -p arke-formats -p arke-notes -p arke-remote -p arke-platform \
+            >"$LOG" 2>&1 && exit 0
+          code=$?
+          { echo "### test portable crates FAILED"; echo '```'; tail -150 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          FAILS=$(grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -40)
+          [ -n "$FAILS" ] || FAILS=$(grep -B2 -A8 -E 'panicked at|error(\[|:)' "$LOG" | tail -60)
+          printf '%s' "$FAILS" | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
+            sed 's/^/::error title=portable tests failed::/' ; echo
+          exit "$code"
       - name: app tests (fakes + source checks)
         env:
           ARKE_UNPORTED: "1"
-        run: cargo test --locked -p arke-app
+        run: |
+          LOG=/tmp/test-app.log
+          cargo test --locked -p arke-app >"$LOG" 2>&1 && exit 0
+          code=$?
+          { echo "### app tests FAILED"; echo '```'; tail -200 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          FAILS=$(grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -60)
+          [ -n "$FAILS" ] || FAILS=$(grep -B2 -A8 -E 'panicked at|error(\[|:)' "$LOG" | tail -80)
+          printf '%s' "$FAILS" | sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
+            sed 's/^/::error title=app tests failed::/' ; echo
+          exit "$code"
       - name: sccache stats
         if: always()
         run: sccache --show-stats
