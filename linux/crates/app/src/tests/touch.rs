@@ -49,10 +49,10 @@ fn scroll_y(view: &Entity<Explorer>, cx: &mut VisualTestContext) -> f32 {
 
 fn many_files(cx: &mut TestAppContext, count: usize) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\t", count);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_many("C:/t", count);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.run_until_parked();
     (view, cx)
 }
@@ -85,11 +85,11 @@ fn a_finger_drag_scrolls_the_list_and_draws_no_marquee(cx: &mut TestAppContext) 
 #[gpui::test]
 fn a_tap_selects_and_a_double_tap_opens(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\t\sub", vec![file("inside.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/t/sub", vec![file("inside.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_a = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
@@ -102,18 +102,18 @@ fn a_tap_selects_and_a_double_tap_opens(cx: &mut TestAppContext) {
         touch(cx, id, TouchPhase::Started, on_sub);
         touch(cx, id, TouchPhase::Ended, on_sub);
     }
-    wait_until(cx, &view, "sub opened", loaded(r"C:\t\sub"));
+    wait_until(cx, &view, "sub opened", loaded("C:/t/sub"));
 }
 
 #[gpui::test]
 fn holding_then_dragging_moves_files(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\t\sub", vec![]);
+    fs.insert_dir("C:/t", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/t/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\t");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_a = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
@@ -139,8 +139,8 @@ fn holding_then_dragging_moves_files(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\t\a.txt")],
-            dest: PathBuf::from(r"C:\t\sub"),
+            sources: vec![PathBuf::from("C:/t/a.txt")],
+            dest: PathBuf::from("C:/t/sub"),
         }]
     );
     cx.update(|_, cx| {
@@ -154,11 +154,11 @@ fn holding_then_dragging_moves_files(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_held_drag_stays_in_the_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\t");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_a = point(bounds.left() + px(60.), bounds.top() + row * 0.5);
@@ -176,10 +176,10 @@ fn a_held_drag_stays_in_the_window(cx: &mut TestAppContext) {
 #[gpui::test]
 fn holding_in_place_opens_the_context_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1), file("b.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_b = point(bounds.left() + px(60.), bounds.top() + row * 1.5);

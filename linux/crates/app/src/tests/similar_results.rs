@@ -14,17 +14,17 @@ fn whole_pc<'a>(
     query: &str,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![]);
-    fs.insert_dir(r"C:\tools", files);
+    fs.insert_dir("C:/t", vec![]);
+    fs.insert_dir("C:/tools", files);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.update(|_, cx| {
         GlobalSearch::init(
             fs as Arc<dyn arke_core::Fs>,
             shell as Arc<dyn Shell>,
-            Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         );
@@ -55,7 +55,7 @@ fn shown_count(view: &Entity<Explorer>, cx: &mut VisualTestContext) -> String {
 /// after the exact one (in any sort order), closing it takes them away again.
 #[gpui::test]
 fn whole_pc_lists_names_as_typed_and_similar_ones_on_request(cx: &mut TestAppContext) {
-    let exact = r"C:\tools\validrive.exe";
+    let exact = "C:/tools/validrive.exe";
     let (view, cx) = whole_pc(
         cx,
         vec![
@@ -83,8 +83,8 @@ fn whole_pc_lists_names_as_typed_and_similar_ones_on_request(cx: &mut TestAppCon
     assert_eq!(
         similar,
         [
-            r"C:\tools\vacation_list_drive.txt",
-            r"C:\tools\valid_drive_notes.md"
+            "C:/tools/vacation_list_drive.txt",
+            "C:/tools/valid_drive_notes.md"
         ]
     );
     view.update(cx, |v, _| {
@@ -136,7 +136,7 @@ fn whole_pc_shows_similar_names_when_none_match_as_typed(cx: &mut TestAppContext
         "validrive",
     );
     wait_until(cx, &view, "similar results", |v| {
-        final_hits(v) == [r"C:\tools\vacation_list_drive.txt"]
+        final_hits(v) == ["C:/tools/vacation_list_drive.txt"]
     });
     view.update(cx, |v, cx| {
         assert_eq!(v.similar_row(), Some((0, SimilarRow::Only)));
@@ -169,13 +169,13 @@ fn whole_pc_shows_similar_names_when_none_match_as_typed(cx: &mut TestAppContext
 #[gpui::test]
 fn subfolder_search_lists_similar_names_after_exact_ones(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![dir("sub"), file("notes.txt", 1)]);
+    fs.insert_dir("C:/s", vec![dir("sub"), file("notes.txt", 1)]);
     fs.insert_dir(
-        r"C:\s\sub",
+        "C:/s/sub",
         vec![file("n_o_t_e_s.md", 1), file("vacation_list_drive.txt", 1)],
     );
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\s");
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/s");
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("notes");
     wait_until(cx, &view, "the exact hit", |v| {
@@ -235,13 +235,13 @@ fn press(cx: &mut VisualTestContext, key: &'static str) {
 fn the_similar_results_row_is_a_keyboard_stop(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\k",
+        "C:/k",
         vec![dir("sub"), file("notes.txt", 1), file("notes-old.txt", 1)],
     );
-    fs.insert_dir(r"C:\k\sub", vec![file("n_o_t_e_s.md", 1)]);
+    fs.insert_dir("C:/k/sub", vec![file("n_o_t_e_s.md", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("notes");
     wait_until(cx, &view, "the exact hits", |v| {

@@ -29,11 +29,11 @@ fn previewed_note<'a>(
     fs: &Arc<FakeFs>,
     old: &str,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
-    let path = Path::new(r"C:\r");
+    let path = Path::new("C:/r");
     fs.insert_dir(path, vec![note(old.len() as u64, 0)]);
-    fs.set_content(r"C:\r\note.txt", old.as_bytes().to_vec());
-    let (view, cx) = setup(cx, Arc::clone(fs), Arc::new(FakeShell::default()), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    fs.set_content("C:/r/note.txt", old.as_bytes().to_vec());
+    let (view, cx) = setup(cx, Arc::clone(fs), Arc::new(FakeShell::default()), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
@@ -58,9 +58,9 @@ fn written_in_place_updates_the_preview_and_the_size(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let (view, cx) = previewed_note(cx, &fs, "old");
     let before = size_row(cx);
-    fs.set_content(r"C:\r\note.txt", b"a longer new text".to_vec());
-    fs.add_entry(Path::new(r"C:\r"), note(17, 5));
-    fs.emit_changed(Path::new(r"C:\r"), &["note.txt"]);
+    fs.set_content("C:/r/note.txt", b"a longer new text".to_vec());
+    fs.add_entry(Path::new("C:/r"), note(17, 5));
+    fs.emit_changed(Path::new("C:/r"), &["note.txt"]);
     wait_text(cx, &view, "a longer new text");
     let after = size_row(cx);
     assert_ne!(before, after);
@@ -76,10 +76,10 @@ fn written_in_place_updates_the_preview_and_the_size(cx: &mut TestAppContext) {
 fn replaced_with_the_same_size_updates_the_preview(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let (view, cx) = previewed_note(cx, &fs, "aaa");
-    fs.set_content(r"C:\r\note.txt", b"bbb".to_vec());
-    fs.add_entry(Path::new(r"C:\r"), note(3, 9));
+    fs.set_content("C:/r/note.txt", b"bbb".to_vec());
+    fs.add_entry(Path::new("C:/r"), note(3, 9));
     fs.emit_changed(
-        Path::new(r"C:\r"),
+        Path::new("C:/r"),
         &["note.txt", "~WRL0001.tmp", "~WRD0002.tmp"],
     );
     wait_text(cx, &view, "bbb");
@@ -89,12 +89,12 @@ fn replaced_with_the_same_size_updates_the_preview(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_save_during_a_slow_load_does_not_keep_the_old_text(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let path = Path::new(r"C:\r");
+    let path = Path::new("C:/r");
     fs.insert_dir(path, vec![note(3, 0)]);
-    fs.set_content(r"C:\r\note.txt", b"old".to_vec());
-    fs.set_delay(r"C:\r\note.txt", Duration::from_millis(600));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    fs.set_content("C:/r/note.txt", b"old".to_vec());
+    fs.set_delay("C:/r/note.txt", Duration::from_millis(600));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
@@ -108,7 +108,7 @@ fn a_save_during_a_slow_load_does_not_keep_the_old_text(cx: &mut TestAppContext)
             Some(PreviewBody::Loading(_))
         )
     });
-    fs.set_content(r"C:\r\note.txt", b"new".to_vec());
+    fs.set_content("C:/r/note.txt", b"new".to_vec());
     fs.add_entry(path, note(3, 4));
     fs.emit_changed(path, &["note.txt"]);
     wait_text(cx, &view, "new");
@@ -127,7 +127,7 @@ fn an_unchanged_entry_keeps_the_preview(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let (view, cx) = previewed_note(cx, &fs, "same");
     let gen_before = view.update(cx, |v, cx| v.preview.read(cx).previewer.generation);
-    fs.emit_changed(Path::new(r"C:\r"), &["note.txt"]);
+    fs.emit_changed(Path::new("C:/r"), &["note.txt"]);
     std::thread::sleep(Duration::from_millis(400));
     cx.run_until_parked();
     assert_eq!(
@@ -165,11 +165,11 @@ fn saved_since_tells_content_from_details() {
 fn deleted_then_made_again_is_selected_and_previewed_again(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let (view, cx) = previewed_note(cx, &fs, "old");
-    let dir = Path::new(r"C:\r");
+    let dir = Path::new("C:/r");
     fs.remove(dir, "note.txt");
     fs.emit_changed(dir, &["note.txt"]);
     wait_until(cx, &view, "the file gone", |v| names(v).is_empty());
-    fs.set_content(r"C:\r\note.txt", b"made again".to_vec());
+    fs.set_content("C:/r/note.txt", b"made again".to_vec());
     fs.add_entry(dir, note(10, 7));
     fs.emit_changed(dir, &["note.txt"]);
     wait_text(cx, &view, "made again");

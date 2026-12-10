@@ -27,15 +27,15 @@ fn open_columns_with(
     preview: bool,
 ) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("one"), dir(LONG), file("b.txt", 1)]);
+    fs.insert_dir("C:/m", vec![dir("one"), dir(LONG), file("b.txt", 1)]);
     let inner = current.iter().any(|e| &*e.name == "inner");
-    fs.insert_dir(r"C:\m\one", current);
+    fs.insert_dir("C:/m/one", current);
     if inner {
-        fs.insert_dir(r"C:\m\one\inner", vec![]);
+        fs.insert_dir("C:/m/one/inner", vec![]);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\m\one");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/m/one");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     cx.simulate_resize(gpui::size(px(1800.), px(800.)));
     set_preview(cx, preview);
     cx.dispatch_action(crate::explorer::ViewColumns);
@@ -349,13 +349,13 @@ fn drop_columns_fs(
     &mut VisualTestContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("aaa"), dir("one"), file("b.txt", 1)]);
-    fs.insert_dir(r"C:\m\aaa", vec![]);
-    fs.insert_dir(r"C:\m\one", vec![file("x.txt", 1), file("y.txt", 1)]);
+    fs.insert_dir("C:/m", vec![dir("aaa"), dir("one"), file("b.txt", 1)]);
+    fs.insert_dir("C:/m/aaa", vec![]);
+    fs.insert_dir("C:/m/one", vec![file("x.txt", 1), file("y.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m\one");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m/one");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     cx.simulate_resize(gpui::size(px(1800.), px(800.)));
     cx.dispatch_action(crate::explorer::ViewColumns);
     wait_until(cx, &view, "parent column", |v| {
@@ -405,12 +405,12 @@ fn a_drag_at_the_parent_columns_edge_scrolls_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let mut parents = vec![dir("one")];
     parents.extend((0..80).map(|i| dir(&format!("zz{i:02}"))));
-    fs.insert_dir(r"C:\m", parents);
-    fs.insert_dir(r"C:\m\one", vec![file("x.txt", 1), file("y.txt", 1)]);
+    fs.insert_dir("C:/m", parents);
+    fs.insert_dir("C:/m/one", vec![file("x.txt", 1), file("y.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m\one");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m/one");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     cx.simulate_resize(gpui::size(px(1800.), px(800.)));
     cx.dispatch_action(crate::explorer::ViewColumns);
     wait_until(cx, &view, "parent column", |v| {
@@ -462,8 +462,8 @@ fn dropping_on_a_parent_column_folder_moves_or_copies_into_it(cx: &mut TestAppCo
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\m\one\x.txt")],
-            dest: PathBuf::from(r"C:\m\aaa"),
+            sources: vec![PathBuf::from("C:/m/one/x.txt")],
+            dest: PathBuf::from("C:/m/aaa"),
         }]
     );
     let from = x_txt_row(&view, cx);
@@ -475,7 +475,7 @@ fn dropping_on_a_parent_column_folder_moves_or_copies_into_it(cx: &mut TestAppCo
     drag_and_drop(cx, from, aaa, ctrl);
     wait_shell_in(cx, "the copy", || shell.ops().len() == 2);
     assert!(
-        matches!(&shell.ops()[1], FileOp::Copy { dest, .. } if dest == Path::new(r"C:\m\aaa")),
+        matches!(&shell.ops()[1], FileOp::Copy { dest, .. } if dest == Path::new("C:/m/aaa")),
         "{:?}",
         shell.ops()
     );
@@ -508,15 +508,15 @@ fn a_parent_column_row_drags_like_a_list_row(cx: &mut TestAppContext) {
     let carried = cx.update(|_, cx| {
         crate::explorer::DraggedFiles::from_parent_column(view.downgrade(), 0).paths(cx)
     });
-    assert_eq!(carried, [PathBuf::from(r"C:\m\aaa")]);
+    assert_eq!(carried, [PathBuf::from("C:/m/aaa")]);
     cx.simulate_mouse_up(blank, MouseButton::Left, Modifiers::none());
     cx.run_until_parked();
     wait_shell_in(cx, "the move", || !shell.ops().is_empty());
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\m\aaa")],
-            dest: PathBuf::from(r"C:\m\one"),
+            sources: vec![PathBuf::from("C:/m/aaa")],
+            dest: PathBuf::from("C:/m/one"),
         }]
     );
 }
@@ -534,8 +534,8 @@ fn dropping_on_parent_column_empty_space_goes_to_its_folder(cx: &mut TestAppCont
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\m\one\x.txt")],
-            dest: PathBuf::from(r"C:\m"),
+            sources: vec![PathBuf::from("C:/m/one/x.txt")],
+            dest: PathBuf::from("C:/m"),
         }]
     );
     let from = x_txt_row(&view, cx);
@@ -543,7 +543,7 @@ fn dropping_on_parent_column_empty_space_goes_to_its_folder(cx: &mut TestAppCont
     drag_and_drop(cx, from, file_row, Modifiers::none());
     wait_shell_in(cx, "the second move", || shell.ops().len() == 2);
     assert!(
-        matches!(&shell.ops()[1], FileOp::Move { dest, .. } if dest == Path::new(r"C:\m")),
+        matches!(&shell.ops()[1], FileOp::Move { dest, .. } if dest == Path::new("C:/m")),
         "{:?}",
         shell.ops()
     );
@@ -591,7 +591,7 @@ fn hover_more(
 }
 
 fn levels() -> crate::spring::Action {
-    crate::spring::Action::Levels(vec![("aaa".to_owned(), PathBuf::from(r"C:\m\aaa"))])
+    crate::spring::Action::Levels(vec![("aaa".to_owned(), PathBuf::from("C:/m/aaa"))])
 }
 
 fn menu_open(view: &Entity<Explorer>, cx: &mut VisualTestContext) -> bool {
@@ -617,8 +617,8 @@ fn hovering_the_more_button_in_a_drag_lists_levels_to_drop_on(cx: &mut TestAppCo
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\m\one\x.txt")],
-            dest: PathBuf::from(r"C:\m\aaa"),
+            sources: vec![PathBuf::from("C:/m/one/x.txt")],
+            dest: PathBuf::from("C:/m/aaa"),
         }]
     );
     cx.update(|window, _| window.refresh());
@@ -654,7 +654,7 @@ fn a_pinned_tab_blocks_navigation_but_not_the_levels_list(cx: &mut TestAppContex
     hover_more(
         &view,
         cx,
-        crate::spring::Action::Open(PathBuf::from(r"C:\m\aaa")),
+        crate::spring::Action::Open(PathBuf::from("C:/m/aaa")),
         false,
     );
     assert_eq!(cx.update(|_, cx| crate::spring::pending_key(cx)), None);
@@ -662,7 +662,7 @@ fn a_pinned_tab_blocks_navigation_but_not_the_levels_list(cx: &mut TestAppContex
     assert!(menu_open(&view, cx), "the list opens on a pinned tab");
     assert_eq!(
         view.update(cx, |v, _| v.display_path().map(Path::to_path_buf)),
-        Some(PathBuf::from(r"C:\m\one")),
+        Some(PathBuf::from("C:/m/one")),
         "and the folder stays"
     );
 }
@@ -710,25 +710,25 @@ fn ops_on_fake_fs(fs: &Arc<FakeFs>, shell: &FakeShell) {
 #[gpui::test]
 fn a_drive_root_lists_the_drives(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![file("c.txt", 1)]);
-    fs.insert_dir(r"C:\Users", vec![file("u.txt", 1)]);
+    fs.insert_dir("C:/", vec![file("c.txt", 1)]);
+    fs.insert_dir("C:/Users", vec![file("u.txt", 1)]);
     fs.insert_dir(r"D:\", vec![file("d.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().extend([
-        drive("Local Disk (C:)", r"C:\", false),
+        drive("Local Disk (C:)", "C:/", false),
         drive("Data (D:)", r"D:\", false),
         drive("Share (Z:)", r"Z:\", true),
     ]);
-    let (ws, cx) = setup_workspace_with(cx, fs, shell, r"C:\");
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\")(v) && v.places.len() == 4
+        loaded("C:/")(v) && v.places.len() == 4
     });
     cx.simulate_resize(gpui::size(px(1800.), px(800.)));
     cx.dispatch_action(crate::explorer::ViewColumns);
     redraw(cx);
     let roots = vec![
-        PathBuf::from(r"C:\"),
+        PathBuf::from("C:/"),
         PathBuf::from(r"D:\"),
         PathBuf::from(r"Z:\"),
     ];
@@ -755,13 +755,13 @@ fn a_drive_root_lists_the_drives(cx: &mut TestAppContext) {
     });
     // In a folder of the drive, the column lists the drive again.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "on C:", loaded(r"C:\"));
+    wait_until(cx, &view, "on C:", loaded("C:/"));
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\Users"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/Users"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "in Users", loaded(r"C:\Users"));
+    wait_until(cx, &view, "in Users", loaded("C:/Users"));
     wait_until(cx, &view, "the drive listed", |v| {
         v.parent_column_drives().is_none() && v.parent_column_names() == ["Users", "c.txt"]
     });
@@ -773,10 +773,10 @@ fn a_drive_root_lists_the_drives(cx: &mut TestAppContext) {
 fn a_failed_parent_listing_shows_why_and_is_retried(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     // `C:\m\one` alone: its parent can't be listed.
-    fs.add_entry(Path::new(r"C:\m\one"), file("x.txt", 1));
-    let (ws, cx) = setup_workspace(cx, Arc::clone(&fs), r"C:\m\one");
+    fs.add_entry(Path::new("C:/m/one"), file("x.txt", 1));
+    let (ws, cx) = setup_workspace(cx, Arc::clone(&fs), "C:/m/one");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     cx.simulate_resize(gpui::size(px(1800.), px(800.)));
     cx.dispatch_action(crate::explorer::ViewColumns);
     wait_until(cx, &view, "the failure", |v| {
@@ -790,12 +790,12 @@ fn a_failed_parent_listing_shows_why_and_is_retried(cx: &mut TestAppContext) {
     assert!(view.update(cx, |v, _| v.parent_column_names().is_empty()));
 
     // It can be listed now: going to another folder in it tries again.
-    fs.insert_dir(r"C:\m", vec![dir("one"), dir("two")]);
-    fs.add_entry(Path::new(r"C:\m\two"), file("y.txt", 1));
+    fs.insert_dir("C:/m", vec![dir("one"), dir("two")]);
+    fs.add_entry(Path::new("C:/m/two"), file("y.txt", 1));
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\m\two"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/m/two"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "two", loaded(r"C:\m\two"));
+    wait_until(cx, &view, "two", loaded("C:/m/two"));
     wait_until(cx, &view, "listed after the retry", |v| {
         v.parent_column_names() == ["one", "two"]
     });
@@ -813,7 +813,7 @@ fn a_failed_parent_listing_shows_why_and_is_retried(cx: &mut TestAppContext) {
 fn a_drop_into_the_parent_column_shows_up_in_it(cx: &mut TestAppContext) {
     let (fs, shell, view, _ws, cx) = drop_columns_fs(cx);
     ops_on_fake_fs(&fs, &shell);
-    wait_watcher(&fs, Path::new(r"C:\m"));
+    wait_watcher(&fs, Path::new("C:/m"));
     let column = cx.debug_bounds("parent-column").expect("column drawn");
     let empty = point(column.left() + px(60.), column.bottom() - px(40.));
     let from = x_txt_row(&view, cx);
@@ -828,7 +828,7 @@ fn a_drop_into_the_parent_column_shows_up_in_it(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_parent_column_follows_its_watcher(cx: &mut TestAppContext) {
     let (fs, _shell, view, _ws, cx) = drop_columns_fs(cx);
-    let parent = Path::new(r"C:\m");
+    let parent = Path::new("C:/m");
     wait_watcher(&fs, parent);
     fs.add_file(parent, "new.txt", 1);
     fs.emit_changed(parent, &["new.txt"]);
@@ -853,7 +853,7 @@ fn the_parent_column_follows_its_watcher(cx: &mut TestAppContext) {
 #[gpui::test]
 fn f5_relists_the_parent_column(cx: &mut TestAppContext) {
     let (fs, _shell, view, _ws, cx) = drop_columns_fs(cx);
-    fs.add_file(Path::new(r"C:\m"), "quiet.txt", 1);
+    fs.add_file(Path::new("C:/m"), "quiet.txt", 1);
     cx.run_until_parked();
     assert_eq!(
         view.update(cx, |v, _| v.parent_column_names()),
@@ -870,11 +870,11 @@ fn f5_relists_the_parent_column(cx: &mut TestAppContext) {
 fn the_parent_column_follows_hidden_items_and_the_sort(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let secret = Entry::new("secret", EntryKind::Dir, 0, None, FILE_ATTRIBUTE_HIDDEN);
-    fs.insert_dir(r"C:\m", vec![dir("one"), secret, file("b.txt", 1)]);
-    fs.insert_dir(r"C:\m\one", vec![file("x.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\m\one");
+    fs.insert_dir("C:/m", vec![dir("one"), secret, file("b.txt", 1)]);
+    fs.insert_dir("C:/m/one", vec![file("x.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/m/one");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     cx.simulate_resize(gpui::size(px(1800.), px(800.)));
     cx.dispatch_action(crate::explorer::ViewColumns);
     wait_until(cx, &view, "parent column", |v| {
@@ -941,9 +941,9 @@ fn the_column_view_works_with_two_columns(cx: &mut TestAppContext) {
     view.update(cx, |v, cx| v.select_index(0, cx));
     cx.run_until_parked();
     cx.simulate_keystrokes("right");
-    wait_until(cx, &view, "enter the folder", loaded(r"C:\m\one\inner"));
+    wait_until(cx, &view, "enter the folder", loaded("C:/m/one/inner"));
     cx.simulate_keystrokes("left");
-    wait_until(cx, &view, "back up", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "back up", loaded("C:/m/one"));
 }
 
 /// #649: the toggle's state is the setting, so it persists and the Preview button (which draws

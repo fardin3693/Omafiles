@@ -239,10 +239,10 @@ fn a_click_ends_and_a_double_click_resets(cx: &mut TestAppContext) {
 
 fn sidebar_window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("a.txt", 1), file("b.txt", 2)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\s");
+    fs.insert_dir("C:/s", vec![file("a.txt", 1), file("b.txt", 2)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.simulate_resize(gpui::size(px(1200.), px(700.)));
     cx.run_until_parked();
     (ws, cx)
@@ -372,9 +372,9 @@ fn the_sidebar_edge_released_over_itself_shows_the_hover_color(cx: &mut TestAppC
 
 fn details(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![file("a.txt", 1), file("b.txt", 2)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\w");
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    fs.insert_dir("C:/w", vec![file("a.txt", 1), file("b.txt", 2)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/w");
+    wait_until(cx, &view, "load", loaded("C:/w"));
     cx.simulate_resize(gpui::size(px(1600.), px(800.)));
     cx.update(|_, cx| {
         crate::prefs::apply(&SettingsStore::global(cx).read(cx).settings.clone(), cx);
@@ -445,9 +445,9 @@ fn a_column_divider_lights_up_and_stops_dragging_wherever_it_is_released(cx: &mu
 
 fn with_preview(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.bin", 5)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![file("a.bin", 5)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1500.), px(800.)));
     cx.update(|_, cx| crate::prefs::set_preview_width(Some(px(360.)), cx));
     // In the settings too: saving the width syncs the pane from them.
@@ -610,19 +610,19 @@ fn a_press_on_the_hit_area_under_a_pane_takes_the_divider(cx: &mut TestAppContex
 #[gpui::test]
 fn the_pane_divider_wins_over_the_right_panes_list(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\left", 2);
-    fs.insert_many(r"C:\right", 2);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\left");
+    fs.insert_many("C:/left", 2);
+    fs.insert_many("C:/right", 2);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/left");
     let left = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &left, "load", loaded(r"C:\left"));
+    wait_until(cx, &left, "load", loaded("C:/left"));
     cx.simulate_resize(gpui::size(px(1400.), px(800.)));
     left.update(cx, |_, cx| cx.emit(ExplorerEvent::ToggleSplit));
     cx.run_until_parked();
     let right = ws.update(cx, |ws, _| ws.pane_views()[1].clone());
     right.update(cx, |e, cx| {
-        e.navigate(PathBuf::from(r"C:\right"), NavKind::New, cx);
+        e.navigate(PathBuf::from("C:/right"), NavKind::New, cx);
     });
-    wait_until(cx, &right, "the right pane", loaded(r"C:\right"));
+    wait_until(cx, &right, "the right pane", loaded("C:/right"));
     for _ in 0..4 {
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();

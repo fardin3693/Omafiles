@@ -7,14 +7,14 @@ use super::*;
 #[gpui::test]
 fn background_menu_new_text_file_and_more_options(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\t");
+    let dir_path = Path::new("C:/t");
     let text_doc = t!("ops.new_text_file_name").into_owned();
     let second = format!("{text_doc} (2).txt");
     fs.insert_dir(dir_path, vec![file(&format!("{text_doc}.txt"), 0)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
     wait_watcher(&fs, dir_path);
 
     right_click(&view, cx, None);
@@ -51,7 +51,7 @@ fn background_menu_new_text_file_and_more_options(cx: &mut TestAppContext) {
     wait_shell("background menu", || {
         !shell.background_menus.lock().is_empty()
     });
-    assert_eq!(shell.background_menus.lock()[0], [PathBuf::from(r"C:\t")]);
+    assert_eq!(shell.background_menus.lock()[0], [PathBuf::from("C:/t")]);
 
     run_command(&view, cx, MenuCommand::NewTextFile);
     wait_until(cx, &view, "new file appears in rename mode", |v| {
@@ -62,7 +62,7 @@ fn background_menu_new_text_file_and_more_options(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::NewFile {
-            parent: PathBuf::from(r"C:\t"),
+            parent: PathBuf::from("C:/t"),
             name: second.clone(),
         }]
     );
@@ -73,35 +73,35 @@ fn background_menu_new_text_file_and_more_options(cx: &mut TestAppContext) {
 #[gpui::test]
 fn shortcuts_to_folders_open_inside_arke(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("app.lnk", 1), file("Work.lnk", 1)]);
-    fs.insert_dir(r"C:\target", vec![file("doc.txt", 1)]);
-    fs.insert_dir(r"C:\apps", vec![file("a.exe", 1), file("tool.exe", 1)]);
+    fs.insert_dir("C:/s", vec![file("app.lnk", 1), file("Work.lnk", 1)]);
+    fs.insert_dir("C:/target", vec![file("doc.txt", 1)]);
+    fs.insert_dir("C:/apps", vec![file("a.exe", 1), file("tool.exe", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.shortcuts.lock().extend([
         (
-            PathBuf::from(r"C:\s\Work.lnk"),
-            PathBuf::from(r"C:\target"),
+            PathBuf::from("C:/s/Work.lnk"),
+            PathBuf::from("C:/target"),
             true,
         ),
         (
-            PathBuf::from(r"C:\s\app.lnk"),
-            PathBuf::from(r"C:\apps\tool.exe"),
+            PathBuf::from("C:/s/app.lnk"),
+            PathBuf::from("C:/apps/tool.exe"),
             false,
         ),
     ]);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\s");
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/s");
+    wait_until(cx, &view, "load", loaded("C:/s"));
 
     right_click(&view, cx, Some(1));
     run_command(&view, cx, MenuCommand::Open);
-    wait_until(cx, &view, "shortcut target folder", loaded(r"C:\target"));
+    wait_until(cx, &view, "shortcut target folder", loaded("C:/target"));
     assert!(
         shell.opened.lock().is_empty(),
         "folder shortcuts should not go to Windows"
     );
 
     cx.simulate_keystrokes("alt-left");
-    wait_until(cx, &view, "back", loaded(r"C:\s"));
+    wait_until(cx, &view, "back", loaded("C:/s"));
     right_click(&view, cx, Some(0));
     let labels = menu_labels(&view, cx).unwrap();
     assert!(
@@ -116,12 +116,12 @@ fn shortcuts_to_folders_open_inside_arke(cx: &mut TestAppContext) {
     wait_shell("file shortcut opened with the default app", || {
         !shell.opened.lock().is_empty()
     });
-    assert_eq!(*shell.opened.lock(), [PathBuf::from(r"C:\s\app.lnk")]);
+    assert_eq!(*shell.opened.lock(), [PathBuf::from("C:/s/app.lnk")]);
 
     right_click(&view, cx, Some(0));
     run_command(&view, cx, MenuCommand::OpenFileLocation);
     wait_until(cx, &view, "folder containing the target", |v| {
-        loaded(r"C:\apps")(v) && selected_names(v) == ["tool.exe"]
+        loaded("C:/apps")(v) && selected_names(v) == ["tool.exe"]
     });
 }
 
@@ -132,12 +132,12 @@ fn shortcuts_to_folders_open_inside_arke(cx: &mut TestAppContext) {
 fn open_with_opens_choose_another_app_for_one_file(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\w",
+        "C:/w",
         vec![dir("docs"), file("a.log", 1), file("b.log", 1)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\w");
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/w");
+    wait_until(cx, &view, "load", loaded("C:/w"));
     // Order: docs, a.log, b.log.
     let choose = format!("{} ›", t!("menu.open_with_menu"));
 
@@ -146,7 +146,7 @@ fn open_with_opens_choose_another_app_for_one_file(cx: &mut TestAppContext) {
     assert!(labels.contains(&choose), "{labels:?}");
     run_command(&view, cx, MenuCommand::ChooseApp);
     wait_shell("choose another app", || !shell.chose_app.lock().is_empty());
-    assert_eq!(*shell.chose_app.lock(), [PathBuf::from(r"C:\w\a.log")]);
+    assert_eq!(*shell.chose_app.lock(), [PathBuf::from("C:/w/a.log")]);
     assert!(
         shell.opened.lock().is_empty(),
         "the file should not also open with its current app"
@@ -177,22 +177,22 @@ fn cloud_folders_offer_keep_and_free_up_space(cx: &mut TestAppContext) {
     const PINNED: u32 = 0x8_0000;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\od",
+        "C:/od",
         vec![
             file("a.txt", 1),
             Entry::new("b.txt", EntryKind::File, 1, None, PINNED),
         ],
     );
-    fs.insert_dir(r"C:\plain", vec![file("c.txt", 1)]);
+    fs.insert_dir("C:/plain", vec![file("c.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(Place {
         label: "OneDrive".into(),
-        path: PathBuf::from(r"C:\od"),
+        path: PathBuf::from("C:/od"),
         kind: PlaceKind::Cloud,
     });
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\od");
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/od");
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\od")(v) && v.places.len() > 1
+        loaded("C:/od")(v) && v.places.len() > 1
     });
 
     right_click(&view, cx, Some(0));
@@ -209,7 +209,7 @@ fn cloud_folders_offer_keep_and_free_up_space(cx: &mut TestAppContext) {
     wait_shell("free up space", || !shell.cloud_pins.lock().is_empty());
     assert_eq!(
         shell.cloud_pins.lock()[0],
-        (vec![PathBuf::from(r"C:\od\a.txt")], CloudPin::Free)
+        (vec![PathBuf::from("C:/od/a.txt")], CloudPin::Free)
     );
 
     // Already kept: checked, clicking again undoes it.
@@ -224,14 +224,14 @@ fn cloud_folders_offer_keep_and_free_up_space(cx: &mut TestAppContext) {
     });
     assert_eq!(
         shell.cloud_pins.lock()[1],
-        (vec![PathBuf::from(r"C:\od\b.txt")], CloudPin::Default)
+        (vec![PathBuf::from("C:/od/b.txt")], CloudPin::Default)
     );
 
     cx.simulate_keystrokes("escape");
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\plain"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/plain"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "plain folder", loaded(r"C:\plain"));
+    wait_until(cx, &view, "plain folder", loaded("C:/plain"));
     right_click(&view, cx, Some(0));
     let labels = menu_labels(&view, cx).unwrap();
     assert!(
@@ -245,10 +245,10 @@ fn cloud_folders_offer_keep_and_free_up_space(cx: &mut TestAppContext) {
 #[gpui::test]
 fn pinned_shell_commands_show_in_the_main_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
@@ -330,7 +330,7 @@ fn pinned_shell_commands_show_in_the_main_menu(cx: &mut TestAppContext) {
 fn context_menu_items_selection_and_keyboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\c",
+        "C:/c",
         vec![
             dir("docs"),
             file("a.txt", 1),
@@ -339,8 +339,8 @@ fn context_menu_items_selection_and_keyboard(cx: &mut TestAppContext) {
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\c");
-    wait_until(cx, &view, "load", loaded(r"C:\c"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/c");
+    wait_until(cx, &view, "load", loaded("C:/c"));
     // Order: docs, a.txt, b.txt, pack.zip.
 
     // Right-click an unselected archive: selects only it, and the menu offers extract.
@@ -416,7 +416,7 @@ fn context_menu_items_selection_and_keyboard(cx: &mut TestAppContext) {
     });
     // Reads from earlier right-clicks run in the background and may be recorded after this one, so
     // don't check only the last entry.
-    let wanted = vec![PathBuf::from(r"C:\c\a.txt"), PathBuf::from(r"C:\c\b.txt")];
+    let wanted = vec![PathBuf::from("C:/c/a.txt"), PathBuf::from("C:/c/b.txt")];
     assert!(shell.system_menus.lock().contains(&wanted));
     let session = view.update(cx, |v, _| shell_state(v)).unwrap().1.unwrap();
     // The Windows menu is drawn as an Arke menu: arrow keys enter and leave submenus, and the
@@ -495,9 +495,9 @@ fn context_menu_items_selection_and_keyboard(cx: &mut TestAppContext) {
 fn hidden_menu_items_leave_the_context_menu(cx: &mut TestAppContext) {
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("docs"), file("pack.zip", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![dir("docs"), file("pack.zip", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     let new_tab = t!("menu.open_in_new_tab").into_owned();
     let compress = before_mark(&t!("menu.compress", name = MARK));
     let more_options = t!("menu.more_options").into_owned();
@@ -554,9 +554,9 @@ fn hidden_menu_items_leave_the_context_menu(cx: &mut TestAppContext) {
 fn custom_open_with_programs_show_in_the_menu(cx: &mut TestAppContext) {
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\ow", vec![dir("d"), file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\ow");
-    wait_until(cx, &view, "load", loaded(r"C:\ow"));
+    fs.insert_dir("C:/ow", vec![dir("d"), file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/ow");
+    wait_until(cx, &view, "load", loaded("C:/ow"));
     let set = |cx: &mut VisualTestContext, extra: Vec<PathBuf>| {
         cx.update(|_, cx| {
             SettingsStore::global(cx)
@@ -573,7 +573,7 @@ fn custom_open_with_programs_show_in_the_menu(cx: &mut TestAppContext) {
                 .map_or_else(Vec::new, |m| m.labels_at(1))
         })
     };
-    set(cx, vec![PathBuf::from(r"C:\Tools\Notepad++\notepad++.exe")]);
+    set(cx, vec![PathBuf::from("C:/Tools/Notepad++/notepad++.exe")]);
     // Order: d, a.txt.
     right_click(&view, cx, Some(1));
     let labels = submenu(&view, cx);
@@ -604,17 +604,17 @@ fn custom_open_with_programs_show_in_the_menu(cx: &mut TestAppContext) {
 #[gpui::test]
 fn open_with_lists_the_types_apps_when_it_opens(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\ow", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/ow", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.type_apps.lock().extend([
-        (r"C:\Windows\notepad.exe".to_owned(), "Notepad".to_owned()),
+        ("C:/Windows/notepad.exe".to_owned(), "Notepad".to_owned()),
         (
             "AppX43hnxtbyyps62jhe9sqpdzxn1790zetc".to_owned(),
             "Photos".to_owned(),
         ),
     ]);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\ow");
-    wait_until(cx, &view, "load", loaded(r"C:\ow"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/ow");
+    wait_until(cx, &view, "load", loaded("C:/ow"));
     let reads = || {
         shell
             .type_apps_read
@@ -656,8 +656,8 @@ fn open_with_lists_the_types_apps_when_it_opens(cx: &mut TestAppContext) {
     assert_eq!(
         *shell.opened_with.lock(),
         [(
-            PathBuf::from(r"C:\ow\a.txt"),
-            r"C:\Windows\notepad.exe".to_owned()
+            PathBuf::from("C:/ow/a.txt"),
+            "C:/Windows/notepad.exe".to_owned()
         )]
     );
     assert!(shell.chose_app.lock().is_empty());
@@ -677,9 +677,9 @@ fn a_menu_taller_than_the_screen_scrolls(cx: &mut TestAppContext) {
         scale: 1.,
     }]);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(size(px(900.), px(600.)));
     cx.run_until_parked();
     right_click(&view, cx, Some(0));

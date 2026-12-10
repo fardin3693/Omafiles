@@ -51,7 +51,7 @@ fn grid_view_shows_the_first_page_of_pdfs(cx: &mut TestAppContext) {
     const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\docs",
+        "C:/docs",
         vec![
             file("a.pdf", 100),
             Entry::new(
@@ -66,10 +66,10 @@ fn grid_view_shows_the_first_page_of_pdfs(cx: &mut TestAppContext) {
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\docs");
-    wait_until(cx, &view, "load", loaded(r"C:\docs"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/docs");
+    wait_until(cx, &view, "load", loaded("C:/docs"));
     cx.simulate_keystrokes("ctrl-shift-2");
-    let expected = vec![(PathBuf::from(r"C:\docs\a.pdf"), MediaKind::Pdf)];
+    let expected = vec![(PathBuf::from("C:/docs/a.pdf"), MediaKind::Pdf)];
     settle(cx, "the PDF's first page never loaded", |cx| {
         loaded_media(&view, cx) == expected
     });
@@ -83,7 +83,7 @@ fn grid_view_shows_the_first_page_of_pdfs(cx: &mut TestAppContext) {
     assert!(!renders.is_empty());
     assert!(
         renders.iter().all(|(path, page, (w, h))| {
-            path == Path::new(r"C:\docs\a.pdf") && *page == 0 && w == h && *w > 0
+            path == Path::new("C:/docs/a.pdf") && *page == 0 && w == h && *w > 0
         }),
         "only the first page of the local PDF: {renders:?}"
     );
@@ -104,18 +104,18 @@ fn svg_files_are_rendered_in_the_preview(cx: &mut TestAppContext) {
     let tall = br#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="blue"/></svg>"#;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\art",
+        "C:/art",
         vec![
             file("broken.svg", 30),
             file("logo.svg", 120),
             file("tall.svg", 120),
         ],
     );
-    fs.set_content(Path::new(r"C:\art\logo.svg"), wide.to_vec());
-    fs.set_content(Path::new(r"C:\art\tall.svg"), tall.to_vec());
-    fs.set_content(Path::new(r"C:\art\broken.svg"), b"<svg".to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\art");
-    wait_until(cx, &view, "load", loaded(r"C:\art"));
+    fs.set_content(Path::new("C:/art/logo.svg"), wide.to_vec());
+    fs.set_content(Path::new("C:/art/tall.svg"), tall.to_vec());
+    fs.set_content(Path::new("C:/art/broken.svg"), b"<svg".to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/art");
+    wait_until(cx, &view, "load", loaded("C:/art"));
     open_pane(&view, cx, (1200., 900.));
 
     // broken.svg: nothing to draw, but the details still list.
@@ -154,13 +154,13 @@ fn the_preview_frame_hugs_a_wide_picture(cx: &mut TestAppContext) {
     let tall = br#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="blue"/></svg>"#;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\art",
+        "C:/art",
         vec![file("logo.svg", 120), file("tall.svg", 120)],
     );
-    fs.set_content(Path::new(r"C:\art\logo.svg"), wide.to_vec());
-    fs.set_content(Path::new(r"C:\art\tall.svg"), tall.to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\art");
-    wait_until(cx, &view, "load", loaded(r"C:\art"));
+    fs.set_content(Path::new("C:/art/logo.svg"), wide.to_vec());
+    fs.set_content(Path::new("C:/art/tall.svg"), tall.to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/art");
+    wait_until(cx, &view, "load", loaded("C:/art"));
     open_pane(&view, cx, (1200., 900.));
     let frame_and_handle = |cx: &mut VisualTestContext| {
         settle(cx, "the frame and handle are drawn", |cx| {
@@ -281,7 +281,7 @@ fn gz_files_show_what_they_hold(cx: &mut TestAppContext) {
     let binary = [0u8, 1, 2, 3, 0, 255];
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\logs",
+        "C:/logs",
         vec![
             file("a.csv.gz", 100),
             file("b.bin.gz", 100),
@@ -289,13 +289,13 @@ fn gz_files_show_what_they_hold(cx: &mut TestAppContext) {
         ],
     );
     fs.set_content(
-        Path::new(r"C:\logs\a.csv.gz"),
+        Path::new("C:/logs/a.csv.gz"),
         gzip(Some("inner.csv"), text),
     );
-    fs.set_content(Path::new(r"C:\logs\b.bin.gz"), gzip(None, &binary));
-    fs.set_content(Path::new(r"C:\logs\c.gz"), b"not gzip, just bytes".to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\logs");
-    wait_until(cx, &view, "load", loaded(r"C:\logs"));
+    fs.set_content(Path::new("C:/logs/b.bin.gz"), gzip(None, &binary));
+    fs.set_content(Path::new("C:/logs/c.gz"), b"not gzip, just bytes".to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/logs");
+    wait_until(cx, &view, "load", loaded("C:/logs"));
     open_pane(&view, cx, (1200., 900.));
     let row =
         |cx: &mut VisualTestContext, label: String| super::preview_info::info_value(cx, &label);
@@ -363,9 +363,9 @@ fn saved_split(cx: &mut VisualTestContext) -> Option<u16> {
 #[gpui::test]
 fn the_preview_boundary_can_be_dragged(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.bin", 5)]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![file("a.bin", 5)]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     open_pane(&view, cx, (1200., 900.));
     cx.simulate_keystrokes("down");
     wait_until_app(cx, &view, "previewed", previewed);
@@ -453,11 +453,11 @@ fn the_previous_picture_leaves_the_gpu_atlas(cx: &mut TestAppContext) {
     let wide = br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>"#;
     let tall = br#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><rect width="10" height="20" fill="blue"/></svg>"#;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\art", vec![file("a.svg", 120), file("b.svg", 120)]);
-    fs.set_content(Path::new(r"C:\art\a.svg"), wide.to_vec());
-    fs.set_content(Path::new(r"C:\art\b.svg"), tall.to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\art");
-    wait_until(cx, &view, "load", loaded(r"C:\art"));
+    fs.insert_dir("C:/art", vec![file("a.svg", 120), file("b.svg", 120)]);
+    fs.set_content(Path::new("C:/art/a.svg"), wide.to_vec());
+    fs.set_content(Path::new("C:/art/b.svg"), tall.to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/art");
+    wait_until(cx, &view, "load", loaded("C:/art"));
     open_pane(&view, cx, (1200., 900.));
     cx.simulate_keystrokes("down");
     wait_until_app(cx, &view, "a.svg", |v, cx| {
@@ -495,12 +495,12 @@ fn the_previous_picture_leaves_the_gpu_atlas(cx: &mut TestAppContext) {
 fn videos_and_songs_list_their_media_details(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\media574",
+        "C:/media574",
         vec![file("silent.mp3", 100), file("trip.mp4", 100)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\media574");
-    wait_until(cx, &view, "load", loaded(r"C:\media574"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/media574");
+    wait_until(cx, &view, "load", loaded("C:/media574"));
     open_pane(&view, cx, (1200., 900.));
     let label = |key: &str| t!(key).to_string();
 

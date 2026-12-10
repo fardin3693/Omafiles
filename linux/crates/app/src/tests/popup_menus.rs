@@ -85,9 +85,9 @@ fn one_monitor(work: ScreenRect) -> Vec<Monitor> {
 #[gpui::test]
 fn the_context_menu_opens_in_a_window_of_its_own(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1), file("b.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     let main = cx.update(|window, _| window.window_handle());
     assert!(popups(cx).is_empty());
 
@@ -136,9 +136,9 @@ fn the_context_menu_opens_in_a_window_of_its_own(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_row_clicked_in_the_menu_window_runs_in_the_main_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     right_click(&view, cx, Some(0));
     let (popup, _) = level_popup(&view, cx, 0).unwrap();
     let mut popup_cx = VisualTestContext::from_window(popup, &cx.cx);
@@ -165,9 +165,9 @@ fn a_row_clicked_in_the_menu_window_runs_in_the_main_window(cx: &mut TestAppCont
 #[gpui::test]
 fn the_menu_closes_when_the_window_goes_to_the_background_or_moves(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
 
@@ -191,9 +191,9 @@ fn the_menu_closes_when_the_window_goes_to_the_background_or_moves(cx: &mut Test
 fn a_menu_near_the_window_corner_reaches_past_it(cx: &mut TestAppContext) {
     crate::popup::set_test_monitors(one_monitor(ScreenRect::new(0, 0, 4000, 3000)));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_resize(size(px(500.), px(400.)));
     cx.run_until_parked();
     let window = window_on_screen(cx);
@@ -255,9 +255,9 @@ fn open_send_to(
 fn a_deep_submenu_near_the_screen_edge_opens_left_of_its_own_level(cx: &mut TestAppContext) {
     crate::popup::set_test_monitors(one_monitor(ScreenRect::new(0, 0, 6000, 3000)));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     let at = point(px(100.), px(100.));
     // With room everywhere, each level opens right of the one before.
     let wide = open_send_to(&view, cx, at);
@@ -289,8 +289,8 @@ fn a_deep_submenu_near_the_screen_edge_opens_left_of_its_own_level(cx: &mut Test
 #[gpui::test]
 fn the_tab_menu_opens_in_a_window_of_its_own(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a");
+    fs.insert_dir("C:/a", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a");
     cx.run_until_parked();
     side_menus::open_tab_menu(cx, 0);
     let popup = ws
@@ -306,8 +306,8 @@ fn the_tab_menu_opens_in_a_window_of_its_own(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_settings_dropdown_closes_on_a_press_beside_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(size(px(1400.), px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -369,8 +369,8 @@ fn open_start_dropdown_scrolled(
 #[gpui::test]
 fn a_settings_dropdown_on_a_scrolled_page_opens_under_its_button(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     let (control, placed) = open_start_dropdown_scrolled(&ws, cx);
     let gap = cx.update(|window, _| (4. * window.scale_factor()).round() as i32);
     assert_eq!(placed.top, control.bottom + gap, "{control:?} {placed:?}");
@@ -384,8 +384,8 @@ fn a_settings_dropdown_on_a_scrolled_page_opens_under_its_button(cx: &mut TestAp
 fn a_dropdown_that_slides_in_rests_where_it_was_placed(cx: &mut TestAppContext) {
     crate::motion::force_for_test(true);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     let (control, placed) = open_start_dropdown_scrolled(&ws, cx);
     cx.executor()
         .advance_clock(std::time::Duration::from_secs(1));
@@ -408,8 +408,8 @@ fn a_dropdown_that_slides_in_rests_where_it_was_placed(cx: &mut TestAppContext) 
 #[gpui::test]
 fn a_settings_dropdown_opened_with_the_mouse_shows_no_keyboard_cursor(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     let _ = open_start_dropdown_scrolled(&ws, cx);
     let cursor = |cx: &mut VisualTestContext| {
         read_settings(&ws, cx, |p, _| p.dropdown_cursor_for_test())
@@ -443,8 +443,8 @@ fn a_settings_dropdown_opened_with_the_mouse_shows_no_keyboard_cursor(cx: &mut T
 #[gpui::test]
 fn the_font_list_has_a_scrollbar(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     let scale = cx.update(|window, _| window.scale_factor());
     crate::popup::set_test_monitors(vec![Monitor {
         bounds: ScreenRect::new(0, 0, 8000, 6000),
@@ -496,10 +496,10 @@ fn the_font_list_has_a_scrollbar(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_path_bar_folder_menu_opens_under_the_bar_or_above_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("b"), dir("c"), dir("d")]);
-    fs.insert_dir(r"C:\a\b", vec![file("x.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\a\b");
-    wait_until(cx, &view, "load", loaded(r"C:\a\b"));
+    fs.insert_dir("C:/a", vec![dir("b"), dir("c"), dir("d")]);
+    fs.insert_dir("C:/a/b", vec![file("x.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/a/b");
+    wait_until(cx, &view, "load", loaded("C:/a/b"));
     let scale = cx.update(|window, _| window.scale_factor());
     let gap = (4. * scale).round() as i32;
     let bar = view.update(cx, |v, _| v.path_bar_bounds_for_test());
@@ -507,8 +507,8 @@ fn the_path_bar_folder_menu_opens_under_the_bar_or_above_it(cx: &mut TestAppCont
     let open = |cx: &mut VisualTestContext| {
         view.update_in(cx, |v, window, cx| {
             v.show_folders(
-                std::path::PathBuf::from(r"C:\a"),
-                Some(std::path::PathBuf::from(r"C:\a\b")),
+                std::path::PathBuf::from("C:/a"),
+                Some(std::path::PathBuf::from("C:/a/b")),
                 px(200.),
                 false,
                 window,
@@ -569,9 +569,9 @@ fn the_path_bar_folder_menu_opens_under_the_bar_or_above_it(cx: &mut TestAppCont
 fn a_filter_menu_opened_with_the_mouse_lights_no_row(cx: &mut TestAppContext) {
     use arke_core::index_query::Facet;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\k", vec![file("a.jpg", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    fs.insert_dir("C:/k", vec![file("a.jpg", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     cx.dispatch_action(crate::explorer::FocusFilter);
     cx.run_until_parked();
     let (_, button) = view.update(cx, |v, _| v.panel_geometry_for_test(Facet::Size));
@@ -602,8 +602,8 @@ fn a_filter_menu_opened_with_the_mouse_lights_no_row(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_dropdown_across_two_monitors_takes_the_monitor_of_its_aligned_edge(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     let (control, _) = open_start_dropdown_scrolled(&ws, cx);
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
@@ -642,10 +642,10 @@ fn a_dropdown_across_two_monitors_takes_the_monitor_of_its_aligned_edge(cx: &mut
 #[gpui::test]
 fn the_path_bar_folder_menu_closes_when_its_chevron_is_pressed_again(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("b"), dir("c")]);
-    fs.insert_dir(r"C:\a\b", vec![file("x.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\a\b");
-    wait_until(cx, &view, "load", loaded(r"C:\a\b"));
+    fs.insert_dir("C:/a", vec![dir("b"), dir("c")]);
+    fs.insert_dir("C:/a/b", vec![file("x.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/a/b");
+    wait_until(cx, &view, "load", loaded("C:/a/b"));
     // "C:", "a", "b": the › before "b" starts its crumb.
     let crumb = cx.debug_bounds("crumb-2").expect("crumb drawn");
     let chevron = gpui::point(crumb.left() + px(10.), crumb.center().y);
@@ -669,18 +669,18 @@ fn the_path_bar_folder_menu_closes_when_its_chevron_is_pressed_again(cx: &mut Te
 fn the_path_bar_lists_the_drives_before_the_first_segment(cx: &mut TestAppContext) {
     use arke_core::format::format_size;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/a", vec![file("x.txt", 1)]);
     fs.insert_dir(r"D:\e", vec![file("y.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().extend([
         Place {
             label: "Documents".into(),
-            path: std::path::PathBuf::from(r"C:\home\Documents"),
+            path: std::path::PathBuf::from("C:/home/Documents"),
             kind: PlaceKind::Folder(KnownFolder::Documents),
         },
         Place {
             label: "Local Disk (C:)".into(),
-            path: std::path::PathBuf::from(r"C:\"),
+            path: std::path::PathBuf::from("C:/"),
             kind: PlaceKind::Drive {
                 remote: false,
                 space: Some((10 << 30, 100 << 30)),
@@ -695,11 +695,11 @@ fn the_path_bar_lists_the_drives_before_the_first_segment(cx: &mut TestAppContex
             },
         },
     ]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\a");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/a");
     cx.simulate_resize(size(px(1200.), px(800.)));
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\a")(v) && v.places.len() > 3
+        loaded("C:/a")(v) && v.places.len() > 3
     });
     let open = |cx: &mut VisualTestContext| {
         let lead = cx
@@ -759,9 +759,9 @@ fn a_menu_opened_with_the_mouse_shows_its_access_keys_once_a_key_is_pressed(
     cx: &mut TestAppContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     open_menu_at(&view, cx, point(px(300.), px(200.)));
     assert_eq!(cues_and_depth(&view, cx), Some((false, 0)));
     cx.simulate_keystrokes("z");
@@ -775,9 +775,9 @@ fn a_menu_opened_with_the_mouse_shows_its_access_keys_once_a_key_is_pressed(
 #[gpui::test]
 fn a_menu_opened_from_the_keyboard_shows_its_access_keys(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("shift-f10");
     cx.run_until_parked();
     assert_eq!(cues_and_depth(&view, cx), Some((true, 0)));
@@ -787,9 +787,9 @@ fn a_menu_opened_from_the_keyboard_shows_its_access_keys(cx: &mut TestAppContext
 #[gpui::test]
 fn open_in_terminal_is_picked_with_t(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     open_menu_at(&view, cx, point(px(300.), px(200.)));
     assert!(cues_and_depth(&view, cx).is_some());
     cx.simulate_keystrokes("t");
@@ -801,11 +801,11 @@ fn open_in_terminal_is_picked_with_t(cx: &mut TestAppContext) {
 #[gpui::test]
 fn shift_with_deletes_key_asks_to_delete_permanently(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("down");
     cx.simulate_keystrokes("shift-f10");
     cx.run_until_parked();
@@ -843,11 +843,11 @@ fn click_menu_delete(view: &Entity<Explorer>, cx: &mut VisualTestContext, modifi
 #[gpui::test]
 fn shift_click_on_the_menus_delete_button_asks_to_delete_permanently(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     click_menu_delete(&view, cx, Modifiers::shift());
     view.update(cx, |v, _| {
         assert_eq!(
@@ -873,7 +873,7 @@ fn shift_click_on_the_menus_delete_button_asks_to_delete_permanently(cx: &mut Te
     assert_eq!(
         shell.ops(),
         [FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\m\a.txt")],
+            paths: vec![PathBuf::from("C:/m/a.txt")],
             recycle: false,
         }]
     );
@@ -884,10 +884,10 @@ fn shift_click_on_the_menus_delete_button_asks_to_delete_permanently(cx: &mut Te
 #[gpui::test]
 fn a_long_path_bar_folder_menu_has_a_scrollbar(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", (0..80).map(|i| dir(&format!("f{i:02}"))).collect());
-    fs.insert_dir(r"C:\a\f00", vec![file("x.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\a\f00");
-    wait_until(cx, &view, "load", loaded(r"C:\a\f00"));
+    fs.insert_dir("C:/a", (0..80).map(|i| dir(&format!("f{i:02}"))).collect());
+    fs.insert_dir("C:/a/f00", vec![file("x.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/a/f00");
+    wait_until(cx, &view, "load", loaded("C:/a/f00"));
     let scale = cx.update(|window, _| window.scale_factor());
     crate::popup::set_test_monitors(vec![Monitor {
         bounds: ScreenRect::new(0, -4000, 8000, 10_000),
@@ -896,8 +896,8 @@ fn a_long_path_bar_folder_menu_has_a_scrollbar(cx: &mut TestAppContext) {
     }]);
     view.update_in(cx, |v, window, cx| {
         v.show_folders(
-            std::path::PathBuf::from(r"C:\a"),
-            Some(std::path::PathBuf::from(r"C:\a\f00")),
+            std::path::PathBuf::from("C:/a"),
+            Some(std::path::PathBuf::from("C:/a/f00")),
             px(200.),
             false,
             window,
@@ -942,11 +942,11 @@ fn a_long_path_bar_folder_menu_has_a_scrollbar(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_plain_click_on_the_menus_delete_button_recycles(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     click_menu_delete(&view, cx, Modifiers::none());
     wait_until(cx, &view, "recycled", |v| {
         v.running.count() == 0 && names(v).is_empty()
@@ -954,7 +954,7 @@ fn a_plain_click_on_the_menus_delete_button_recycles(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\m\a.txt")],
+            paths: vec![PathBuf::from("C:/m/a.txt")],
             recycle: true,
         }]
     );
@@ -966,11 +966,11 @@ fn shift_click_on_the_selection_bars_delete_button_asks_to_delete_permanently(
     cx: &mut TestAppContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("down");
     cx.run_until_parked();
     let at = cx
@@ -993,11 +993,11 @@ fn shift_click_on_the_selection_bars_delete_button_asks_to_delete_permanently(
 #[gpui::test]
 fn in_a_folders_menu_t_opens_the_terminal(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("sub")]);
+    fs.insert_dir("C:/m", vec![dir("sub")]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("down");
     cx.simulate_keystrokes("shift-f10");
     cx.run_until_parked();
@@ -1046,10 +1046,10 @@ fn drawn_in(
 #[gpui::test]
 fn icon_buttons_show_their_key_beside_the_icon_only_with_the_underlines(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     rust_i18n::set_locale("zh-TW");
     let labels: Vec<String> = ["menu.cut", "menu.copy", "menu.rename", "menu.delete"]
         .iter()
@@ -1205,9 +1205,9 @@ fn a_menu_taller_than_the_screen_fits_on_it_and_every_row_can_be_reached(cx: &mu
     let work = ScreenRect::new(0, 0, 1600, 300);
     crate::popup::set_test_monitors(one_monitor(work));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_resize(size(px(700.), px(280.)));
     cx.run_until_parked();
     right_click(&view, cx, Some(0));
@@ -1364,9 +1364,9 @@ fn a_submenu_taller_than_the_screen_is_capped_and_scrolls(cx: &mut TestAppContex
     let work = ScreenRect::new(0, 0, 1600, 500);
     crate::popup::set_test_monitors(one_monitor(work));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, shell_with_extra_commands(40), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, shell_with_extra_commands(40), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_resize(size(px(800.), px(450.)));
     cx.run_until_parked();
     open_more_options(&view, cx);
@@ -1405,9 +1405,9 @@ fn a_submenu_taller_than_the_screen_is_capped_and_scrolls(cx: &mut TestAppContex
 fn a_submenu_that_would_run_past_the_bottom_moves_up(cx: &mut TestAppContext) {
     crate::popup::set_test_monitors(one_monitor(ScreenRect::new(0, 0, 1600, 3000)));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, shell_with_extra_commands(4), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, shell_with_extra_commands(4), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     open_more_options(&view, cx);
     let (_, roomy) = level_popup(&view, cx, 1).expect("level 1 placed");
     let (_, roomy_parent) = level_popup(&view, cx, 0).expect("level 0 placed");
@@ -1436,9 +1436,9 @@ fn a_submenu_that_would_run_past_the_bottom_moves_up(cx: &mut TestAppContext) {
 fn a_menu_that_fits_is_not_capped_and_does_not_scroll(cx: &mut TestAppContext) {
     crate::popup::set_test_monitors(one_monitor(ScreenRect::new(0, 0, 1600, 3000)));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     right_click(&view, cx, Some(0));
     let (_, roomy) = level_popup(&view, cx, 0).expect("placed");
     let at = cx.update(|window, _| crate::popup::to_screen(window, point(px(300.), px(200.))));
@@ -1465,9 +1465,9 @@ fn a_menu_that_fits_is_not_capped_and_does_not_scroll(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_submenu_closes_when_the_pointer_rests_on_the_icon_row(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     right_click(&view, cx, Some(0));
     wait_until(cx, &view, "more options loaded", |v| {
         v.context_menu
@@ -1520,9 +1520,9 @@ fn a_submenu_closes_when_the_pointer_rests_on_the_icon_row(cx: &mut TestAppConte
 #[gpui::test]
 fn a_submenu_row_under_the_opening_pointer_waits_for_the_pointer_to_move(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     right_click(&view, cx, Some(0));
     wait_until(cx, &view, "more options loaded", |v| {
         v.context_menu
@@ -1596,9 +1596,9 @@ impl Rows {
 /// right of a menu.
 fn six_rows(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext, Rows) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\m", 6);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_many("C:/m", 6);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_resize(size(px(1200.), px(800.)));
     cx.run_until_parked();
     let (bounds, row, width) = view.update(cx, |v, _| {
@@ -1786,10 +1786,10 @@ fn a_press_on_a_menus_shadow_acts_on_what_is_below(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_right_click_on_a_tab_or_the_list_replaces_the_other_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\o", 3);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_many("C:/o", 3);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     assert!(
@@ -1881,9 +1881,9 @@ fn the_icon_row_is_at_the_top_when_the_menu_opens_down_and_at_the_bottom_when_up
     cx: &mut TestAppContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("down");
     let cut = t!("menu.cut").to_string();
     let mut orders = Vec::new();
@@ -1939,9 +1939,9 @@ fn the_icon_row_is_at_the_top_when_the_menu_opens_down_and_at_the_bottom_when_up
 #[gpui::test]
 fn the_icon_row_stays_put_when_the_menu_grows_and_is_placed_again(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("down");
     let point_in_window = point(px(300.), px(600.));
     let at = cx.update(|window, _| crate::popup::to_screen(window, point_in_window));
@@ -2005,10 +2005,10 @@ fn the_icon_row_stays_put_when_the_menu_grows_and_is_placed_again(cx: &mut TestA
 fn the_arrow_keys_reach_the_icon_row_above_the_first_row(cx: &mut TestAppContext) {
     crate::popup::set_test_monitors(one_monitor(ScreenRect::new(0, 0, 4000, 4000)));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("down shift-f10");
     cx.run_until_parked();
     assert!(
@@ -2053,9 +2053,9 @@ fn the_arrow_keys_reach_the_icon_row_below_the_last_row_when_the_menu_opens_up(
     cx: &mut TestAppContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("down");
     let point_in_window = point(px(300.), px(900.));
     let at = cx.update(|window, _| crate::popup::to_screen(window, point_in_window));

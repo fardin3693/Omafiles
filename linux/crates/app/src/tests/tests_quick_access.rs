@@ -9,7 +9,7 @@ use super::*;
 use crate::settings::{Settings, SettingsStore};
 
 fn p(name: &str) -> PathBuf {
-    PathBuf::from(r"C:\w").join(name)
+    PathBuf::from("C:/w").join(name)
 }
 
 fn current(cx: &mut TestAppContext) -> Settings {

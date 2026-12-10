@@ -173,10 +173,10 @@ fn offers_whole_bin(cx: &mut VisualTestContext) -> bool {
 fn a_late_recycle_bin_window_shows_in_the_page_opened_early(cx: &mut TestAppContext) {
     use arke_core::takeover::Target;
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 1);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\home");
+    fs.insert_many("C:/home", 1);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/home");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "load", loaded(r"C:\home"));
+    wait_until(cx, &first, "load", loaded("C:/home"));
     let merge = |cx: &mut VisualTestContext, target: &Target| {
         cx.update(|window, cx| {
             ws.update(cx, |ws, cx| ws.merge_early(target, Vec::new(), window, cx))
@@ -199,7 +199,7 @@ fn a_late_recycle_bin_window_shows_in_the_page_opened_early(cx: &mut TestAppCont
         assert_eq!(ws.active, 1, "the page's tab comes forward");
     });
     assert!(!merge(cx, &Target::RecycleBin), "used once");
-    assert!(!merge(cx, &Target::Folder(PathBuf::from(r"C:\home"))));
+    assert!(!merge(cx, &Target::Folder(PathBuf::from("C:/home"))));
     // Marked again (another launch), then the page closes: the mark goes with it.
     cx.update(|_, cx| ws.update(cx, |ws, cx| ws.mark_early(&Target::RecycleBin, cx)));
     // The page has a tab of its own and nothing before it: Back closes it.
@@ -217,22 +217,22 @@ fn a_late_recycle_bin_window_shows_in_the_page_opened_early(cx: &mut TestAppCont
 fn the_newest_early_mark_takes_the_late_window(cx: &mut TestAppContext) {
     use arke_core::takeover::Target;
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 1);
-    fs.insert_many(r"C:\work", 2);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\home");
+    fs.insert_many("C:/home", 1);
+    fs.insert_many("C:/work", 2);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/home");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "load", loaded(r"C:\home"));
-    let work = Target::Folder(PathBuf::from(r"C:\work"));
+    wait_until(cx, &first, "load", loaded("C:/home"));
+    let work = Target::Folder(PathBuf::from("C:/work"));
     let mut views = Vec::new();
     for at in [1, 2] {
         cx.update(|window, cx| {
             ws.update(cx, |ws, cx| {
-                ws.open_tab(PathBuf::from(r"C:\work"), at, true, window, cx);
+                ws.open_tab(PathBuf::from("C:/work"), at, true, window, cx);
                 ws.mark_early(&work, cx);
             });
         });
         let view = ws.update(cx, |ws, _| ws.active_view().clone());
-        wait_until(cx, &view, "work", loaded(r"C:\work"));
+        wait_until(cx, &view, "work", loaded("C:/work"));
         views.push(view);
     }
     cx.update(|window, cx| ws.update(cx, |ws, cx| ws.activate(0, window, cx)));
@@ -259,12 +259,12 @@ fn the_newest_early_mark_takes_the_late_window(cx: &mut TestAppContext) {
 #[gpui::test]
 fn recycle_bin_page_restores_and_purges(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let item = |name: &str, secs: u64, size: u64| crate::shell::RecycledItem {
-        now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+        now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
         name: name.to_owned(),
-        from: PathBuf::from(r"C:\o"),
+        from: PathBuf::from("C:/o"),
         deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(secs)),
         size,
         is_dir: false,
@@ -274,9 +274,9 @@ fn recycle_bin_page_restores_and_purges(cx: &mut TestAppContext) {
         item("new.txt", 300, 2),
         item("mid.txt", 200, 3),
     ];
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     open_recycle(cx);
     assert!(
@@ -318,8 +318,8 @@ fn recycle_bin_page_restores_and_purges(cx: &mut TestAppContext) {
     assert_eq!(
         *shell.undone.lock(),
         [crate::shell::Undo::PutBack(vec![crate::shell::PutBack {
-            now: r"C:\$Recycle.Bin\S-1\$Rold.txt".to_owned(),
-            parent: PathBuf::from(r"C:\o"),
+            now: "C:/$Recycle.Bin/S-1/$Rold.txt".to_owned(),
+            parent: PathBuf::from("C:/o"),
             name: "old.txt".to_owned(),
         }])]
     );
@@ -403,7 +403,7 @@ fn deleting_from_the_bin_reports_items_that_failed(cx: &mut TestAppContext) {
     use crate::op_center::JobState;
     let shell = Arc::new(FakeShell::default());
     shell.fail_delete.lock().push((
-        PathBuf::from(r"C:\o\held.docx"),
+        PathBuf::from("C:/o/held.docx"),
         FailReason::InUse,
         vec![crate::shell::Holder {
             app: "Microsoft Word".into(),
@@ -540,10 +540,10 @@ fn open_bin_page<'a>(
     &'a mut VisualTestContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     open_recycle(cx);
     let page = ws
@@ -583,13 +583,13 @@ fn a_big_bin_shows_its_first_items_while_the_rest_is_read(cx: &mut TestAppContex
         .map(|ix| {
             let folder = ix % 10 == 0;
             crate::shell::RecycledItem {
-                now: format!(r"C:\$Recycle.Bin\S-1\$R{ix:06}"),
+                now: format!("C:/$Recycle.Bin/S-1/$R{ix:06}"),
                 name: if folder {
                     format!("folder {ix}")
                 } else {
                     format!("file {ix}.txt")
                 },
-                from: PathBuf::from(r"C:\o"),
+                from: PathBuf::from("C:/o"),
                 deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(ix as u64)),
                 size: if folder { FOLDER } else { 1 },
                 is_dir: folder,
@@ -656,9 +656,9 @@ fn a_bin_that_cant_be_listed_says_why_instead_of_loading(cx: &mut TestAppContext
 
     // Part of it read.
     let item = |name: &str, secs: u64| crate::shell::RecycledItem {
-        now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+        now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
         name: name.to_owned(),
-        from: PathBuf::from(r"C:\o"),
+        from: PathBuf::from("C:/o"),
         deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(secs)),
         size: 1,
         is_dir: false,
@@ -699,20 +699,20 @@ fn bin_reads(cx: &mut VisualTestContext) -> (String, String) {
 #[gpui::test]
 fn the_bin_menu_works_from_the_keyboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let item = |name: &str, secs: u64| crate::shell::RecycledItem {
-        now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+        now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
         name: name.to_owned(),
-        from: PathBuf::from(r"C:\o"),
+        from: PathBuf::from("C:/o"),
         deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(secs)),
         size: 1,
         is_dir: false,
     };
     *shell.recycled.lock() = vec![item("old.txt", 100), item("new.txt", 300)];
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     open_recycle(cx);
     wait_screen(cx, "listed", |cx| bin_rows(cx) == ["new.txt", "old.txt"]);
@@ -790,19 +790,19 @@ fn the_bin_menu_works_from_the_keyboard(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_bin_opened_from_outside_has_the_keyboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.recycled.lock() = vec![crate::shell::RecycledItem {
-        now: r"C:\$Recycle.Bin\S-1\$Rold.txt".to_owned(),
+        now: "C:/$Recycle.Bin/S-1/$Rold.txt".to_owned(),
         name: "old.txt".to_owned(),
-        from: PathBuf::from(r"C:\o"),
+        from: PathBuf::from("C:/o"),
         deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(100)),
         size: 1,
         is_dir: false,
     }];
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     ws.update_in(cx, |ws, window, cx| {
         ws.open_external(
@@ -829,7 +829,7 @@ fn the_bin_opened_from_outside_has_the_keyboard(cx: &mut TestAppContext) {
 fn the_bin_error_message_takes_the_keyboard(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     shell.fail_delete.lock().push((
-        PathBuf::from(r"C:\o\held.docx"),
+        PathBuf::from("C:/o/held.docx"),
         FailReason::InUse,
         Vec::new(),
     ));
@@ -873,9 +873,9 @@ fn the_recycle_bin_selects_with_a_marquee(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     *shell.recycled.lock() = (1..=5u64)
         .map(|n| crate::shell::RecycledItem {
-            now: format!(r"C:\$Recycle.Bin\S-1\$R{n}"),
+            now: format!("C:/$Recycle.Bin/S-1/$R{n}"),
             name: format!("f{n}.txt"),
-            from: PathBuf::from(r"C:\o"),
+            from: PathBuf::from("C:/o"),
             deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(n)),
             size: n,
             is_dir: false,
@@ -936,9 +936,9 @@ fn home_end_and_page_keys_move_through_the_bin(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     *shell.recycled.lock() = (0..TOTAL)
         .map(|ix| crate::shell::RecycledItem {
-            now: format!(r"C:\$Recycle.Bin\S-1\$R{ix:02}"),
+            now: format!("C:/$Recycle.Bin/S-1/$R{ix:02}"),
             name: format!("f{ix:02}.txt"),
-            from: PathBuf::from(r"C:\o"),
+            from: PathBuf::from("C:/o"),
             // Newest first: f00 at the top.
             deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(1000 - ix as u64)),
             size: 1,
@@ -1079,7 +1079,7 @@ fn put_back(names: &[&str], parent: &str) -> crate::shell::Undo {
         names
             .iter()
             .map(|name| crate::shell::PutBack {
-                now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+                now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
                 parent: PathBuf::from(parent),
                 name: (*name).to_owned(),
             })
@@ -1113,7 +1113,7 @@ fn bin_items_dragged_onto_a_folder_are_moved_out_of_the_bin_there(cx: &mut TestA
             crate::explorer::decide_for_test(&drag, target, dest.map(Path::new), window, cx)
                 .expect("a drag of the bin's items")
         };
-        let local = takes(row, Some(r"C:\dest"));
+        let local = takes(row, Some("C:/dest"));
         assert!(local.accepts);
         assert_eq!(
             local.op,
@@ -1136,10 +1136,10 @@ fn bin_items_dragged_onto_a_folder_are_moved_out_of_the_bin_there(cx: &mut TestA
     click_row(cx, "b.txt");
     let drag = bin_drag(&ws, cx, 0);
     cx.update(|window, cx| {
-        crate::explorer::drop_for_test(&drag, row, Some(PathBuf::from(r"C:\dest")), window, cx);
+        crate::explorer::drop_for_test(&drag, row, Some(PathBuf::from("C:/dest")), window, cx);
     });
     wait_shell_in(cx, "a.txt restored", || !shell.undone.lock().is_empty());
-    assert_eq!(*shell.undone.lock(), [put_back(&["a.txt"], r"C:\dest")]);
+    assert_eq!(*shell.undone.lock(), [put_back(&["a.txt"], "C:/dest")]);
     wait_screen(cx, "a.txt left the list", |cx| {
         bin_rows(cx) == ["b.txt", "c.txt"]
     });
@@ -1196,7 +1196,7 @@ fn dragging_bin_items_reads_their_shell_ids_in_the_background(cx: &mut TestAppCo
     });
     assert_eq!(
         *shell.recycle_ids_read.lock(),
-        [vec![r"C:\$Recycle.Bin\S-1\$Rb.txt".to_owned()]]
+        [vec!["C:/$Recycle.Bin/S-1/$Rb.txt".to_owned()]]
     );
     // The bin lists what is left however the drag ended.
     cx.update(|_, cx| {
@@ -1211,25 +1211,25 @@ fn dragging_bin_items_reads_their_shell_ids_in_the_background(cx: &mut TestAppCo
 #[gpui::test]
 fn bin_items_cut_and_pasted_into_a_folder_are_restored_there(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    fs.insert_dir(r"C:\dest", vec![]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/dest", vec![]);
     let shell = Arc::new(FakeShell::default());
     let items: Vec<crate::shell::RecycledItem> = ["a.txt", "b.txt"]
         .iter()
         .enumerate()
         .map(|(ix, name)| crate::shell::RecycledItem {
-            now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+            now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
             name: (*name).to_owned(),
-            from: PathBuf::from(r"C:\o"),
+            from: PathBuf::from("C:/o"),
             deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(1000 - ix as u64)),
             size: 1,
             is_dir: false,
         })
         .collect();
     *shell.recycled.lock() = items;
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     open_recycle(cx);
     wait_screen(cx, "listed", |cx| bin_rows(cx) == ["a.txt", "b.txt"]);
@@ -1258,12 +1258,12 @@ fn bin_items_cut_and_pasted_into_a_folder_are_restored_there(cx: &mut TestAppCon
     // Into a folder: Esc clears the selection and then leaves the page.
     cx.simulate_keystrokes("escape escape");
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\dest"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/dest"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "load dest", loaded(r"C:\dest"));
+    wait_until(cx, &view, "load dest", loaded("C:/dest"));
     cx.simulate_keystrokes("ctrl-v");
     wait_shell_in(cx, "pasted", || !shell.undone.lock().is_empty());
-    assert_eq!(*shell.undone.lock(), [put_back(&["a.txt"], r"C:\dest")]);
+    assert_eq!(*shell.undone.lock(), [put_back(&["a.txt"], "C:/dest")]);
     assert!(
         shell
             .recycled
@@ -1283,22 +1283,22 @@ fn bin_items_cut_and_pasted_into_a_folder_are_restored_there(cx: &mut TestAppCon
 fn the_sidebars_recycle_bin_menu_empties_and_restores_all_after_asking(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     *shell.recycled.lock() = ["a.txt", "b.txt"]
         .iter()
         .enumerate()
         .map(|(ix, name)| crate::shell::RecycledItem {
-            now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+            now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
             name: (*name).to_owned(),
-            from: PathBuf::from(r"C:\o"),
+            from: PathBuf::from("C:/o"),
             deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(1000 - ix as u64)),
             size: 1,
             is_dir: false,
         })
         .collect();
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     let (empty, restore_all) = (
         t!("recycle.empty_bin").into_owned(),
@@ -1346,7 +1346,7 @@ fn the_sidebars_recycle_bin_menu_empties_and_restores_all_after_asking(cx: &mut 
     });
     assert_eq!(
         *shell.undone.lock(),
-        [put_back(&["a.txt", "b.txt"], r"C:\o")]
+        [put_back(&["a.txt", "b.txt"], "C:/o")]
     );
     assert!(!page(cx));
 

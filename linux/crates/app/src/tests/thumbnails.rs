@@ -15,13 +15,13 @@ fn unknown_types_get_the_registered_icon(cx: &mut TestAppContext) {
         file("notes.txt", 100),
         file("app.exe", 100),
     ];
-    fs.insert_dir(r"C:\cad", cad.clone());
-    fs.insert_dir(r"\\nas\share\cad", cad);
+    fs.insert_dir("C:/cad", cad.clone());
+    fs.insert_dir("//nas/share/cad", cad);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\cad");
-    wait_until(cx, &view, "load", loaded(r"C:\cad"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/cad");
+    wait_until(cx, &view, "load", loaded("C:/cad"));
     let dwg = (PathBuf::from("*.dwg"), MediaKind::SystemIcon);
-    let exe = (PathBuf::from(r"C:\cad\app.exe"), MediaKind::SystemIcon);
+    let exe = (PathBuf::from("C:/cad/app.exe"), MediaKind::SystemIcon);
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != [exe.clone(), dwg.clone()] {
         assert!(Instant::now() < deadline, "{:?}", loaded_media(&view, cx));
@@ -45,9 +45,9 @@ fn unknown_types_get_the_registered_icon(cx: &mut TestAppContext) {
 
     // A network share: the type icon is already there; no file icon is loaded.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"\\nas\share\cad"), NavKind::New, cx);
+        v.navigate(PathBuf::from("//nas/share/cad"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "share", loaded(r"\\nas\share\cad"));
+    wait_until(cx, &view, "share", loaded("//nas/share/cad"));
     let icons = view.update(cx, |v, cx| {
         let len = v.view().map_or(0, |e| e.len());
         let entries: Vec<_> = (0..len)
@@ -71,7 +71,7 @@ fn unknown_types_get_the_registered_icon(cx: &mut TestAppContext) {
     assert_eq!(shell.type_icons.lock().len(), 2, "not asked again");
     assert_eq!(
         shell.icons.lock().as_slice(),
-        [PathBuf::from(r"C:\cad\app.exe")],
+        [PathBuf::from("C:/cad/app.exe")],
         "no file icon on the share"
     );
 }
@@ -82,7 +82,7 @@ fn unknown_types_get_the_registered_icon(cx: &mut TestAppContext) {
 /// until the answer is in the type icon stays; an online-only cloud file is never read.
 #[test]
 fn per_file_icon_types_are_asked_per_file() {
-    let dir = Path::new(r"C:\cad");
+    let dir = Path::new("C:/cad");
     let (tx, rx) = flume::unbounded::<()>();
     let caller = std::thread::current().id();
     crate::media::start_icon_probe(
@@ -109,7 +109,7 @@ fn per_file_icon_types_are_asked_per_file() {
     );
     rx.recv_timeout(Duration::from_secs(10)).unwrap();
     let per_file = key("plan.dwf", 0);
-    assert_eq!(per_file.path, PathBuf::from(r"C:\cad\plan.dwf"));
+    assert_eq!(per_file.path, PathBuf::from("C:/cad/plan.dwf"));
     assert_eq!(per_file.kind, MediaKind::SystemIcon);
     assert_eq!(key("plan.dwg", 0).path, PathBuf::from("*.dwg"));
     // Online-only (recall on data access): reading it would download it, so the type icon.
@@ -160,34 +160,34 @@ fn png_claiming(w: u32, h: u32) -> Vec<u8> {
 #[gpui::test]
 fn images_arke_cant_decode_ask_windows(cx: &mut TestAppContext) {
     let big = arke_core::filetype::MAX_THUMBNAIL_SOURCE + 1;
-    let key = MediaKey::sized(Path::new(r"C:\pics824"), &file("scan.png", big), Some(192))
+    let key = MediaKey::sized(Path::new("C:/pics824"), &file("scan.png", big), Some(192))
         .expect("a key for an oversized image");
     assert_eq!(key.kind, MediaKind::Video);
 
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\pics824",
+        "C:/pics824",
         vec![
             file("broken.png", 100),
             file("huge.png", 100),
             file("print.tif", 100),
         ],
     );
-    fs.set_content(r"C:\pics824\huge.png", png_claiming(40_000, 40_000));
+    fs.set_content("C:/pics824/huge.png", png_claiming(40_000, 40_000));
     for name in ["broken.png", "print.tif"] {
         fs.set_content(
-            format!(r"C:\pics824\{name}"),
+            format!("C:/pics824/{name}"),
             b"nothing Arke knows".to_vec(),
         );
     }
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\pics824");
-    wait_until(cx, &view, "load", loaded(r"C:\pics824"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/pics824");
+    wait_until(cx, &view, "load", loaded("C:/pics824"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
     let expected = vec![
-        (PathBuf::from(r"C:\pics824\huge.png"), MediaKind::Video),
-        (PathBuf::from(r"C:\pics824\print.tif"), MediaKind::Video),
+        (PathBuf::from("C:/pics824/huge.png"), MediaKind::Video),
+        (PathBuf::from("C:/pics824/print.tif"), MediaKind::Video),
     ];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != expected || shell.video_thumbs.lock().len() < 3 {
@@ -246,7 +246,7 @@ fn a_phones_photos_show_its_own_pictures(cx: &mut TestAppContext) {
 fn grid_view_loads_thumbnails_and_icons_without_blocking(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\pics",
+        "C:/pics",
         vec![
             file("a.png", 100),
             file("b.png", 100),
@@ -255,19 +255,19 @@ fn grid_view_loads_thumbnails_and_icons_without_blocking(cx: &mut TestAppContext
             file("notes.txt", 100),
         ],
     );
-    fs.set_content(r"C:\pics\a.png", png_bytes(400, 200));
-    fs.set_content(r"C:\pics\b.png", png_bytes(50, 50));
-    fs.set_content(r"C:\pics\stuck.png", png_bytes(10, 10));
-    fs.hang(r"C:\pics\stuck.png");
+    fs.set_content("C:/pics/a.png", png_bytes(400, 200));
+    fs.set_content("C:/pics/b.png", png_bytes(50, 50));
+    fs.set_content("C:/pics/stuck.png", png_bytes(10, 10));
+    fs.hang("C:/pics/stuck.png");
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\pics");
-    wait_until(cx, &view, "load", loaded(r"C:\pics"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/pics");
+    wait_until(cx, &view, "load", loaded("C:/pics"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
     let expected = vec![
-        (PathBuf::from(r"C:\pics\a.png"), MediaKind::Thumbnail),
-        (PathBuf::from(r"C:\pics\app.exe"), MediaKind::SystemIcon),
-        (PathBuf::from(r"C:\pics\b.png"), MediaKind::Thumbnail),
+        (PathBuf::from("C:/pics/a.png"), MediaKind::Thumbnail),
+        (PathBuf::from("C:/pics/app.exe"), MediaKind::SystemIcon),
+        (PathBuf::from("C:/pics/b.png"), MediaKind::Thumbnail),
     ];
     // A system icon is loaded per drawn size: the Details view's and the grid's both stay.
     let loaded_once = |view: &Entity<Explorer>, cx: &mut VisualTestContext| {
@@ -290,7 +290,7 @@ fn grid_view_loads_thumbnails_and_icons_without_blocking(cx: &mut TestAppContext
     icons.dedup();
     assert_eq!(
         icons,
-        [PathBuf::from(r"C:\pics\app.exe")],
+        [PathBuf::from("C:/pics/app.exe")],
         "only .exe/.lnk/.ico should get system icons"
     );
 
@@ -323,20 +323,20 @@ fn grid_view_tells_ts_recordings_from_typescript(cx: &mut TestAppContext) {
     }
     let source = "export const answer = 42;\n".repeat(40).into_bytes();
     fs.insert_dir(
-        r"C:\rec703",
+        "C:/rec703",
         vec![
             file("app.ts", source.len() as u64),
             file("tv.ts", stream.len() as u64),
         ],
     );
-    fs.set_content(r"C:\rec703\app.ts", source);
-    fs.set_content(r"C:\rec703\tv.ts", stream);
+    fs.set_content("C:/rec703/app.ts", source);
+    fs.set_content("C:/rec703/tv.ts", stream);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\rec703");
-    wait_until(cx, &view, "load", loaded(r"C:\rec703"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/rec703");
+    wait_until(cx, &view, "load", loaded("C:/rec703"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
-    let expected = vec![(PathBuf::from(r"C:\rec703\tv.ts"), MediaKind::Video)];
+    let expected = vec![(PathBuf::from("C:/rec703/tv.ts"), MediaKind::Video)];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != expected {
         assert!(
@@ -350,7 +350,7 @@ fn grid_view_tells_ts_recordings_from_typescript(cx: &mut TestAppContext) {
     }
     assert_eq!(
         *shell.video_thumbs.lock(),
-        [PathBuf::from(r"C:\rec703\tv.ts")],
+        [PathBuf::from("C:/rec703/tv.ts")],
         "TypeScript isn't sent to Windows"
     );
 }
@@ -361,7 +361,7 @@ fn grid_view_tells_ts_recordings_from_typescript(cx: &mut TestAppContext) {
 fn grid_view_shows_office_thumbnails(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\docs",
+        "C:/docs",
         vec![
             file("broken.docx", 100),
             file("budget.xlsx", 100),
@@ -370,13 +370,13 @@ fn grid_view_shows_office_thumbnails(cx: &mut TestAppContext) {
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\docs");
-    wait_until(cx, &view, "load", loaded(r"C:\docs"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/docs");
+    wait_until(cx, &view, "load", loaded("C:/docs"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
     let expected = vec![
-        (PathBuf::from(r"C:\docs\budget.xlsx"), MediaKind::Video),
-        (PathBuf::from(r"C:\docs\report.docx"), MediaKind::Video),
+        (PathBuf::from("C:/docs/budget.xlsx"), MediaKind::Video),
+        (PathBuf::from("C:/docs/report.docx"), MediaKind::Video),
     ];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != expected || shell.video_thumbs.lock().len() < 3 {
@@ -395,9 +395,9 @@ fn grid_view_shows_office_thumbnails(cx: &mut TestAppContext) {
     assert_eq!(
         asked,
         [
-            PathBuf::from(r"C:\docs\broken.docx"),
-            PathBuf::from(r"C:\docs\budget.xlsx"),
-            PathBuf::from(r"C:\docs\report.docx"),
+            PathBuf::from("C:/docs/broken.docx"),
+            PathBuf::from("C:/docs/budget.xlsx"),
+            PathBuf::from("C:/docs/report.docx"),
         ],
         "documents only"
     );
@@ -422,7 +422,7 @@ fn types_with_a_thumbnail_handler_ask_windows(cx: &mut TestAppContext) {
     );
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\handlers",
+        "C:/handlers",
         vec![
             file("broken.tmbx", 100),
             file("drawing.tmbx", 100),
@@ -430,11 +430,11 @@ fn types_with_a_thumbnail_handler_ask_windows(cx: &mut TestAppContext) {
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\handlers");
-    wait_until(cx, &view, "load", loaded(r"C:\handlers"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/handlers");
+    wait_until(cx, &view, "load", loaded("C:/handlers"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
-    let expected = vec![(PathBuf::from(r"C:\handlers\drawing.tmbx"), MediaKind::Video)];
+    let expected = vec![(PathBuf::from("C:/handlers/drawing.tmbx"), MediaKind::Video)];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != expected || shell.video_thumbs.lock().len() < 2 {
         assert!(
@@ -452,14 +452,14 @@ fn types_with_a_thumbnail_handler_ask_windows(cx: &mut TestAppContext) {
     assert_eq!(
         asked,
         [
-            PathBuf::from(r"C:\handlers\broken.tmbx"),
-            PathBuf::from(r"C:\handlers\drawing.tmbx"),
+            PathBuf::from("C:/handlers/broken.tmbx"),
+            PathBuf::from("C:/handlers/drawing.tmbx"),
         ],
         "only the type with a handler"
     );
     // The file Windows made nothing for shows the type's icon from now on.
     let broken = MediaKey::sized(
-        Path::new(r"C:\handlers"),
+        Path::new("C:/handlers"),
         &file("broken.tmbx", 100),
         Some(192),
     )
@@ -473,7 +473,7 @@ fn types_with_a_thumbnail_handler_ask_windows(cx: &mut TestAppContext) {
 fn grid_view_shows_video_frames(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\clips",
+        "C:/clips",
         vec![
             file("broken.mp4", 100),
             file("holiday.mkv", 100),
@@ -483,20 +483,20 @@ fn grid_view_shows_video_frames(cx: &mut TestAppContext) {
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\clips");
-    wait_until(cx, &view, "load", loaded(r"C:\clips"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/clips");
+    wait_until(cx, &view, "load", loaded("C:/clips"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
     let expected = vec![
-        (PathBuf::from(r"C:\clips\holiday.mkv"), MediaKind::Video),
-        (PathBuf::from(r"C:\clips\trip.mp4"), MediaKind::Video),
+        (PathBuf::from("C:/clips/holiday.mkv"), MediaKind::Video),
+        (PathBuf::from("C:/clips/trip.mp4"), MediaKind::Video),
     ];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != expected
         || !shell
             .video_thumbs
             .lock()
-            .contains(&PathBuf::from(r"C:\clips\broken.mp4"))
+            .contains(&PathBuf::from("C:/clips/broken.mp4"))
     {
         assert!(
             Instant::now() < deadline,
@@ -511,7 +511,7 @@ fn grid_view_shows_video_frames(cx: &mut TestAppContext) {
     while !shell
         .video_thumbs
         .lock()
-        .contains(&PathBuf::from(r"C:\clips\unavailable.mp4"))
+        .contains(&PathBuf::from("C:/clips/unavailable.mp4"))
     {
         assert!(Instant::now() < deadline, "unavailable.mp4 never asked");
         cx.update(|window, _| window.refresh());
@@ -524,10 +524,10 @@ fn grid_view_shows_video_frames(cx: &mut TestAppContext) {
     assert_eq!(
         asked,
         [
-            PathBuf::from(r"C:\clips\broken.mp4"),
-            PathBuf::from(r"C:\clips\holiday.mkv"),
-            PathBuf::from(r"C:\clips\trip.mp4"),
-            PathBuf::from(r"C:\clips\unavailable.mp4"),
+            PathBuf::from("C:/clips/broken.mp4"),
+            PathBuf::from("C:/clips/holiday.mkv"),
+            PathBuf::from("C:/clips/trip.mp4"),
+            PathBuf::from("C:/clips/unavailable.mp4"),
         ],
         "only videos"
     );
@@ -559,16 +559,16 @@ fn grid_view_shows_video_frames(cx: &mut TestAppContext) {
 #[gpui::test]
 fn freed_thumbnails_come_back_from_the_compressed_copy_at_once(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\pics", vec![file("a.png", 100), file("b.png", 100)]);
-    fs.set_content(r"C:\pics\a.png", png_bytes(400, 200));
-    fs.set_content(r"C:\pics\b.png", png_bytes(50, 50));
+    fs.insert_dir("C:/pics", vec![file("a.png", 100), file("b.png", 100)]);
+    fs.set_content("C:/pics/a.png", png_bytes(400, 200));
+    fs.set_content("C:/pics/b.png", png_bytes(50, 50));
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), shell, r"C:\pics");
-    wait_until(cx, &view, "load", loaded(r"C:\pics"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), shell, "C:/pics");
+    wait_until(cx, &view, "load", loaded("C:/pics"));
     cx.simulate_keystrokes("ctrl-shift-2");
     let both = vec![
-        (PathBuf::from(r"C:\pics\a.png"), MediaKind::Thumbnail),
-        (PathBuf::from(r"C:\pics\b.png"), MediaKind::Thumbnail),
+        (PathBuf::from("C:/pics/a.png"), MediaKind::Thumbnail),
+        (PathBuf::from("C:/pics/b.png"), MediaKind::Thumbnail),
     ];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != both {
@@ -578,8 +578,8 @@ fn freed_thumbnails_come_back_from_the_compressed_copy_at_once(cx: &mut TestAppC
         std::thread::sleep(Duration::from_millis(5));
     }
 
-    fs.hang(r"C:\pics\a.png");
-    fs.hang(r"C:\pics\b.png");
+    fs.hang("C:/pics/a.png");
+    fs.hang("C:/pics/b.png");
     view.update(cx, |v, cx| v.media.update(cx, |m, cx| m.drop_decoded(cx)));
     assert!(loaded_media(&view, cx).is_empty());
     let loads = crate::media::THUMBNAIL_LOADS.load(std::sync::atomic::Ordering::Relaxed);
@@ -673,7 +673,7 @@ fn base64(bytes: &[u8]) -> String {
 fn design_files_show_the_thumbnail_they_carry(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\art365",
+        "C:/art365",
         vec![
             file("logo.ai", 100),
             file("plain.ai", 100),
@@ -681,25 +681,25 @@ fn design_files_show_the_thumbnail_they_carry(cx: &mut TestAppContext) {
         ],
     );
     let jpeg = jpeg_bytes(160, 90);
-    fs.set_content(r"C:\art365\poster.psd", psd_with_thumbnail(&jpeg));
+    fs.set_content("C:/art365/poster.psd", psd_with_thumbnail(&jpeg));
     let xmp = format!(
         "%PDF-1.6\n<x:xmpmeta><xmpGImg:format>JPEG</xmpGImg:format><xmpGImg:image>{}</xmpGImg:image></x:xmpmeta>",
         base64(&jpeg)
     );
-    fs.set_content(r"C:\art365\logo.ai", xmp.into_bytes());
-    fs.set_content(r"C:\art365\plain.ai", b"%PDF-1.6\nno metadata".to_vec());
+    fs.set_content("C:/art365/logo.ai", xmp.into_bytes());
+    fs.set_content("C:/art365/plain.ai", b"%PDF-1.6\nno metadata".to_vec());
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\art365");
-    wait_until(cx, &view, "load", loaded(r"C:\art365"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/art365");
+    wait_until(cx, &view, "load", loaded("C:/art365"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
     let expected = vec![
-        (PathBuf::from(r"C:\art365\logo.ai"), MediaKind::Thumbnail),
-        (PathBuf::from(r"C:\art365\poster.psd"), MediaKind::Thumbnail),
+        (PathBuf::from("C:/art365/logo.ai"), MediaKind::Thumbnail),
+        (PathBuf::from("C:/art365/poster.psd"), MediaKind::Thumbnail),
     ];
     let px = view.update(cx, |v, _| v.thumbnail_px());
     let plain_key = || {
-        MediaKey::sized(Path::new(r"C:\art365"), &file("plain.ai", 100), Some(px))
+        MediaKey::sized(Path::new("C:/art365"), &file("plain.ai", 100), Some(px))
             .map(|key| key.path)
     };
     let deadline = Instant::now() + Duration::from_secs(20);
@@ -730,7 +730,7 @@ fn design_files_show_the_thumbnail_they_carry(cx: &mut TestAppContext) {
 fn songs_show_their_cover_and_videos_a_play_mark(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\music449",
+        "C:/music449",
         vec![
             file("broken.flac", 100),
             file("song.mp3", 100),
@@ -738,20 +738,20 @@ fn songs_show_their_cover_and_videos_a_play_mark(cx: &mut TestAppContext) {
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\music449");
-    wait_until(cx, &view, "load", loaded(r"C:\music449"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/music449");
+    wait_until(cx, &view, "load", loaded("C:/music449"));
 
     cx.simulate_keystrokes("ctrl-shift-1");
     let expected = vec![
-        (PathBuf::from(r"C:\music449\song.mp3"), MediaKind::Video),
-        (PathBuf::from(r"C:\music449\trip.mp4"), MediaKind::Video),
+        (PathBuf::from("C:/music449/song.mp3"), MediaKind::Video),
+        (PathBuf::from("C:/music449/trip.mp4"), MediaKind::Video),
     ];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != expected
         || !shell
             .video_thumbs
             .lock()
-            .contains(&PathBuf::from(r"C:\music449\broken.flac"))
+            .contains(&PathBuf::from("C:/music449/broken.flac"))
     {
         assert!(Instant::now() < deadline, "{:?}", loaded_media(&view, cx));
         cx.update(|window, _| window.refresh());
@@ -782,7 +782,7 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
     let folder =
         |name: &str, attributes: u32| Entry::new(name, EntryKind::Dir, 0, None, attributes);
     fs.insert_dir(
-        r"C:\art274",
+        "C:/art274",
         vec![
             folder("Covers", 0x11),
             folder("Docs", 0x11),
@@ -796,23 +796,23 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
         bytes
     };
     let cover = "[.ShellClassInfo]\r\nIconResource=cover.ico,0\r\n";
-    fs.set_content(r"C:\art274\Covers\desktop.ini", utf16(cover));
-    fs.set_content(r"C:\art274\Plain\desktop.ini", utf16(cover));
+    fs.set_content("C:/art274/Covers/desktop.ini", utf16(cover));
+    fs.set_content("C:/art274/Plain/desktop.ini", utf16(cover));
     fs.set_content(
-        r"C:\art274\Docs\desktop.ini",
+        "C:/art274/Docs/desktop.ini",
         utf16("[.ShellClassInfo]\r\nIconResource=%SystemRoot%\\system32\\imageres.dll,-112\r\n"),
     );
     fs.set_content(
-        r"C:\art274\Team\desktop.ini",
+        "C:/art274/Team/desktop.ini",
         b"[.ShellClassInfo]\r\nIconFile=\"D:\\icons\\team.ico\"\r\nIconIndex=2\r\n".to_vec(),
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\art274");
-    wait_until(cx, &view, "load", loaded(r"C:\art274"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/art274");
+    wait_until(cx, &view, "load", loaded("C:/art274"));
 
     let expected = vec![
-        (PathBuf::from(r"C:\art274\Covers"), MediaKind::FolderIcon),
-        (PathBuf::from(r"C:\art274\Team"), MediaKind::FolderIcon),
+        (PathBuf::from("C:/art274/Covers"), MediaKind::FolderIcon),
+        (PathBuf::from("C:/art274/Team"), MediaKind::FolderIcon),
     ];
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx) != expected {
@@ -822,7 +822,7 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
         std::thread::sleep(Duration::from_millis(5));
     }
     let asked = shell.resource_icons.lock().clone();
-    let cover_ico = PathBuf::from(r"C:\art274\Covers\cover.ico");
+    let cover_ico = PathBuf::from("C:/art274/Covers/cover.ico");
     assert!(
         asked
             .iter()
@@ -838,8 +838,8 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
     assert!(
         asked
             .iter()
-            .all(|(file, ..)| !file.starts_with(r"C:\art274\Plain")
-                && !file.starts_with(r"C:\Windows")),
+            .all(|(file, ..)| !file.starts_with("C:/art274/Plain")
+                && !file.starts_with("C:/Windows")),
         "neither a plain folder's desktop.ini nor Windows' own folder icon: {asked:?}"
     );
 
@@ -863,7 +863,7 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
     }
     // Read off the UI thread, as everything that reads the disk.
     let ini = std::thread::spawn(move || {
-        arke_core::Fs::read(&*fs, Path::new(r"C:\art274\Covers\desktop.ini"), 1024).unwrap()
+        arke_core::Fs::read(&*fs, Path::new("C:/art274/Covers/desktop.ini"), 1024).unwrap()
     })
     .join()
     .unwrap();
@@ -875,13 +875,13 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
 fn network_folders_get_no_thumbnails_or_system_icons(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"\\server\share",
+        "//server/share",
         vec![file("a.png", 100), file("app.exe", 100)],
     );
-    fs.set_content(r"\\server\share\a.png", png_bytes(10, 10));
+    fs.set_content("//server/share/a.png", png_bytes(10, 10));
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"\\server\share");
-    wait_until(cx, &view, "load", loaded(r"\\server\share"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "//server/share");
+    wait_until(cx, &view, "load", loaded("//server/share"));
     cx.simulate_keystrokes("ctrl-shift-2");
     for _ in 0..20 {
         cx.update(|window, _| window.refresh());
@@ -956,7 +956,7 @@ fn folders_show_the_pictures_they_hold(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let plain = |name: &str, attributes: u32| Entry::new(name, EntryKind::Dir, 0, None, attributes);
     fs.insert_dir(
-        r"C:\album324",
+        "C:/album324",
         vec![
             plain("Cloud", 0x40_0010),
             plain("Custom", 0x11),
@@ -967,7 +967,7 @@ fn folders_show_the_pictures_they_hold(cx: &mut TestAppContext) {
     );
     let hidden_cover = Entry::new("Folder.png", EntryKind::File, 100, None, 0x2);
     fs.insert_dir(
-        r"C:\album324\Trip",
+        "C:/album324/Trip",
         vec![
             file("a.png", 100),
             file("m.png", 100),
@@ -976,34 +976,34 @@ fn folders_show_the_pictures_they_hold(cx: &mut TestAppContext) {
         ],
     );
     fs.insert_dir(
-        r"C:\album324\Tune",
+        "C:/album324/Tune",
         vec![file("a.png", 100), file("b.png", 100), hidden_cover],
     );
-    fs.insert_dir(r"C:\album324\Empty", vec![file("x.txt", 10)]);
-    fs.insert_dir(r"C:\album324\Cloud", vec![file("a.png", 100)]);
-    fs.insert_dir(r"C:\album324\Custom", vec![file("a.png", 100)]);
+    fs.insert_dir("C:/album324/Empty", vec![file("x.txt", 10)]);
+    fs.insert_dir("C:/album324/Cloud", vec![file("a.png", 100)]);
+    fs.insert_dir("C:/album324/Custom", vec![file("a.png", 100)]);
     for pic in [
-        r"C:\album324\Trip\a.png",
-        r"C:\album324\Trip\m.png",
-        r"C:\album324\Trip\z.png",
-        r"C:\album324\Tune\a.png",
-        r"C:\album324\Tune\b.png",
-        r"C:\album324\Tune\Folder.png",
+        "C:/album324/Trip/a.png",
+        "C:/album324/Trip/m.png",
+        "C:/album324/Trip/z.png",
+        "C:/album324/Tune/a.png",
+        "C:/album324/Tune/b.png",
+        "C:/album324/Tune/Folder.png",
     ] {
         fs.set_content(pic, png_bytes(60, 40));
     }
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), shell, r"C:\album324");
-    wait_until(cx, &view, "load", loaded(r"C:\album324"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), shell, "C:/album324");
+    wait_until(cx, &view, "load", loaded("C:/album324"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
     let expected = vec![
         (
-            PathBuf::from(r"C:\album324\Trip"),
+            PathBuf::from("C:/album324/Trip"),
             MediaKind::FolderPictures,
         ),
         (
-            PathBuf::from(r"C:\album324\Tune"),
+            PathBuf::from("C:/album324/Tune"),
             MediaKind::FolderPictures,
         ),
     ];
@@ -1014,9 +1014,9 @@ fn folders_show_the_pictures_they_hold(cx: &mut TestAppContext) {
     assert_eq!(
         picture_reads("C:\\album324"),
         [
-            PathBuf::from(r"C:\album324\Empty"),
-            PathBuf::from(r"C:\album324\Trip"),
-            PathBuf::from(r"C:\album324\Tune"),
+            PathBuf::from("C:/album324/Empty"),
+            PathBuf::from("C:/album324/Trip"),
+            PathBuf::from("C:/album324/Tune"),
         ],
         "each plain folder once; never the cloud folder or the one with its own icon"
     );
@@ -1036,22 +1036,22 @@ fn folders_show_the_pictures_they_hold(cx: &mut TestAppContext) {
         };
         crate::media::thumb_cache().in_memory(&key).is_some()
     };
-    assert!(cached(r"C:\album324\Trip\a.png") && cached(r"C:\album324\Trip\m.png"));
-    assert!(!cached(r"C:\album324\Trip\z.png"), "only two are made");
-    assert!(cached(r"C:\album324\Tune\Folder.png") && cached(r"C:\album324\Tune\a.png"));
-    assert!(!cached(r"C:\album324\Tune\b.png"));
+    assert!(cached("C:/album324/Trip/a.png") && cached("C:/album324/Trip/m.png"));
+    assert!(!cached("C:/album324/Trip/z.png"), "only two are made");
+    assert!(cached("C:/album324/Tune/Folder.png") && cached("C:/album324/Tune/a.png"));
+    assert!(!cached("C:/album324/Tune/b.png"));
 }
 
 /// Nothing is read for a folder's icon with "Show thumbnails" off, nor below medium icons.
 #[gpui::test]
 fn folder_pictures_follow_the_thumbnail_setting_and_the_icon_size(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\gate324", vec![picture_folder("Trip", 1)]);
-    fs.insert_dir(r"C:\gate324\Trip", vec![file("a.png", 100)]);
-    fs.set_content(r"C:\gate324\Trip\a.png", png_bytes(30, 30));
+    fs.insert_dir("C:/gate324", vec![picture_folder("Trip", 1)]);
+    fs.insert_dir("C:/gate324/Trip", vec![file("a.png", 100)]);
+    fs.set_content("C:/gate324/Trip/a.png", png_bytes(30, 30));
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, shell, r"C:\gate324");
-    wait_until(cx, &view, "load", loaded(r"C:\gate324"));
+    let (view, cx) = setup(cx, fs, shell, "C:/gate324");
+    wait_until(cx, &view, "load", loaded("C:/gate324"));
     let thumbnails = |cx: &mut VisualTestContext, on: bool| {
         cx.update(|_, cx| {
             crate::settings::SettingsStore::global(cx)
@@ -1125,24 +1125,24 @@ fn only_visible_folders_are_read_and_scrolling_cancels_the_rest(cx: &mut TestApp
     let folders: Vec<Entry> = (0..COUNT)
         .map(|i| picture_folder(&format!("f{i:03}"), 1))
         .collect();
-    fs.insert_dir(r"C:\many324", folders);
+    fs.insert_dir("C:/many324", folders);
     for i in 0..COUNT {
-        let dir = format!(r"C:\many324\f{i:03}");
+        let dir = format!("C:/many324/f{i:03}");
         fs.insert_dir(&dir, vec![file("a.png", 100)]);
         fs.set_content(format!(r"{dir}\a.png"), png_bytes(8, 8));
         // Slow enough that the queue is still full when the view scrolls on.
         fs.set_delay(&dir, Duration::from_millis(20));
     }
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, shell, r"C:\many324");
-    wait_until(cx, &view, "load", loaded(r"C:\many324"));
+    let (view, cx) = setup(cx, fs, shell, "C:/many324");
+    wait_until(cx, &view, "load", loaded("C:/many324"));
 
     cx.simulate_keystrokes("ctrl-shift-2");
     draw_until(cx, "the first read", |_| {
         !picture_reads("C:\\many324").is_empty()
     });
     cx.simulate_keystrokes("end");
-    let last = PathBuf::from(format!(r"C:\many324\f{:03}", COUNT - 1));
+    let last = PathBuf::from(format!("C:/many324/f{:03}", COUNT - 1));
     draw_until(cx, "the last folder", |_| {
         picture_reads("C:\\many324").contains(&last)
     });
@@ -1154,7 +1154,7 @@ fn only_visible_folders_are_read_and_scrolling_cancels_the_rest(cx: &mut TestApp
         reads.len()
     );
     assert!(
-        !reads.contains(&PathBuf::from(r"C:\many324\f300")),
+        !reads.contains(&PathBuf::from("C:/many324/f300")),
         "a folder never on screen"
     );
 }
@@ -1164,11 +1164,11 @@ fn only_visible_folders_are_read_and_scrolling_cancels_the_rest(cx: &mut TestApp
 #[gpui::test]
 fn a_changed_folder_gets_its_picture(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\change324", vec![picture_folder("Trip", 1)]);
-    fs.insert_dir(r"C:\change324\Trip", vec![file("notes.txt", 10)]);
+    fs.insert_dir("C:/change324", vec![picture_folder("Trip", 1)]);
+    fs.insert_dir("C:/change324/Trip", vec![file("notes.txt", 10)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), shell, r"C:\change324");
-    wait_until(cx, &view, "load", loaded(r"C:\change324"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), shell, "C:/change324");
+    wait_until(cx, &view, "load", loaded("C:/change324"));
     cx.simulate_keystrokes("ctrl-shift-2");
     draw_until(cx, "the first read", |_| {
         picture_reads("C:\\change324").len() == 1
@@ -1180,12 +1180,12 @@ fn a_changed_folder_gets_its_picture(cx: &mut TestAppContext) {
         "no picture yet"
     );
 
-    fs.insert_dir(r"C:\change324\Trip", vec![file("a.png", 100)]);
-    fs.set_content(r"C:\change324\Trip\a.png", png_bytes(30, 20));
-    fs.add_entry(Path::new(r"C:\change324"), picture_folder("Trip", 2));
-    fs.emit_changed(Path::new(r"C:\change324"), &["Trip"]);
+    fs.insert_dir("C:/change324/Trip", vec![file("a.png", 100)]);
+    fs.set_content("C:/change324/Trip/a.png", png_bytes(30, 20));
+    fs.add_entry(Path::new("C:/change324"), picture_folder("Trip", 2));
+    fs.emit_changed(Path::new("C:/change324"), &["Trip"]);
     let expected = vec![(
-        PathBuf::from(r"C:\change324\Trip"),
+        PathBuf::from("C:/change324/Trip"),
         MediaKind::FolderPictures,
     )];
     draw_until(cx, "the picture", |cx| {

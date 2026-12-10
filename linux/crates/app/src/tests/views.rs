@@ -35,11 +35,11 @@ fn ctrl_wheel(cx: &mut VisualTestContext, view: &Entity<Explorer>, notches: f32)
 fn shift_left_and_right_extend_the_selection_in_icons(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\i",
+        "C:/i",
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\i");
-    wait_until(cx, &view, "load", loaded(r"C:\i"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/i");
+    wait_until(cx, &view, "load", loaded("C:/i"));
     let names = |cx: &mut VisualTestContext| view.update(cx, |v, _| selected_names(v));
     cx.simulate_keystrokes("home shift-right");
     assert_eq!(names(cx), ["a.txt"]);
@@ -54,10 +54,10 @@ fn shift_left_and_right_extend_the_selection_in_icons(cx: &mut TestAppContext) {
 #[gpui::test]
 fn icon_sizes_by_keys_and_ctrl_wheel(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\many", 300);
-    fs.insert_dir(r"C:\other", vec![file("x.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
-    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    fs.insert_many("C:/many", 300);
+    fs.insert_dir("C:/other", vec![file("x.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/many");
+    wait_until(cx, &view, "load", loaded("C:/many"));
 
     cx.simulate_keystrokes("ctrl-shift-1");
     assert_eq!(
@@ -120,18 +120,18 @@ fn icon_sizes_by_keys_and_ctrl_wheel(cx: &mut TestAppContext) {
     let remembered = cx.update(|_, cx| {
         FolderViewStore::global(cx)
             .read(cx)
-            .peek(Path::new(r"C:\many"))
+            .peek(Path::new("C:/many"))
     });
     assert_eq!(remembered.map(|v| v.icons), Some(between));
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\other"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/other"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "other", loaded(r"C:\other"));
+    wait_until(cx, &view, "other", loaded("C:/other"));
     assert_eq!(icons_of(&view, cx), (ViewMode::Details, IconSize::LARGE));
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\many"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/many"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "back", loaded(r"C:\many"));
+    wait_until(cx, &view, "back", loaded("C:/many"));
     assert_eq!(icons_of(&view, cx), (ViewMode::Icons, between));
 }
 
@@ -153,9 +153,9 @@ fn pinch(cx: &mut VisualTestContext, view: &Entity<Explorer>, phase: gpui::Touch
 fn touchpad_pinch_sizes_the_icons(cx: &mut TestAppContext) {
     use gpui::TouchPhase::{Ended, Moved, Started};
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\many", 300);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
-    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    fs.insert_many("C:/many", 300);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/many");
+    wait_until(cx, &view, "load", loaded("C:/many"));
     cx.simulate_keystrokes("ctrl-shift-3");
     assert_eq!(icons_of(&view, cx), (ViewMode::Icons, IconSize::MEDIUM));
 
@@ -185,9 +185,9 @@ fn touchpad_pinch_sizes_the_icons(cx: &mut TestAppContext) {
 #[gpui::test]
 fn view_options_flyout(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\many", 50);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
-    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    fs.insert_many("C:/many", 50);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/many");
+    wait_until(cx, &view, "load", loaded("C:/many"));
     let click = |cx: &mut VisualTestContext, id: &'static str| {
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();
@@ -217,7 +217,7 @@ fn view_options_flyout(cx: &mut TestAppContext) {
     let remembered = cx.update(|_, cx| {
         FolderViewStore::global(cx)
             .read(cx)
-            .peek(Path::new(r"C:\many"))
+            .peek(Path::new("C:/many"))
     });
     assert_eq!(remembered.map(|v| v.icons), Some(half));
     // The keys still land on Explorer's sizes.
@@ -233,10 +233,10 @@ fn view_options_flyout(cx: &mut TestAppContext) {
 #[gpui::test]
 fn thumbnails_follow_the_icon_size(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\pics", vec![file("wide.png", 100)]);
-    fs.set_content(r"C:\pics\wide.png", png_bytes(800, 400));
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\pics");
-    wait_until(cx, &view, "load", loaded(r"C:\pics"));
+    fs.insert_dir("C:/pics", vec![file("wide.png", 100)]);
+    fs.set_content("C:/pics/wide.png", png_bytes(800, 400));
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/pics");
+    wait_until(cx, &view, "load", loaded("C:/pics"));
     let width_at = |view: &Entity<Explorer>, cx: &mut VisualTestContext, keys: &str| {
         cx.simulate_keystrokes(keys);
         let deadline = Instant::now() + Duration::from_secs(20);
@@ -246,7 +246,7 @@ fn thumbnails_follow_the_icon_size(cx: &mut TestAppContext) {
             let width = view.update(cx, |v, cx| {
                 let px = v.thumbnail_px();
                 let entry = v.view()?.first()?.clone();
-                let key = MediaKey::sized(Path::new(r"C:\pics"), &entry, Some(px))?;
+                let key = MediaKey::sized(Path::new("C:/pics"), &entry, Some(px))?;
                 v.media.read(cx).get(&key).map(|img| img.size(0).width.0)
             });
             if let Some(width) = width {
@@ -266,10 +266,10 @@ fn thumbnails_follow_the_icon_size(cx: &mut TestAppContext) {
 
 fn tree_fs() -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("alpha"), dir("beta"), file("top.txt", 1)]);
-    fs.insert_dir(r"C:\t\alpha", vec![dir("inner"), file("a1.txt", 1)]);
-    fs.insert_dir(r"C:\t\alpha\inner", vec![file("deep.md", 1)]);
-    fs.insert_dir(r"C:\t\beta", vec![file("b1.txt", 1)]);
+    fs.insert_dir("C:/t", vec![dir("alpha"), dir("beta"), file("top.txt", 1)]);
+    fs.insert_dir("C:/t/alpha", vec![dir("inner"), file("a1.txt", 1)]);
+    fs.insert_dir("C:/t/alpha/inner", vec![file("deep.md", 1)]);
+    fs.insert_dir("C:/t/beta", vec![file("b1.txt", 1)]);
     fs
 }
 
@@ -278,8 +278,8 @@ fn setup_tree(
     fs: Arc<FakeFs>,
     shell: Arc<FakeShell>,
 ) -> (Entity<Explorer>, &mut VisualTestContext) {
-    let (view, cx) = setup(cx, fs, shell, r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    let (view, cx) = setup(cx, fs, shell, "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.details_tree = true, cx));
     });
@@ -333,7 +333,7 @@ fn tree_expands_and_collapses_with_arrows(cx: &mut TestAppContext) {
     // The nested file has its own full path for opening, menus and the preview.
     cx.simulate_keystrokes("down");
     let path = view.update(cx, |v, _| Some(v.current_path()?.join(selected_name(v)?)));
-    assert_eq!(path, Some(PathBuf::from(r"C:\t\alpha\inner\deep.md")));
+    assert_eq!(path, Some(PathBuf::from("C:/t/alpha/inner/deep.md")));
     // Left on a nested file goes to its folder; left there collapses it.
     cx.simulate_keystrokes("left");
     assert_eq!(
@@ -365,23 +365,23 @@ fn folders_in_expanded_folders_show_their_sizes(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\t",
+        "C:/t",
         vec![dir("alpha"), dir("inner"), file("top.txt", 1)],
     );
-    fs.insert_dir(r"C:\t\alpha", vec![dir("inner"), file("a1.txt", 1)]);
+    fs.insert_dir("C:/t/alpha", vec![dir("inner"), file("a1.txt", 1)]);
     fs.insert_dir(
-        r"C:\t\alpha\inner",
+        "C:/t/alpha/inner",
         vec![dir("deeper"), file("deep.md", 30)],
     );
     fs.insert_dir(
-        r"C:\t\alpha\inner\deeper",
+        "C:/t/alpha/inner/deeper",
         vec![dir("deepest"), file("d.bin", 200)],
     );
     fs.insert_dir(
-        r"C:\t\alpha\inner\deeper\deepest",
+        "C:/t/alpha/inner/deeper/deepest",
         vec![file("e.bin", 4000)],
     );
-    fs.insert_dir(r"C:\t\inner", vec![file("other", 7)]);
+    fs.insert_dir("C:/t/inner", vec![file("other", 7)]);
     let (view, cx) = setup_tree(cx, fs, Arc::default());
     let known = |name: String, bytes: u64| {
         move |v: &Explorer| v.folder_size(&name) == FolderSize::Known { bytes, fresh: true }
@@ -434,9 +434,9 @@ fn files_in_an_expanded_folder_drop_into_it(cx: &mut TestAppContext) {
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
     // alpha, alpha\inner, alpha\a1.txt, beta, top.txt
     let mut drop = |ix| view.update(cx, |v, _| v.drop_dir_for_test(ix));
-    assert_eq!(drop(0), Some((PathBuf::from(r"C:\t\alpha"), true)));
-    assert_eq!(drop(1), Some((PathBuf::from(r"C:\t\alpha\inner"), true)));
-    assert_eq!(drop(2), Some((PathBuf::from(r"C:\t\alpha"), false)));
+    assert_eq!(drop(0), Some((PathBuf::from("C:/t/alpha"), true)));
+    assert_eq!(drop(1), Some((PathBuf::from("C:/t/alpha/inner"), true)));
+    assert_eq!(drop(2), Some((PathBuf::from("C:/t/alpha"), false)));
     assert_eq!(drop(4), None);
 }
 
@@ -448,11 +448,11 @@ fn tree_follows_sort_and_watcher(cx: &mut TestAppContext) {
     let (view, cx) = setup_tree(cx, Arc::clone(&fs), Arc::default());
     cx.simulate_keystrokes("home right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
-    wait_watcher(&fs, Path::new(r"C:\t\alpha"));
+    wait_watcher(&fs, Path::new("C:/t/alpha"));
 
     // A new file in the expanded folder shows up in place.
-    fs.add_file(Path::new(r"C:\t\alpha"), "a0.txt", 1);
-    fs.emit_changed(Path::new(r"C:\t\alpha"), &["a0.txt"]);
+    fs.add_file(Path::new("C:/t/alpha"), "a0.txt", 1);
+    fs.emit_changed(Path::new("C:/t/alpha"), &["a0.txt"]);
     wait_until(cx, &view, "watcher delta", |v| {
         view_names(v).contains(&sep(&["alpha", "a0.txt"]))
     });
@@ -512,9 +512,9 @@ fn tree_follows_sort_and_watcher(cx: &mut TestAppContext) {
 
     // The expanded folder is deleted: its rows and its expansion go away (still descending, so
     // the folder left trails the file).
-    wait_watcher(&fs, Path::new(r"C:\t"));
-    fs.remove(Path::new(r"C:\t"), "alpha");
-    fs.emit_changed(Path::new(r"C:\t"), &["alpha"]);
+    wait_watcher(&fs, Path::new("C:/t"));
+    fs.remove(Path::new("C:/t"), "alpha");
+    fs.emit_changed(Path::new("C:/t"), &["alpha"]);
     wait_until(cx, &view, "alpha gone", |v| {
         view_names(v) == ["top.txt", "beta"] && v.tree_expanded().is_empty()
     });
@@ -531,7 +531,7 @@ fn tree_rows_rename_and_setting_off(cx: &mut TestAppContext) {
     // beta: expand, step onto b1.txt, rename it.
     cx.simulate_keystrokes("home down right");
     wait_until(cx, &view, "beta listed", |v| view_names(v).len() == 4);
-    wait_watcher(&fs, Path::new(r"C:\t\beta"));
+    wait_watcher(&fs, Path::new("C:/t/beta"));
     cx.simulate_keystrokes("right f2");
     let text = view.update(cx, |v, cx| {
         v.renaming
@@ -559,7 +559,7 @@ fn tree_rows_rename_and_setting_off(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Rename {
-            path: PathBuf::from(r"C:\t\beta\b1.txt"),
+            path: PathBuf::from("C:/t/beta/b1.txt"),
             new_name: "renamed.txt".into(),
         }]
     );
@@ -580,14 +580,14 @@ fn tree_rows_rename_and_setting_off(cx: &mut TestAppContext) {
         ["alpha", "beta", "top.txt"]
     );
     assert_eq!(view.update(cx, |v, _| v.selection.len()), 3);
-    assert!(!view.update(cx, |v, _| v.tree_lists(Path::new(r"C:\t\beta"))));
+    assert!(!view.update(cx, |v, _| v.tree_lists(Path::new("C:/t/beta"))));
 }
 
 /// A folder that can't be listed folds back up with a message; the list keeps working.
 #[gpui::test]
 fn tree_folder_that_cannot_be_listed(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("locked"), file("x.txt", 1)]);
+    fs.insert_dir("C:/t", vec![dir("locked"), file("x.txt", 1)]);
     let (view, cx) = setup_tree(cx, fs, Arc::default());
     cx.simulate_keystrokes("home right");
     wait_until(cx, &view, "failure reported", |v| v.error.is_some());
@@ -605,14 +605,14 @@ fn tree_rows_feed_the_shelf_drags_and_redo(cx: &mut TestAppContext) {
     let (view, cx) = setup_tree(cx, Arc::clone(&fs), Arc::clone(&shell));
     cx.simulate_keystrokes("home right");
     wait_until(cx, &view, "alpha listed", |v| view_names(v).len() == 5);
-    wait_watcher(&fs, Path::new(r"C:\t\alpha"));
+    wait_watcher(&fs, Path::new("C:/t/alpha"));
     // Onto alpha\inner, a nested folder.
     cx.simulate_keystrokes("right");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)),
         Some(sep(&["alpha", "inner"]))
     );
-    let inner = (PathBuf::from(r"C:\t\alpha\inner"), true);
+    let inner = (PathBuf::from("C:/t/alpha/inner"), true);
     cx.simulate_keystrokes("ctrl-shift-a");
     let on_shelf: Vec<(PathBuf, bool)> = cx.update(|_, cx| {
         crate::shelf::ShelfStore::global(cx)
@@ -630,7 +630,7 @@ fn tree_rows_feed_the_shelf_drags_and_redo(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("down delete");
     wait_until(cx, &view, "recycled", |v| v.running.count() == 0);
     let recycle = FileOp::Delete {
-        paths: vec![PathBuf::from(r"C:\t\alpha\a1.txt")],
+        paths: vec![PathBuf::from("C:/t/alpha/a1.txt")],
         recycle: true,
     };
     assert_eq!(shell.ops(), std::slice::from_ref(&recycle));
@@ -652,12 +652,12 @@ fn tree_keeps_rows_in_place_while_expanding_and_collapsing(cx: &mut TestAppConte
     let folders: Vec<String> = (0..6).map(|n| format!("f{n}")).collect();
     let mut top: Vec<Entry> = folders.iter().map(|f| dir(f)).collect();
     top.push(file("zz-last.txt", 1));
-    fs.insert_dir(r"C:\t", top);
+    fs.insert_dir("C:/t", top);
     for f in &folders {
         let files = (0..60)
             .map(|n| file(&format!("item{n:02}.txt"), 1))
             .collect();
-        fs.insert_dir(format!(r"C:\t\{f}"), files);
+        fs.insert_dir(format!("C:/t/{f}"), files);
     }
     let (view, cx) = setup_tree(cx, Arc::clone(&fs), Arc::default());
     let row_h = view.update(cx, |v, _| v.row_height());
@@ -714,13 +714,13 @@ fn tree_keeps_rows_in_place_while_expanding_and_collapsing(cx: &mut TestAppConte
     );
 
     // Files appearing in f0, above what's on screen: the rows on screen don't move.
-    wait_watcher(&fs, Path::new(r"C:\t\f0"));
+    wait_watcher(&fs, Path::new("C:/t/f0"));
     let names: Vec<String> = (0..5).map(|n| format!("item00-{n}.txt")).collect();
     for name in &names {
-        fs.add_file(Path::new(r"C:\t\f0"), name, 1);
+        fs.add_file(Path::new("C:/t/f0"), name, 1);
     }
     let added: Vec<&str> = names.iter().map(String::as_str).collect();
-    fs.emit_changed(Path::new(r"C:\t\f0"), &added);
+    fs.emit_changed(Path::new("C:/t/f0"), &added);
     wait_until(cx, &view, "watcher delta", |v| {
         view_names(v).contains(&sep(&["f0", "item00-4.txt"]))
     });
@@ -754,13 +754,13 @@ fn tr(key: &str) -> String {
 fn tree_folder_menu_creates_inside_nested_folders(cx: &mut TestAppContext) {
     let new_folder = tr("ops.new_folder_name");
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("alpha"), dir("beta"), file("top.txt", 1)]);
-    fs.insert_dir(r"C:\t\alpha", vec![dir("inner"), file("a1.txt", 1)]);
+    fs.insert_dir("C:/t", vec![dir("alpha"), dir("beta"), file("top.txt", 1)]);
+    fs.insert_dir("C:/t/alpha", vec![dir("inner"), file("a1.txt", 1)]);
     fs.insert_dir(
-        r"C:\t\alpha\inner",
+        "C:/t/alpha/inner",
         vec![dir(&new_folder), file("deep.md", 1)],
     );
-    fs.insert_dir(r"C:\t\beta", vec![file("b1.txt", 1)]);
+    fs.insert_dir("C:/t/beta", vec![file("b1.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     let (view, cx) = setup_tree(cx, fs, Arc::clone(&shell));
@@ -794,7 +794,7 @@ fn tree_folder_menu_creates_inside_nested_folders(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::NewFolder {
-            parent: PathBuf::from(r"C:\t\alpha\inner"),
+            parent: PathBuf::from("C:/t/alpha/inner"),
             name: format!("{new_folder} (2)"),
         }]
     );
@@ -817,11 +817,11 @@ fn tree_folder_menu_creates_inside_nested_folders(cx: &mut TestAppContext) {
         shell.ops()[1..],
         [
             FileOp::NewFile {
-                parent: PathBuf::from(r"C:\t\beta"),
+                parent: PathBuf::from("C:/t/beta"),
                 name: text_doc.clone(),
             },
             FileOp::Rename {
-                path: PathBuf::from(r"C:\t\beta").join(&text_doc),
+                path: PathBuf::from("C:/t/beta").join(&text_doc),
                 new_name: "notes.md".into(),
             },
         ]
@@ -929,10 +929,10 @@ fn search_in_this_folder_from_the_menu(cx: &mut TestAppContext) {
     wait_until(cx, &view, "results below alpha", |v| {
         final_hits(v) == [sep(&["inner", "deep.md"])]
     });
-    assert_eq!(walk(&view, cx).0, Some(PathBuf::from(r"C:\t\alpha")));
+    assert_eq!(walk(&view, cx).0, Some(PathBuf::from("C:/t/alpha")));
     assert_eq!(
         view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
-        Some(PathBuf::from(r"C:\t")),
+        Some(PathBuf::from("C:/t")),
         "the folder shown stays"
     );
 
@@ -941,16 +941,16 @@ fn search_in_this_folder_from_the_menu(cx: &mut TestAppContext) {
     wait_until(cx, &view, "results below the folder shown", |v| {
         final_hits(v) == [sep(&["alpha", "inner", "deep.md"])]
     });
-    assert_eq!(walk(&view, cx).0, Some(PathBuf::from(r"C:\t")));
+    assert_eq!(walk(&view, cx).0, Some(PathBuf::from("C:/t")));
 
     // Leaving search forgets the folder: searching again starts from the folder shown.
     cx.update(|window, cx| {
         view.update(cx, |v, cx| {
-            v.search_in_folder(PathBuf::from(r"C:\t\beta"), window, cx);
+            v.search_in_folder(PathBuf::from("C:/t/beta"), window, cx);
         });
     });
     cx.run_until_parked();
-    assert_eq!(walk(&view, cx).0, Some(PathBuf::from(r"C:\t\beta")));
+    assert_eq!(walk(&view, cx).0, Some(PathBuf::from("C:/t/beta")));
     view.update(cx, |v, cx| v.set_scope(Scope::Here, cx));
     view.update(cx, |v, cx| v.set_scope(Scope::Subfolders, cx));
     wait_until(cx, &view, "whole folder again", |v| {
@@ -965,19 +965,19 @@ fn folder_menu_new_folder_in_the_plain_list_opens_the_folder(cx: &mut TestAppCon
     let fs = tree_fs();
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
     right_click(&view, cx, Some(1));
     run_command(&view, cx, MenuCommand::NewFolderIn);
     let new_folder = tr("ops.new_folder_name");
     wait_until(cx, &view, "renaming inside beta", |v| {
-        v.current_path() == Some(Path::new(r"C:\t\beta"))
+        v.current_path() == Some(Path::new("C:/t/beta"))
             && v.renaming.as_ref().is_some_and(|r| *r.name == *new_folder)
     });
     assert_eq!(
         shell.ops(),
         [FileOp::NewFolder {
-            parent: PathBuf::from(r"C:\t\beta"),
+            parent: PathBuf::from("C:/t/beta"),
             name: new_folder,
         }]
     );
@@ -989,14 +989,14 @@ fn folder_menu_new_folder_in_the_plain_list_opens_the_folder(cx: &mut TestAppCon
 fn rename_box_shows_the_name_in_every_view(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\r",
+        "C:/r",
         vec![
             file("a fairly long file name for renaming.txt", 1),
             file("b.txt", 1),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     for keys in [
         "",
         "ctrl-shift-1",
@@ -1038,9 +1038,9 @@ fn rename_box_shows_the_name_in_every_view(cx: &mut TestAppContext) {
 #[gpui::test]
 fn clicking_inside_the_rename_box_keeps_renaming(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\r", vec![file("report.txt", 1), file("b.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    fs.insert_dir("C:/r", vec![file("report.txt", 1), file("b.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     for keys in ["", "ctrl-shift-2"] {
         if !keys.is_empty() {
             cx.simulate_keystrokes(keys);
@@ -1079,11 +1079,11 @@ fn expanding_a_folder_keeps_the_sections(cx: &mut TestAppContext) {
     use crate::explorer::groups::Row;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\t",
+        "C:/t",
         vec![dir("docs"), file("apple.txt", 1), file("banana.txt", 1)],
     );
     fs.insert_dir(
-        r"C:\t\docs",
+        "C:/t/docs",
         vec![file("zeta.txt", 1), file("alpha.txt", 1)],
     );
     let (view, cx) = setup_tree(cx, Arc::clone(&fs), Arc::default());
@@ -1122,7 +1122,7 @@ fn collapsed_groups_hide_their_items(cx: &mut TestAppContext) {
     use gpui::SharedString;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\g",
+        "C:/g",
         vec![
             dir("docs"),
             file("apple.txt", 1),
@@ -1131,8 +1131,8 @@ fn collapsed_groups_hide_their_items(cx: &mut TestAppContext) {
             file("cherry.txt", 1),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\g");
-    wait_until(cx, &view, "load", loaded(r"C:\g"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/g");
+    wait_until(cx, &view, "load", loaded("C:/g"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.group_rows = true, cx));
     });
@@ -1197,9 +1197,9 @@ fn collapsed_groups_hide_their_items(cx: &mut TestAppContext) {
 
     // A new folder starts with every section open.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\g"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/g"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "reload", loaded(r"C:\g"));
+    wait_until(cx, &view, "reload", loaded("C:/g"));
     assert_eq!(rows(cx), Some(9));
 }
 
@@ -1208,11 +1208,11 @@ fn collapsed_groups_hide_their_items(cx: &mut TestAppContext) {
 fn the_group_chevron_collapses_without_selecting(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\g",
+        "C:/g",
         vec![dir("docs"), file("apple.txt", 1), file("banana.txt", 1)],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\g");
-    wait_until(cx, &view, "load", loaded(r"C:\g"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/g");
+    wait_until(cx, &view, "load", loaded("C:/g"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.group_rows = true, cx));
     });
@@ -1243,13 +1243,13 @@ fn the_group_chevron_collapses_without_selecting(cx: &mut TestAppContext) {
 fn search_results_sort_by_header_clicks(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\sr",
+        "C:/sr",
         vec![dir("docs"), dir("src"), file("report_mid.txt", 20)],
     );
-    fs.insert_dir(r"C:\sr\docs", vec![file("report_big.txt", 900)]);
-    fs.insert_dir(r"C:\sr\src", vec![file("report_small.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\sr");
-    wait_until(cx, &view, "load", loaded(r"C:\sr"));
+    fs.insert_dir("C:/sr/docs", vec![file("report_big.txt", 900)]);
+    fs.insert_dir("C:/sr/src", vec![file("report_small.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/sr");
+    wait_until(cx, &view, "load", loaded("C:/sr"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("report");
     wait_until(cx, &view, "results", |v| final_hits(v).len() == 3);
@@ -1315,7 +1315,7 @@ fn grouped_by_date_folders_join_their_sections(cx: &mut TestAppContext) {
     let at = |name: &str, kind, t| Entry::new(name, kind, 1, Some(t), 0);
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\d",
+        "C:/d",
         vec![
             at("new.txt", EntryKind::File, now),
             at("new-dir", EntryKind::Dir, now),
@@ -1323,8 +1323,8 @@ fn grouped_by_date_folders_join_their_sections(cx: &mut TestAppContext) {
             at("old-dir", EntryKind::Dir, old),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
     let sort = |cx: &mut gpui::VisualTestContext, ascending: bool| {
         view.update(cx, |v, cx| {
             v.set_sort(SortSpec::by(SortColumn::Modified, ascending, false), cx);
@@ -1412,15 +1412,15 @@ fn sections_follow_a_rename(cx: &mut TestAppContext) {
     use crate::explorer::groups::Row;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\g",
+        "C:/g",
         vec![
             file("apple.txt", 1),
             file("banana.zip", 1),
             file("zebra.part", 1),
         ],
     );
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\g");
-    wait_until(cx, &view, "load", loaded(r"C:\g"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/g");
+    wait_until(cx, &view, "load", loaded("C:/g"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.group_rows = true, cx));
     });
@@ -1445,7 +1445,7 @@ fn sections_follow_a_rename(cx: &mut TestAppContext) {
     };
     assert_eq!(headers(cx), names(&[("A", 1), ("B", 1), ("Z", 1)]));
     // A download finishing: "zebra.part" becomes "banana2.zip".
-    let dir = std::path::Path::new(r"C:\g");
+    let dir = std::path::Path::new("C:/g");
     fs.remove(dir, "zebra.part");
     fs.add_file(dir, "banana2.zip", 1);
     fs.emit_changed(dir, &["zebra.part", "banana2.zip"]);
@@ -1461,9 +1461,9 @@ fn sections_follow_a_rename(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_icon_grid_has_equal_margins_and_clicks_still_hit_tiles(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\many", 60);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
-    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    fs.insert_many("C:/many", 60);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/many");
+    wait_until(cx, &view, "load", loaded("C:/many"));
     for width in [700., 913., 1100., 1337.] {
         cx.simulate_resize(gpui::size(px(width), px(800.)));
         for keys in [
@@ -1515,9 +1515,9 @@ fn the_icon_grid_has_equal_margins_and_clicks_still_hit_tiles(cx: &mut TestAppCo
 #[gpui::test]
 fn a_narrow_icon_grid_keeps_one_clickable_column(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\many", 10);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\many");
-    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    fs.insert_many("C:/many", 10);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/many");
+    wait_until(cx, &view, "load", loaded("C:/many"));
     cx.simulate_keystrokes("ctrl-shift-1");
     cx.simulate_resize(gpui::size(px(300.), px(800.)));
     cx.update(|window, _| window.refresh());

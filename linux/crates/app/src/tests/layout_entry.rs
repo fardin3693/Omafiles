@@ -14,7 +14,7 @@ use crate::settings::{
     NavPlace, Settings, SettingsStore, SidebarSection, TabLayout, TabStripPlace,
 };
 
-const HERE: &str = r"C:\w\sub";
+const HERE: &str = "C:/w/sub";
 
 fn settle(cx: &mut VisualTestContext) {
     for _ in 0..4 {
@@ -52,7 +52,7 @@ fn click(cx: &mut VisualTestContext, selector: &str) {
 /// A window on [`HERE`], tall enough for the longest Settings page, the editor's tip seen.
 fn open(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![file("f0.txt", 1), dir("sub")]);
+    fs.insert_dir("C:/w", vec![file("f0.txt", 1), dir("sub")]);
     fs.insert_many(HERE, 2);
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), HERE);
     let view = ws.update(cx, |ws, _| ws.active_view().clone());

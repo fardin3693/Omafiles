@@ -8,7 +8,7 @@ use super::*;
 use crate::media::MediaKey;
 use crate::settings::SettingsStore;
 
-const DIR: &str = r"C:\pics746";
+const DIR: &str = "C:/pics746";
 
 /// Waits for the photo's thumbnail at the current icon size and returns its decoded width.
 fn thumbnail_width(view: &Entity<Explorer>, cx: &mut VisualTestContext, keys: &str) -> i32 {
@@ -77,7 +77,7 @@ fn box_and_under_orders(cx: &mut VisualTestContext, check: Bounds<Pixels>) -> (u
 fn check_box_draws_over_the_thumbnail(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(DIR, vec![file("photo.png", 100)]);
-    fs.set_content(r"C:\pics746\photo.png", png_bytes(400, 400));
+    fs.set_content("C:/pics746/photo.png", png_bytes(400, 400));
     let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), DIR);
     wait_until(cx, &view, "load", loaded(DIR));
     cx.update(|_, cx| {

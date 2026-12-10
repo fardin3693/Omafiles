@@ -36,16 +36,16 @@ pub(super) fn start_paste<'a>(
     shell: &Arc<FakeShell>,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![file("a.txt", 1)]);
-    fs.insert_dir(r"C:\q2", vec![]);
-    let (view, cx) = setup(cx, fs, Arc::clone(shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.insert_dir("C:/q", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/q2", vec![]);
+    let (view, cx) = setup(cx, fs, Arc::clone(shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     cx.simulate_keystrokes("down ctrl-c");
     wait_shell("put on clipboard", || shell.clipboard().is_some());
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\q2"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/q2"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "load q2", loaded(r"C:\q2"));
+    wait_until(cx, &view, "load q2", loaded("C:/q2"));
     cx.simulate_keystrokes("ctrl-v");
     wait_until(cx, &view, "paste running", |v| v.running.count() == 1);
     wait_shell("copy started", || !shell.ops().is_empty());
@@ -108,12 +108,12 @@ fn a_long_operation_shows_the_progress_toast_after_two_seconds(cx: &mut TestAppC
 #[gpui::test]
 fn recycling_still_offers_undo(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\qr");
+    let dir_path = Path::new("C:/qr");
     fs.insert_dir(dir_path, vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\qr");
-    wait_until(cx, &view, "load", loaded(r"C:\qr"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/qr");
+    wait_until(cx, &view, "load", loaded("C:/qr"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("down delete");
@@ -142,12 +142,12 @@ fn recycling_still_offers_undo(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_permanent_delete_shows_no_toast(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\qp");
+    let dir_path = Path::new("C:/qp");
     fs.insert_dir(dir_path, vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\qp");
-    wait_until(cx, &view, "load", loaded(r"C:\qp"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/qp");
+    wait_until(cx, &view, "load", loaded("C:/qp"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("down shift-delete enter");
@@ -162,17 +162,17 @@ fn a_permanent_delete_shows_no_toast(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_failed_operation_still_shows_its_error(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\qf");
+    let dir_path = Path::new("C:/qf");
     fs.insert_dir(dir_path, vec![file("locked.docx", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     shell.fail_delete.lock().push((
-        PathBuf::from(r"C:\qf\locked.docx"),
+        PathBuf::from("C:/qf/locked.docx"),
         FailReason::InUse,
         Vec::new(),
     ));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\qf");
-    wait_until(cx, &view, "load", loaded(r"C:\qf"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/qf");
+    wait_until(cx, &view, "load", loaded("C:/qf"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("down delete");
@@ -191,12 +191,12 @@ fn a_failed_operation_still_shows_its_error(cx: &mut TestAppContext) {
 #[gpui::test]
 fn undo_and_redo_are_quiet_but_say_when_nothing_happens(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\qu");
+    let dir_path = Path::new("C:/qu");
     fs.insert_dir(dir_path, vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\qu");
-    wait_until(cx, &view, "load", loaded(r"C:\qu"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/qu");
+    wait_until(cx, &view, "load", loaded("C:/qu"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("down delete");
@@ -229,10 +229,10 @@ fn undo_and_redo_are_quiet_but_say_when_nothing_happens(cx: &mut TestAppContext)
 #[gpui::test]
 fn copying_to_the_clipboard_shows_no_toast(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\qc", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/qc", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\qc");
-    wait_until(cx, &view, "load", loaded(r"C:\qc"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/qc");
+    wait_until(cx, &view, "load", loaded("C:/qc"));
     cx.simulate_keystrokes("down ctrl-x");
     wait_shell("put on clipboard", || shell.clipboard().is_some());
     cx.run_until_parked();

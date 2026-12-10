@@ -22,7 +22,7 @@ fn services(fs: &Arc<FakeFs>) -> Services {
 
 fn fake_fs() -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b", r"C:\c", r"C:\d"] {
+    for dir in ["C:/a", "C:/b", "C:/c", "C:/d"] {
         fs.insert_many(dir, 1);
     }
     fs
@@ -145,8 +145,8 @@ fn two_saved_windows(cx: &mut TestAppContext, single_window: bool) {
         s.start_location = StartLocation::LastSession;
         s.single_window = single_window;
         s.session_windows = vec![
-            saved_window(&[r"C:\a", r"C:\b"], None),
-            saved_window(&[r"C:\c"], None),
+            saved_window(&["C:/a", "C:/b"], None),
+            saved_window(&["C:/c"], None),
         ];
     });
 }
@@ -178,9 +178,9 @@ fn saved_window(paths: &[&str], place: Option<WindowPlace>) -> SessionWindow {
 #[gpui::test]
 fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.start_location = StartLocation::HomePage);
     let services = services(&fs);
@@ -190,14 +190,14 @@ fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppCont
         crate::open_request::handle_open(
             cx,
             &services,
-            request(Some(r"C:\b"), false),
+            request(Some("C:/b"), false),
             Instant::now(),
         )
     });
     assert!(handled);
     cx.run_until_parked();
     assert_eq!(workspaces(cx).len(), 1, "no second window");
-    assert_eq!(tabs_of(window, cx), [Some(p(r"C:\a")), Some(p(r"C:\b"))]);
+    assert_eq!(tabs_of(window, cx), [Some(p("C:/a")), Some(p("C:/b"))]);
 
     // Win+E or Arke started again: a tab on Home, where new windows open.
     let handled = cx.update(|cx| {
@@ -214,7 +214,7 @@ fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppCont
         crate::open_request::handle_open(
             cx,
             &services,
-            request(Some(r"C:\c"), true),
+            request(Some("C:/c"), true),
             Instant::now(),
         )
     });
@@ -222,7 +222,7 @@ fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppCont
     cx.run_until_parked();
     let windows = workspaces(cx);
     assert_eq!(windows.len(), 2, "a window of its own");
-    assert_eq!(tabs_of(windows[1], cx), [Some(p(r"C:\c"))]);
+    assert_eq!(tabs_of(windows[1], cx), [Some(p("C:/c"))]);
     assert_eq!(
         tabs_of(window, cx).len(),
         3,
@@ -234,9 +234,9 @@ fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppCont
 #[gpui::test]
 fn with_single_window_off_each_folder_gets_a_window(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = services(&fs);
@@ -244,7 +244,7 @@ fn with_single_window_off_each_folder_gets_a_window(cx: &mut TestAppContext) {
         crate::open_request::handle_open(
             cx,
             &services,
-            request(Some(r"C:\b"), false),
+            request(Some("C:/b"), false),
             Instant::now(),
         )
     });
@@ -252,8 +252,8 @@ fn with_single_window_off_each_folder_gets_a_window(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let windows = workspaces(cx);
     assert_eq!(windows.len(), 2);
-    assert_eq!(tabs_of(windows[0], cx), [Some(p(r"C:\a"))]);
-    assert_eq!(tabs_of(windows[1], cx), [Some(p(r"C:\b"))]);
+    assert_eq!(tabs_of(windows[0], cx), [Some(p("C:/a"))]);
+    assert_eq!(tabs_of(windows[1], cx), [Some(p("C:/b"))]);
 }
 
 /// What "Open folders in Arke" asks for: from the early path (File Explorer's launcher ended) or
@@ -323,9 +323,9 @@ fn selection(cx: &mut TestAppContext, view: &Entity<Explorer>) -> Vec<String> {
 #[gpui::test]
 fn a_late_explorer_window_uses_the_early_tab_once(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = services(&fs);
@@ -334,39 +334,39 @@ fn a_late_explorer_window_uses_the_early_tab_once(cx: &mut TestAppContext) {
     };
 
     let before = window_ids(cx);
-    let early = opened_window(cx, &before, |cx| open(cx, taken_over(r"C:\b", &[], true)));
-    let view = loaded_view(cx, early, r"C:\b");
+    let early = opened_window(cx, &before, |cx| open(cx, taken_over("C:/b", &[], true)));
+    let view = loaded_view(cx, early, "C:/b");
 
     // The window comes anyway, with the item selected.
-    assert!(open(cx, taken_over(r"C:\b", &["file_000000.txt"], false)));
+    assert!(open(cx, taken_over("C:/b", &["file_000000.txt"], false)));
     cx.run_until_parked();
     assert_eq!(workspaces(cx).len(), 2, "no window of its own");
-    assert_eq!(tabs_of(early, cx), [Some(p(r"C:\b"))], "no second tab");
+    assert_eq!(tabs_of(early, cx), [Some(p("C:/b"))], "no second tab");
     until(cx, "the window's selection", |cx| {
         cx.update(|cx| selected_names(view.read(cx)) == ["file_000000.txt"])
     });
     // The mark is used up: the next window on it opens as usual.
-    assert!(open(cx, taken_over(r"C:\b", &[], false)));
+    assert!(open(cx, taken_over("C:/b", &[], false)));
     cx.run_until_parked();
     assert_eq!(workspaces(cx).len(), 3, "a window as usual");
 
     // A tab that goes elsewhere loses its mark, even once it is back.
     let before = window_ids(cx);
-    let early = opened_window(cx, &before, |cx| open(cx, taken_over(r"C:\c", &[], true)));
-    let view = loaded_view(cx, early, r"C:\c");
+    let early = opened_window(cx, &before, |cx| open(cx, taken_over("C:/c", &[], true)));
+    let view = loaded_view(cx, early, "C:/c");
     cx.update(|cx| {
         view.update(cx, |v, cx| {
-            v.navigate(p(r"C:\d"), arke_core::NavKind::New, cx);
+            v.navigate(p("C:/d"), arke_core::NavKind::New, cx);
         });
     });
-    let _ = loaded_view(cx, early, r"C:\d");
+    let _ = loaded_view(cx, early, "C:/d");
     cx.update(|cx| {
         view.update(cx, |v, cx| {
-            v.navigate(p(r"C:\c"), arke_core::NavKind::New, cx);
+            v.navigate(p("C:/c"), arke_core::NavKind::New, cx);
         });
     });
-    let _ = loaded_view(cx, early, r"C:\c");
-    assert!(open(cx, taken_over(r"C:\c", &[], false)));
+    let _ = loaded_view(cx, early, "C:/c");
+    assert!(open(cx, taken_over("C:/c", &[], false)));
     cx.run_until_parked();
     assert_eq!(workspaces(cx).len(), 5, "not marked any more");
 }
@@ -377,9 +377,9 @@ fn a_late_explorer_window_uses_the_early_tab_once(cx: &mut TestAppContext) {
 #[gpui::test]
 fn two_quick_launches_each_get_their_own_merge(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = services(&fs);
@@ -388,15 +388,15 @@ fn two_quick_launches_each_get_their_own_merge(cx: &mut TestAppContext) {
     };
 
     let before = window_ids(cx);
-    let one = opened_window(cx, &before, |cx| open(cx, taken_over(r"C:\b", &[], true)));
+    let one = opened_window(cx, &before, |cx| open(cx, taken_over("C:/b", &[], true)));
     let before = window_ids(cx);
-    let two = opened_window(cx, &before, |cx| open(cx, taken_over(r"C:\b", &[], true)));
-    let one_view = loaded_view(cx, one, r"C:\b");
-    let two_view = loaded_view(cx, two, r"C:\b");
+    let two = opened_window(cx, &before, |cx| open(cx, taken_over("C:/b", &[], true)));
+    let one_view = loaded_view(cx, one, "C:/b");
+    let two_view = loaded_view(cx, two, "C:/b");
     assert_eq!(workspaces(cx).len(), 3);
 
     // The second launch's window, with its item selected: the newest mark.
-    assert!(open(cx, taken_over(r"C:\b", &["file_000000.txt"], false)));
+    assert!(open(cx, taken_over("C:/b", &["file_000000.txt"], false)));
     cx.run_until_parked();
     assert_eq!(workspaces(cx).len(), 3, "no duplicate");
     until(cx, "the second tab's selection", |cx| {
@@ -408,13 +408,13 @@ fn two_quick_launches_each_get_their_own_merge(cx: &mut TestAppContext) {
     );
 
     // One more on it goes to the first launch's tab, whose mark is left; then none are.
-    assert!(open(cx, taken_over(r"C:\b", &["file_000000.txt"], false)));
+    assert!(open(cx, taken_over("C:/b", &["file_000000.txt"], false)));
     cx.run_until_parked();
     assert_eq!(workspaces(cx).len(), 3);
     until(cx, "the first tab's selection", |cx| {
         cx.update(|cx| selected_names(one_view.read(cx)) == ["file_000000.txt"])
     });
-    assert!(open(cx, taken_over(r"C:\b", &[], false)));
+    assert!(open(cx, taken_over("C:/b", &[], false)));
     cx.run_until_parked();
     assert_eq!(
         workspaces(cx).len(),
@@ -458,14 +458,14 @@ fn answer(cx: &mut TestAppContext, reply: &flume::Receiver<bool>) -> bool {
 #[gpui::test]
 fn an_unchecked_folder_opens_only_once_it_is_found(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = services(&fs);
 
-    for missing in [r"C:\missing", r"C:\b\file_000000.txt"] {
+    for missing in ["C:/missing", "C:/b/file_000000.txt"] {
         let (request, reply) = unchecked(missing);
         cx.update(|cx| crate::open_request::answer_taken_over(cx, &services, request));
         assert!(!answer(cx, &reply), "{missing}: given back");
@@ -474,7 +474,7 @@ fn an_unchecked_folder_opens_only_once_it_is_found(cx: &mut TestAppContext) {
     }
 
     // Nobody waits any more: File Explorer has it already.
-    let (request, reply) = unchecked(r"C:\c");
+    let (request, reply) = unchecked("C:/c");
     drop(reply);
     cx.update(|cx| crate::open_request::answer_taken_over(cx, &services, request));
     let deadline = Instant::now() + Duration::from_millis(500);
@@ -485,11 +485,11 @@ fn an_unchecked_folder_opens_only_once_it_is_found(cx: &mut TestAppContext) {
     assert_eq!(workspaces(cx).len(), 1, "not opened behind File Explorer");
 
     let before = window_ids(cx);
-    let (request, reply) = unchecked(r"C:\b");
+    let (request, reply) = unchecked("C:/b");
     cx.update(|cx| crate::open_request::answer_taken_over(cx, &services, request));
     assert!(answer(cx, &reply), "found and opened");
     let window = opened_window(cx, &before, |_| true);
-    let _ = loaded_view(cx, window, r"C:\b");
+    let _ = loaded_view(cx, window, "C:/b");
     assert_eq!(workspaces(cx).len(), 2);
 }
 
@@ -498,7 +498,7 @@ fn an_unchecked_folder_opens_only_once_it_is_found(cx: &mut TestAppContext) {
 #[gpui::test]
 fn every_open_window_is_saved_and_closing_one_drops_only_it(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    let (_, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (_, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = services(&fs);
@@ -506,7 +506,7 @@ fn every_open_window_is_saved_and_closing_one_drops_only_it(cx: &mut TestAppCont
         crate::open_request::handle_open(
             cx,
             &services,
-            request(Some(r"C:\b"), true),
+            request(Some("C:/b"), true),
             Instant::now(),
         )
     });
@@ -516,7 +516,7 @@ fn every_open_window_is_saved_and_closing_one_drops_only_it(cx: &mut TestAppCont
     // A tab more in the first window changes only its part of the session.
     windows[0]
         .update(cx, |ws, window, cx| {
-            ws.open_tab(p(r"C:\c"), 1, true, window, cx);
+            ws.open_tab(p("C:/c"), 1, true, window, cx);
         })
         .unwrap();
     cx.run_until_parked();
@@ -527,7 +527,7 @@ fn every_open_window_is_saved_and_closing_one_drops_only_it(cx: &mut TestAppCont
     };
     let mut all: Vec<Vec<PathBuf>> = saved.iter().map(tabs).collect();
     all.sort();
-    assert_eq!(all, [vec![p(r"C:\a"), p(r"C:\c")], vec![p(r"C:\b")]]);
+    assert_eq!(all, [vec![p("C:/a"), p("C:/c")], vec![p("C:/b")]]);
     assert!(
         saved.iter().all(|w| w.place.is_some()),
         "each window's place"
@@ -538,14 +538,14 @@ fn every_open_window_is_saved_and_closing_one_drops_only_it(cx: &mut TestAppCont
         .update(cx, |_, window, _| window.remove_window())
         .unwrap();
     cx.run_until_parked();
-    assert_eq!(saved_firsts(cx), [p(r"C:\a")]);
+    assert_eq!(saved_firsts(cx), [p("C:/a")]);
     // Closing the last one keeps it for the next start.
     windows[0]
         .update(cx, |_, window, _| window.remove_window())
         .unwrap();
     cx.run_until_parked();
     assert!(workspaces(cx).is_empty());
-    assert_eq!(saved_firsts(cx), [p(r"C:\a")]);
+    assert_eq!(saved_firsts(cx), [p("C:/a")]);
     let session = cx.update(|cx| SettingsStore::global(cx).read(cx).settings.session.clone());
     assert_eq!(session.tabs.len(), 2, "what older versions read too");
 }
@@ -574,9 +574,9 @@ fn last_tabs_restores_every_window(cx: &mut TestAppContext) {
     settings(cx, |s| {
         s.start_location = StartLocation::LastSession;
         s.session_windows = vec![
-            saved_window(&[r"C:\a", r"C:\b"], None),
-            saved_window(&[r"C:\c"], Some(place)),
-            saved_window(&[r"C:\d"], None),
+            saved_window(&["C:/a", "C:/b"], None),
+            saved_window(&["C:/c"], Some(place)),
+            saved_window(&["C:/d"], None),
         ];
     });
     let services = services(&fs);
@@ -591,13 +591,13 @@ fn last_tabs_restores_every_window(cx: &mut TestAppContext) {
     assert_eq!(
         all,
         [
-            vec![Some(p(r"C:\a")), Some(p(r"C:\b"))],
-            vec![Some(p(r"C:\c"))],
-            vec![Some(p(r"C:\d"))],
+            vec![Some(p("C:/a")), Some(p("C:/b"))],
+            vec![Some(p("C:/c"))],
+            vec![Some(p("C:/d"))],
         ]
     );
     // Saved again in the same order, the front window first.
-    assert_eq!(saved_firsts(cx), [p(r"C:\a"), p(r"C:\c"), p(r"C:\d")]);
+    assert_eq!(saved_firsts(cx), [p("C:/a"), p("C:/c"), p("C:/d")]);
     let saved = saved_windows(cx);
     assert_eq!(
         saved[1].place.as_ref().map(|p| (p.x, p.width)),
@@ -623,7 +623,7 @@ fn last_tabs_restores_every_window_when_settings_arrive_late(cx: &mut TestAppCon
         cx.add_window_view(move |window, cx| {
             Workspace::new(
                 services,
-                p(r"C:\a"),
+                p("C:/a"),
                 true,
                 None,
                 None,
@@ -637,8 +637,8 @@ fn last_tabs_restores_every_window_when_settings_arrive_late(cx: &mut TestAppCon
     settings(cx, |s| {
         s.start_location = StartLocation::LastSession;
         s.session_windows = vec![
-            saved_window(&[r"C:\b", r"C:\c"], None),
-            saved_window(&[r"C:\d"], None),
+            saved_window(&["C:/b", "C:/c"], None),
+            saved_window(&["C:/d"], None),
         ];
     });
     settle(cx);
@@ -651,10 +651,10 @@ fn last_tabs_restores_every_window_when_settings_arrive_late(cx: &mut TestAppCon
     );
     assert_eq!(
         tabs_of(windows[0], cx),
-        [Some(p(r"C:\b")), Some(p(r"C:\c"))]
+        [Some(p("C:/b")), Some(p("C:/c"))]
     );
-    assert_eq!(tabs_of(windows[1], cx), [Some(p(r"C:\d"))]);
-    assert_eq!(saved_firsts(cx), [p(r"C:\b"), p(r"C:\d")]);
+    assert_eq!(tabs_of(windows[1], cx), [Some(p("C:/d"))]);
+    assert_eq!(saved_firsts(cx), [p("C:/b"), p("C:/d")]);
 }
 
 /// "Show in folder" or "Open folder with Arke" while Arke isn't running: the first window opens
@@ -670,22 +670,22 @@ fn a_folder_from_outside_with_no_window_brings_back_the_last_session(cx: &mut Te
         crate::open_request::handle_open(
             cx,
             &services,
-            request(Some(r"C:\d"), false),
+            request(Some("C:/d"), false),
             Instant::now(),
         )
     });
     assert!(handled);
     settle(cx);
     assert_eq!(workspaces(cx).len(), 2);
-    let front = window_on(cx, r"C:\a");
+    let front = window_on(cx, "C:/a");
     assert_eq!(
         tabs_of(front, cx),
-        [Some(p(r"C:\a")), Some(p(r"C:\b")), Some(p(r"C:\d"))]
+        [Some(p("C:/a")), Some(p("C:/b")), Some(p("C:/d"))]
     );
-    assert_eq!(active_tab(front, cx), Some(p(r"C:\d")));
-    assert_eq!(tabs_of(window_on(cx, r"C:\c"), cx), [Some(p(r"C:\c"))]);
+    assert_eq!(active_tab(front, cx), Some(p("C:/d")));
+    assert_eq!(tabs_of(window_on(cx, "C:/c"), cx), [Some(p("C:/c"))]);
     assert_eq!(last_active(cx), Some(front.into()));
-    assert_eq!(saved_firsts(cx), [p(r"C:\a"), p(r"C:\c")]);
+    assert_eq!(saved_firsts(cx), [p("C:/a"), p("C:/c")]);
 }
 
 /// Single window mode off: the folder gets a window of its own, in front of the last session's.
@@ -696,19 +696,19 @@ fn with_single_window_off_the_folder_opens_in_front_of_the_last_session(cx: &mut
     two_saved_windows(cx, false);
     let services = services(&fs);
     let opened = cx.update(|cx| {
-        crate::app_windows::open_explorer(cx, &services, Some(p(r"C:\d")), None, Instant::now())
+        crate::app_windows::open_explorer(cx, &services, Some(p("C:/d")), None, Instant::now())
     });
     assert!(opened);
     settle(cx);
     assert_eq!(workspaces(cx).len(), 3);
-    let asked = window_on(cx, r"C:\d");
-    assert_eq!(tabs_of(asked, cx), [Some(p(r"C:\d"))]);
+    let asked = window_on(cx, "C:/d");
+    assert_eq!(tabs_of(asked, cx), [Some(p("C:/d"))]);
     assert_eq!(
-        tabs_of(window_on(cx, r"C:\a"), cx),
-        [Some(p(r"C:\a")), Some(p(r"C:\b"))]
+        tabs_of(window_on(cx, "C:/a"), cx),
+        [Some(p("C:/a")), Some(p("C:/b"))]
     );
     assert_eq!(last_active(cx), Some(asked.into()));
-    assert_eq!(saved_firsts(cx), [p(r"C:\d"), p(r"C:\a"), p(r"C:\c")]);
+    assert_eq!(saved_firsts(cx), [p("C:/d"), p("C:/a"), p("C:/c")]);
 }
 
 /// Win+E (File Explorer's Home) with no window open is Arke starting: the last session, without
@@ -728,10 +728,10 @@ fn win_e_with_no_window_open_brings_back_the_last_session(cx: &mut TestAppContex
     assert!(handled);
     settle(cx);
     assert_eq!(workspaces(cx).len(), 2);
-    let front = window_on(cx, r"C:\a");
-    assert_eq!(tabs_of(front, cx), [Some(p(r"C:\a")), Some(p(r"C:\b"))]);
+    let front = window_on(cx, "C:/a");
+    assert_eq!(tabs_of(front, cx), [Some(p("C:/a")), Some(p("C:/b"))]);
     assert_eq!(page_of(front, cx), None);
-    assert_eq!(saved_firsts(cx), [p(r"C:\a"), p(r"C:\c")]);
+    assert_eq!(saved_firsts(cx), [p("C:/a"), p("C:/c")]);
 }
 
 /// The "Search this PC" key with no window open, new windows opening to Home: the window opens on
@@ -759,7 +759,7 @@ fn a_folder_opened_before_the_settings_are_read_keeps_the_last_session(cx: &mut 
     no_window_yet(cx);
     let services = services(&fs);
     let opened = cx.update(|cx| {
-        crate::app_windows::open_explorer(cx, &services, Some(p(r"C:\d")), None, Instant::now())
+        crate::app_windows::open_explorer(cx, &services, Some(p("C:/d")), None, Instant::now())
     });
     assert!(opened);
     cx.run_until_parked();
@@ -769,15 +769,15 @@ fn a_folder_opened_before_the_settings_are_read_keeps_the_last_session(cx: &mut 
     assert_eq!(workspaces(cx).len(), 2);
     assert_eq!(
         tabs_of(window, cx),
-        [Some(p(r"C:\a")), Some(p(r"C:\b")), Some(p(r"C:\d"))]
+        [Some(p("C:/a")), Some(p("C:/b")), Some(p("C:/d"))]
     );
     assert_eq!(
         active_tab(window, cx),
-        Some(p(r"C:\d")),
+        Some(p("C:/d")),
         "the folder in front"
     );
-    assert_eq!(tabs_of(window_on(cx, r"C:\c"), cx), [Some(p(r"C:\c"))]);
-    assert_eq!(saved_firsts(cx), [p(r"C:\a"), p(r"C:\c")]);
+    assert_eq!(tabs_of(window_on(cx, "C:/c"), cx), [Some(p("C:/c"))]);
+    assert_eq!(saved_firsts(cx), [p("C:/a"), p("C:/c")]);
 }
 
 /// Windows activates a maximized window when it shows it, even one opened behind, a moment after
@@ -802,17 +802,17 @@ fn the_front_window_stays_in_front_when_windows_behind_activate(cx: &mut TestApp
     settings(cx, |s| {
         s.start_location = StartLocation::LastSession;
         s.session_windows = vec![
-            saved_window(&[r"C:\a"], None),
-            saved_window(&[r"C:\b"], None),
-            saved_window(&[r"C:\c"], None),
+            saved_window(&["C:/a"], None),
+            saved_window(&["C:/b"], None),
+            saved_window(&["C:/c"], None),
         ];
     });
     let services = services(&fs);
     cx.update(|cx| crate::app_windows::open_explorer(cx, &services, None, None, Instant::now()));
     settle(cx);
-    let front = window_on(cx, r"C:\a");
+    let front = window_on(cx, "C:/a");
     assert_eq!(last_active(cx), Some(front.into()));
-    assert_eq!(saved_firsts(cx), [p(r"C:\a"), p(r"C:\b"), p(r"C:\c")]);
+    assert_eq!(saved_firsts(cx), [p("C:/a"), p("C:/b"), p("C:/c")]);
 }
 
 /// A second `arke.exe` waits for its answer for 2 s, then opens a window of its own: the request
@@ -825,7 +825,7 @@ fn restoring_answers_after_the_front_window_and_opens_at_most_twenty(cx: &mut Te
     settings(cx, |s| {
         s.start_location = StartLocation::LastSession;
         s.session_windows = (0..25)
-            .map(|i| saved_window(&[[r"C:\a", r"C:\b", r"C:\c"][i % 3]], None))
+            .map(|i| saved_window(&[["C:/a", "C:/b", "C:/c"][i % 3]], None))
             .collect();
     });
     let services = services(&fs);
@@ -860,7 +860,7 @@ fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) 
     let (path, _guard) = settings_file("unread", saved);
     let store = cx.update(|cx| SettingsStore::reading_slowly(path.clone(), cx));
     store.update(cx, |s, cx| {
-        s.update(|st| st.remember(Path::new(r"C:\new")), cx);
+        s.update(|st| st.remember(Path::new("C:/new")), cx);
     });
     cx.executor().advance_clock(Duration::from_secs(2));
     cx.run_until_parked();
@@ -879,7 +879,7 @@ fn folders_visited_before_the_file_is_read_are_written_with_it(cx: &mut TestAppC
     let (path, _guard) = settings_file("late", r#"{"show_hidden": true, "recent": ["C:\\old"]}"#);
     let store = cx.update(|cx| SettingsStore::reading_slowly(path.clone(), cx));
     store.update(cx, |s, cx| {
-        s.update(|st| st.remember(Path::new(r"C:\new")), cx);
+        s.update(|st| st.remember(Path::new("C:/new")), cx);
     });
     cx.executor().advance_clock(Duration::from_secs(2));
     cx.run_until_parked();
@@ -899,7 +899,7 @@ fn folders_visited_before_the_file_is_read_are_written_with_it(cx: &mut TestAppC
     assert_eq!(written["show_hidden"], true, "{written}");
     assert_eq!(
         written["recent"],
-        serde_json::json!([r"C:\new", r"C:\old"]),
+        serde_json::json!(["C:/new", "C:/old"]),
         "{written}"
     );
 }
@@ -926,10 +926,10 @@ fn a_tab_pinned_then_closed_with_the_window_comes_back(cx: &mut TestAppContext) 
         settle(cx);
         workspaces(cx)[0]
     };
-    let window = open(cx, Some(r"C:\a"));
+    let window = open(cx, Some("C:/a"));
     window
         .update(cx, |ws, window, cx| {
-            ws.open_tab(p(r"C:\b"), 1, true, window, cx);
+            ws.open_tab(p("C:/b"), 1, true, window, cx);
         })
         .unwrap();
     settle(cx);
@@ -941,7 +941,7 @@ fn a_tab_pinned_then_closed_with_the_window_comes_back(cx: &mut TestAppContext) 
         let reopened = open(cx, None);
         let tabs = tabs_of(reopened, cx);
         // The last folder is the pinned tab's: one tab, pinned.
-        assert_eq!(tabs, [Some(p(r"C:\b"))], "round {round}");
+        assert_eq!(tabs, [Some(p("C:/b"))], "round {round}");
         cx.update(|cx| {
             let ws = reopened.read(cx).unwrap();
             assert!(
@@ -952,11 +952,11 @@ fn a_tab_pinned_then_closed_with_the_window_comes_back(cx: &mut TestAppContext) 
     }
     // The last folder is another one: it opens beside the pinned tab, which stays in front.
     window_close(cx);
-    settings(cx, |s| s.recent.insert(0, p(r"C:\c")));
+    settings(cx, |s| s.recent.insert(0, p("C:/c")));
     let reopened = open(cx, None);
     assert_eq!(
         tabs_of(reopened, cx),
-        [Some(p(r"C:\b")), Some(p(r"C:\c"))],
+        [Some(p("C:/b")), Some(p("C:/c"))],
         "the pinned tab, then the last folder"
     );
 }
@@ -999,8 +999,8 @@ fn pinned_tabs_come_back_when_last_tabs_is_off(cx: &mut TestAppContext) {
     settings(cx, |s| {
         s.start_location = StartLocation::Home;
         s.session_windows = vec![saved_window_with_pins(
-            &[r"C:\a", r"C:\b", r"C:\c"],
-            &[r"C:\a", r"C:\c"],
+            &["C:/a", "C:/b", "C:/c"],
+            &["C:/a", "C:/c"],
         )];
     });
     let services = services(&fs);
@@ -1017,9 +1017,9 @@ fn pinned_tabs_come_back_when_last_tabs_is_off(cx: &mut TestAppContext) {
     let window = windows[0];
     let tabs = tabs_of(window, cx);
     assert_eq!(tabs.len(), 3, "two pinned tabs and the start tab: {tabs:?}");
-    assert_eq!(tabs[..2], [Some(p(r"C:\a")), Some(p(r"C:\c"))]);
+    assert_eq!(tabs[..2], [Some(p("C:/a")), Some(p("C:/c"))]);
     // The unpinned tab stays closed.
-    assert!(!tabs.contains(&Some(p(r"C:\b"))));
+    assert!(!tabs.contains(&Some(p("C:/b"))));
     cx.update(|cx| {
         let ws = window.read(cx).unwrap();
         assert_eq!(pinned_tabs(ws, cx), [true, true, false]);
@@ -1036,13 +1036,13 @@ fn pinned_tabs_come_back_around_a_folder_asked_for(cx: &mut TestAppContext) {
     settings(cx, |s| {
         s.start_location = StartLocation::Home;
         s.session_windows = vec![saved_window_with_pins(
-            &[r"C:\a", r"C:\b", r"C:\c"],
-            &[r"C:\a", r"C:\c"],
+            &["C:/a", "C:/b", "C:/c"],
+            &["C:/a", "C:/c"],
         )];
     });
     let services = services(&fs);
     let opened = cx.update(|cx| {
-        crate::app_windows::open_explorer(cx, &services, Some(p(r"C:\d")), None, Instant::now())
+        crate::app_windows::open_explorer(cx, &services, Some(p("C:/d")), None, Instant::now())
     });
     assert!(opened);
     settle(cx);
@@ -1052,7 +1052,7 @@ fn pinned_tabs_come_back_around_a_folder_asked_for(cx: &mut TestAppContext) {
     let tabs = tabs_of(window, cx);
     assert_eq!(
         tabs,
-        [Some(p(r"C:\a")), Some(p(r"C:\c")), Some(p(r"C:\d"))],
+        [Some(p("C:/a")), Some(p("C:/c")), Some(p("C:/d"))],
         "pinned tabs, then the folder asked for"
     );
     cx.update(|cx| {
@@ -1069,7 +1069,7 @@ fn no_pinned_tabs_leaves_the_start_alone(cx: &mut TestAppContext) {
     no_window_yet(cx);
     settings(cx, |s| {
         s.start_location = StartLocation::Home;
-        s.session_windows = vec![saved_window(&[r"C:\a", r"C:\b"], None)];
+        s.session_windows = vec![saved_window(&["C:/a", "C:/b"], None)];
     });
     let services = services(&fs);
     assert!(cx.update(|cx| crate::app_windows::open_explorer(
@@ -1104,7 +1104,7 @@ fn a_pinned_tab_is_saved_when_last_tabs_is_off(cx: &mut TestAppContext) {
     let window = workspaces(cx)[0];
     window
         .update(cx, |ws, window, cx| {
-            ws.open_tab(p(r"C:\a"), 1, true, window, cx);
+            ws.open_tab(p("C:/a"), 1, true, window, cx);
             ws.toggle_pin(1, cx);
         })
         .unwrap();
@@ -1122,7 +1122,7 @@ fn a_pinned_tab_is_saved_when_last_tabs_is_off(cx: &mut TestAppContext) {
             .iter()
             .map(|t| t.panes.clone())
             .collect::<Vec<_>>(),
-        [vec![p(r"C:\a")]]
+        [vec![p("C:/a")]]
     );
 }
 
@@ -1133,12 +1133,12 @@ fn a_pinned_tab_is_saved_when_last_tabs_is_off(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    fs.insert_dir(r"C:\dl", vec![file("w.7z", 1), file("n.txt", 1)]);
+    fs.insert_dir("C:/dl", vec![file("w.7z", 1), file("n.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.arke_types.lock().push("7z".to_owned());
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = Services {
@@ -1152,8 +1152,8 @@ fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext)
     };
 
     let before = window_ids(cx);
-    let window = opened_window(cx, &before, |cx| open(cx, r"C:\dl\w.7z"));
-    let view = loaded_view(cx, window, r"C:\dl");
+    let window = opened_window(cx, &before, |cx| open(cx, "C:/dl/w.7z"));
+    let view = loaded_view(cx, window, "C:/dl");
     until(cx, "the file selected, with a note", |cx| {
         cx.update(|cx| {
             let v = view.read(cx);
@@ -1165,9 +1165,9 @@ fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext)
     assert!(note.contains(&*t!("error.opens_with_arke")), "{note}");
 
     let before = window_ids(cx);
-    let _ = opened_window(cx, &before, |cx| open(cx, r"C:\dl\n.txt"));
+    let _ = opened_window(cx, &before, |cx| open(cx, "C:/dl/n.txt"));
     until(cx, "n.txt opened", |_| !shell.opened.lock().is_empty());
-    assert_eq!(*shell.opened.lock(), [p(r"C:\dl\n.txt")]);
+    assert_eq!(*shell.opened.lock(), [p("C:/dl/n.txt")]);
 }
 
 /// #913's hard stop: the same folder asked for again and again within a few seconds (Arke and the
@@ -1178,9 +1178,9 @@ fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext)
 fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContext) {
     use arke_core::takeover::REPEAT_LIMIT;
     let fs = fake_fs();
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = services(&fs);
@@ -1191,7 +1191,7 @@ fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContex
 
     // All at once, as a loop sends them: well within the few seconds.
     let answers: Vec<bool> =
-        cx.update(|cx| (0..REPEAT_LIMIT + 3).map(|_| open(cx, r"C:\b")).collect());
+        cx.update(|cx| (0..REPEAT_LIMIT + 3).map(|_| open(cx, "C:/b")).collect());
     assert!(answers.iter().all(|handled| *handled), "{answers:?}");
     cx.run_until_parked();
     assert_eq!(
@@ -1200,7 +1200,7 @@ fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContex
         "no window past the limit"
     );
 
-    assert!(cx.update(|cx| open(cx, r"C:\c")));
+    assert!(cx.update(|cx| open(cx, "C:/c")));
     cx.run_until_parked();
     assert_eq!(
         workspaces(cx).len(),
@@ -1215,9 +1215,9 @@ fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContex
 fn a_taken_over_folder_that_keeps_coming_back_stays_in_file_explorer(cx: &mut TestAppContext) {
     use arke_core::takeover::REPEAT_LIMIT;
     let fs = fake_fs();
-    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
+    let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), "C:/a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
-    wait_until(vcx, &first, "a", loaded(r"C:\a"));
+    wait_until(vcx, &first, "a", loaded("C:/a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = services(&fs);
@@ -1227,7 +1227,7 @@ fn a_taken_over_folder_that_keeps_coming_back_stays_in_file_explorer(cx: &mut Te
             .map(|_| {
                 let (reply, answer) = flume::bounded(1);
                 let request = crate::platform::takeover::OpenRequest {
-                    target: arke_core::takeover::Target::Folder(p(r"C:\b")),
+                    target: arke_core::takeover::Target::Folder(p("C:/b")),
                     select: Vec::new(),
                     explorer_thread: 0,
                     early: false,

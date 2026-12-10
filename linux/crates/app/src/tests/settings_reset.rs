@@ -12,10 +12,10 @@ fn settings_with(
     change: impl FnOnce(&mut Settings) + 'static,
 ) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\r", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\r");
+    fs.insert_dir("C:/r", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/r");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(2400.)));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(change, cx));
@@ -178,7 +178,7 @@ fn the_reset_is_reached_by_keyboard_and_keeps_the_keyboard_on_the_row(cx: &mut T
 /// first.
 #[gpui::test]
 fn reset_all_asks_keeps_the_users_lists_and_can_be_undone(cx: &mut TestAppContext) {
-    let favorites = Some(vec![PathBuf::from(r"C:\r")]);
+    let favorites = Some(vec![PathBuf::from("C:/r")]);
     let kept = favorites.clone();
     let (_ws, cx) = settings_with(cx, move |s| {
         s.show_hidden = true;

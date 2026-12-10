@@ -20,7 +20,7 @@ fn settle(cx: &mut VisualTestContext) {
 }
 
 fn folder(ix: usize) -> String {
-    format!(r"C:\q{ix}\{NAME}")
+    format!("C:/q{ix}/{NAME}")
 }
 
 fn bounds(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> {

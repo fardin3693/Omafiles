@@ -9,12 +9,12 @@ use super::*;
 /// A folder of `a.txt` and `b.txt`, the cursor on `a.txt`.
 fn folder(cx: &mut TestAppContext) -> (Entity<Explorer>, Arc<FakeShell>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\d");
+    let dir_path = Path::new("C:/d");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
     wait_watcher(&fs, dir_path);
     (view, shell, cx)
 }
@@ -52,7 +52,7 @@ fn purged_a(view: &Entity<Explorer>, shell: &FakeShell, cx: &mut VisualTestConte
     assert_eq!(
         shell.ops(),
         [FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\d\a.txt")],
+            paths: vec![PathBuf::from("C:/d/a.txt")],
             recycle: false,
         }]
     );

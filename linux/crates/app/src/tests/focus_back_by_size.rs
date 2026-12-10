@@ -7,7 +7,7 @@ use super::*;
 #[gpui::test]
 fn the_folder_we_came_from_stays_selected_while_sizes_re_sort_the_list(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let root = Path::new(r"C:\sz");
+    let root = Path::new("C:/sz");
     let subs: Vec<String> = (0..40).map(|i| format!("d{i:02}")).collect();
     fs.insert_dir(root, subs.iter().map(|n| dir(n)).collect());
     for (i, name) in subs.iter().enumerate() {
@@ -15,8 +15,8 @@ fn the_folder_we_came_from_stays_selected_while_sizes_re_sort_the_list(cx: &mut 
         let bytes = if name == "d05" { 1 } else { 1000 + i as u64 };
         fs.insert_dir(root.join(name), vec![file("x", bytes)]);
     }
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\sz");
-    wait_until(cx, &view, "load", loaded(r"C:\sz"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/sz");
+    wait_until(cx, &view, "load", loaded("C:/sz"));
     let spec = SortSpec::by(SortColumn::Size, false, false);
     view.update(cx, |v, cx| v.set_sort(spec, cx));
     wait_until(cx, &view, "sizes", |v| !v.folder_sizes_computing());
@@ -25,9 +25,9 @@ fn the_folder_we_came_from_stays_selected_while_sizes_re_sort_the_list(cx: &mut 
     view.update(cx, |v, cx| {
         v.navigate(root.join("d05"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "d05", loaded(r"C:\sz\d05"));
+    wait_until(cx, &view, "d05", loaded("C:/sz/d05"));
     cx.simulate_keystrokes("alt-up");
-    wait_until(cx, &view, "back up", loaded(r"C:\sz"));
+    wait_until(cx, &view, "back up", loaded("C:/sz"));
     wait_until(cx, &view, "sizes again", |v| !v.folder_sizes_computing());
     cx.run_until_parked();
 

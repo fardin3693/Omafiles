@@ -11,11 +11,11 @@ use crate::folder_views::FolderViewStore;
 fn sized_folder(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\s",
+        "C:/s",
         vec![file("a.txt", 5), file("b.txt", 9), file("c.jpg", 1)],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\s");
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/s");
+    wait_until(cx, &view, "load", loaded("C:/s"));
     assert_eq!(
         view.update(cx, |v, _| names(v)),
         ["a.txt", "b.txt", "c.jpg"]
@@ -106,7 +106,7 @@ fn the_sort_flyout_sorts_the_list(cx: &mut TestAppContext) {
     let remembered = cx.update(|_, cx| {
         FolderViewStore::global(cx)
             .read(cx)
-            .peek(Path::new(r"C:\s"))
+            .peek(Path::new("C:/s"))
     });
     assert_eq!(
         remembered.map(|v| (v.column, v.ascending)),

@@ -17,8 +17,8 @@ fn search<'a>(
     query: &str,
     count: usize,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
-    let (view, cx) = setup(cx, fs, shell, r"C:\s");
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    let (view, cx) = setup(cx, fs, shell, "C:/s");
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input(query);
     wait_until(cx, &view, "search results", |v| {
@@ -36,7 +36,7 @@ fn search<'a>(
 fn four_hits() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\s",
+        "C:/s",
         vec![
             dir("a"),
             dir("b"),
@@ -44,9 +44,9 @@ fn four_hits() -> Arc<FakeFs> {
             file("other.txt", 1),
         ],
     );
-    fs.insert_dir(r"C:\s\a", vec![file("alpha_x.txt", 1)]);
-    fs.insert_dir(r"C:\s\b", vec![dir("deep"), file("beta_x.txt", 1)]);
-    fs.insert_dir(r"C:\s\b\deep", vec![file("delta_x.txt", 1)]);
+    fs.insert_dir("C:/s/a", vec![file("alpha_x.txt", 1)]);
+    fs.insert_dir("C:/s/b", vec![dir("deep"), file("beta_x.txt", 1)]);
+    fs.insert_dir("C:/s/b/deep", vec![file("delta_x.txt", 1)]);
     fs
 }
 
@@ -60,19 +60,19 @@ const GAMMA: &str = "gamma_x.txt";
 fn same_names() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\s",
+        "C:/s",
         vec![dir("docs"), dir("notes"), file("report_top.txt", 1)],
     );
-    fs.insert_dir(r"C:\s\docs", vec![file("report.txt", 1)]);
-    fs.insert_dir(r"C:\s\notes", vec![file("report.txt", 1)]);
+    fs.insert_dir("C:/s/docs", vec![file("report.txt", 1)]);
+    fs.insert_dir("C:/s/notes", vec![file("report.txt", 1)]);
     fs
 }
 
 /// The two `report.txt` from [`same_names`].
 fn both_reports() -> Vec<PathBuf> {
     vec![
-        PathBuf::from(r"C:\s\docs\report.txt"),
-        PathBuf::from(r"C:\s\notes\report.txt"),
+        PathBuf::from("C:/s/docs/report.txt"),
+        PathBuf::from("C:/s/notes/report.txt"),
     ]
 }
 
@@ -313,7 +313,7 @@ fn the_menu_and_drag_take_a_selection_from_two_folders(cx: &mut TestAppContext) 
     assert_eq!(dragged, both_reports());
     // A drag from a hit outside the selection takes only that hit.
     let other = view.update(cx, |v, _| v.drag_paths(top));
-    assert_eq!(other, [PathBuf::from(r"C:\s\report_top.txt")]);
+    assert_eq!(other, [PathBuf::from("C:/s/report_top.txt")]);
 
     // The command closed the menu (an Esc now would leave the search). Right-click outside the
     // selection selects only that hit.
@@ -328,9 +328,9 @@ fn the_menu_and_drag_take_a_selection_from_two_folders(cx: &mut TestAppContext) 
 fn a_drop_on_results_goes_only_into_a_folder_found(cx: &mut TestAppContext) {
     use gpui::{MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![dir("sub"), file("x_top.txt", 1)]);
-    fs.insert_dir(r"C:\s\sub", vec![dir("x_folder"), file("x_low.txt", 1)]);
-    fs.insert_dir(r"C:\s\sub\x_folder", vec![]);
+    fs.insert_dir("C:/s", vec![dir("sub"), file("x_top.txt", 1)]);
+    fs.insert_dir("C:/s/sub", vec![dir("x_folder"), file("x_low.txt", 1)]);
+    fs.insert_dir("C:/s/sub/x_folder", vec![]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = search(cx, fs, Arc::clone(&shell), "x_", 3);
     let folder = hit_index(&view, cx, r"sub\x_folder");
@@ -339,7 +339,7 @@ fn a_drop_on_results_goes_only_into_a_folder_found(cx: &mut TestAppContext) {
     view.update(cx, |v, _| {
         assert_eq!(
             v.drop_dir_for_test(folder),
-            Some((PathBuf::from(r"C:\s\sub\x_folder"), true))
+            Some((PathBuf::from("C:/s/sub/x_folder"), true))
         );
         assert_eq!(v.drop_dir_for_test(top), None);
     });
@@ -364,8 +364,8 @@ fn a_drop_on_results_goes_only_into_a_folder_found(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\s\x_top.txt")],
-            dest: PathBuf::from(r"C:\s\sub\x_folder"),
+            sources: vec![PathBuf::from("C:/s/x_top.txt")],
+            dest: PathBuf::from("C:/s/sub/x_folder"),
         }]
     );
 }
@@ -385,7 +385,7 @@ fn the_shelf_takes_every_selected_result(cx: &mut TestAppContext) {
             .collect()
     });
     let mut all = both_reports();
-    all.push(PathBuf::from(r"C:\s\report_top.txt"));
+    all.push(PathBuf::from("C:/s/report_top.txt"));
     assert_eq!(sorted(shelved), sorted(all));
     assert_eq!(
         view.update(cx, |v, _| v.notice.text.clone()),
@@ -418,8 +418,8 @@ fn double_click(cx: &mut VisualTestContext, selector: &'static str) {
 #[gpui::test]
 fn double_click_on_location_opens_the_folder(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![dir("docs"), file("other.txt", 1)]);
-    fs.insert_dir(r"C:\s\docs", vec![file("plan.txt", 1), file("zeta.txt", 1)]);
+    fs.insert_dir("C:/s", vec![dir("docs"), file("other.txt", 1)]);
+    fs.insert_dir("C:/s/docs", vec![file("plan.txt", 1), file("zeta.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = search(cx, fs, Arc::clone(&shell), "plan", 1);
 
@@ -434,7 +434,7 @@ fn double_click_on_location_opens_the_folder(cx: &mut TestAppContext) {
 
     double_click(cx, "name:plan.txt");
     wait_shell("opened", || !shell.opened.lock().is_empty());
-    assert_eq!(*shell.opened.lock(), [PathBuf::from(r"C:\s\docs\plan.txt")]);
+    assert_eq!(*shell.opened.lock(), [PathBuf::from("C:/s/docs/plan.txt")]);
     assert!(
         view.update(cx, |v, _| v.search.mode),
         "still in the results"
@@ -442,7 +442,7 @@ fn double_click_on_location_opens_the_folder(cx: &mut TestAppContext) {
     past_double_click_time(cx);
 
     double_click(cx, r"location:docs\plan.txt");
-    wait_until(cx, &view, "the hit's folder", loaded(r"C:\s\docs"));
+    wait_until(cx, &view, "the hit's folder", loaded("C:/s/docs"));
     view.update(cx, |v, _| {
         assert!(!v.search.mode);
         assert_eq!(selected_name(v).as_deref(), Some("plan.txt"));
@@ -464,7 +464,7 @@ fn a_result_menu_has_open_file_location(cx: &mut TestAppContext) {
     assert!(labels.contains(&here), "{labels:?}");
     assert!(labels.contains(&new_tab), "{labels:?}");
     run_command(&view, cx, MenuCommand::OpenHitLocation);
-    wait_until(cx, &view, "the hit's folder", loaded(r"C:\s\docs"));
+    wait_until(cx, &view, "the hit's folder", loaded("C:/s/docs"));
     view.update(cx, |v, _| {
         assert!(!v.search.mode, "the results are left");
         assert_eq!(selected_names(v), ["report.txt"]);
@@ -489,9 +489,9 @@ fn several_results_offer_only_the_new_tab_location(cx: &mut TestAppContext) {
 /// with its hits selected; a hit in the folder that was searched leaves the results in place.
 #[gpui::test]
 fn open_file_location_in_new_tab_opens_each_folder(cx: &mut TestAppContext) {
-    let (ws, cx) = setup_workspace(cx, same_names(), r"C:\s");
+    let (ws, cx) = setup_workspace(cx, same_names(), "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("report");
     wait_until(cx, &view, "search results", |v| final_hits(v).len() == 3);
@@ -514,17 +514,17 @@ fn open_file_location_in_new_tab_opens_each_folder(cx: &mut TestAppContext) {
             .cloned()
             .unwrap_or_else(|| panic!("a tab on {path}"))
     };
-    let docs = shown(r"C:\s\docs");
-    let notes = shown(r"C:\s\notes");
+    let docs = shown("C:/s/docs");
+    let notes = shown("C:/s/notes");
     wait_until(cx, &docs, "docs shown", |v| {
-        loaded(r"C:\s\docs")(v) && selected_names(v) == ["report.txt"]
+        loaded("C:/s/docs")(v) && selected_names(v) == ["report.txt"]
     });
     wait_until(cx, &notes, "notes shown", |v| {
-        loaded(r"C:\s\notes")(v) && selected_names(v) == ["report.txt"]
+        loaded("C:/s/notes")(v) && selected_names(v) == ["report.txt"]
     });
     // The searched folder itself: the opener's tab leaves the results with its hit selected.
     wait_until(cx, &view, "the searched folder", |v| {
-        loaded(r"C:\s")(v) && !v.search.mode && selected_names(v) == ["report_top.txt"]
+        loaded("C:/s")(v) && !v.search.mode && selected_names(v) == ["report_top.txt"]
     });
 }
 
@@ -533,16 +533,16 @@ fn open_file_location_in_new_tab_opens_each_folder(cx: &mut TestAppContext) {
 fn open_file_location_in_new_tab_stops_at_the_limit(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let folders: Vec<_> = (0..12).map(|n| dir(&format!("d{n:02}"))).collect();
-    fs.insert_dir(r"C:\s", folders);
+    fs.insert_dir("C:/s", folders);
     for n in 0..12 {
         fs.insert_dir(
-            format!(r"C:\s\d{n:02}"),
+            format!("C:/s/d{n:02}"),
             vec![file(&format!("report{n:02}.txt"), 1)],
         );
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\s");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("report");
     wait_until(cx, &view, "search results", |v| final_hits(v).len() == 12);

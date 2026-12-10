@@ -86,7 +86,7 @@ fn pin(ws: &Entity<Workspace>, cx: &mut VisualTestContext, ix: usize) {
 /// asked, and is not offered where there is nothing after it (#457).
 #[gpui::test]
 fn close_tabs_to_the_right_closes_what_follows(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, &[r"C:\a", r"C:\b", r"C:\c", r"C:\d"]);
+    let (ws, cx) = window(cx, &["C:/a", "C:/b", "C:/c", "C:/d"]);
     let right = t!("sidebar.close_tabs_right").into_owned();
     let below = t!("sidebar.close_tabs_below").into_owned();
 
@@ -108,7 +108,7 @@ fn close_tabs_to_the_right_closes_what_follows(cx: &mut TestAppContext) {
         "{labels:?}"
     );
     side_menus::run_tab_menu(cx, 1, &below);
-    assert_eq!(shown(&ws, cx), [r"C:\a", r"C:\b"]);
+    assert_eq!(shown(&ws, cx), ["C:/a", "C:/b"]);
     assert_eq!(ws.update(cx, |ws, _| ws.active), 1, "the tab asked stays");
 }
 
@@ -116,17 +116,17 @@ fn close_tabs_to_the_right_closes_what_follows(cx: &mut TestAppContext) {
 /// tab asked (it is pinned too) stay: "Close other tabs" spares pinned tabs and so do these.
 #[gpui::test]
 fn closing_to_the_right_spares_pinned_tabs(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, &[r"C:\a", r"C:\b", r"C:\c", r"C:\d"]);
+    let (ws, cx) = window(cx, &["C:/a", "C:/b", "C:/c", "C:/d"]);
     // c, then d: pinned tabs go first, so the order is c, d, a, b.
     pin(&ws, cx, 2);
     pin(&ws, cx, 3);
-    assert_eq!(shown(&ws, cx), [r"C:\c", r"C:\d", r"C:\a", r"C:\b"]);
+    assert_eq!(shown(&ws, cx), ["C:/c", "C:/d", "C:/a", "C:/b"]);
 
     layout(cx, TabLayout::Horizontal);
     side_menus::run_tab_menu(cx, 0, &t!("sidebar.close_tabs_right"));
     assert_eq!(
         shown(&ws, cx),
-        [r"C:\c", r"C:\d"],
+        ["C:/c", "C:/d"],
         "the pinned tab after it stays"
     );
     assert_eq!(ws.update(cx, |ws, cx| pinned_tabs(ws, cx)), [true, true]);
@@ -142,13 +142,13 @@ fn closing_to_the_right_spares_pinned_tabs(cx: &mut TestAppContext) {
 fn close_duplicate_tabs_keeps_the_first_of_each_folder(cx: &mut TestAppContext) {
     let (ws, cx) = window(
         cx,
-        &[r"C:\Work", r"C:\Other", r"c:\work", r"C:\Solo", r"C:\WORK"],
+        &["C:/Work", "C:/Other", "c:/work", "C:/Solo", "C:/WORK"],
     );
     let dups = t!("sidebar.close_duplicate_tabs").into_owned();
     ws.update_in(cx, |ws, window, cx| ws.activate(1, window, cx));
     assert!(menu(cx, 1).contains(&dups));
     side_menus::run_tab_menu(cx, 1, &dups);
-    assert_eq!(shown(&ws, cx), [r"C:\Work", r"C:\Other", r"C:\Solo"]);
+    assert_eq!(shown(&ws, cx), ["C:/Work", "C:/Other", "C:/Solo"]);
     assert!(
         !menu(cx, 0).contains(&dups),
         "no duplicates left: no such row"
@@ -158,29 +158,29 @@ fn close_duplicate_tabs_keeps_the_first_of_each_folder(cx: &mut TestAppContext) 
 /// The active tab stays even when an earlier tab shows the same folder; that one closes instead.
 #[gpui::test]
 fn close_duplicate_tabs_keeps_the_active_one(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, &[r"C:\Work", r"C:\Other", r"c:\work"]);
+    let (ws, cx) = window(cx, &["C:/Work", "C:/Other", "c:/work"]);
     // The last tab (c:\work) is the active one.
     assert_eq!(ws.update(cx, |ws, _| ws.active), 2);
     ws.update_in(cx, Workspace::close_duplicate_tabs);
     cx.run_until_parked();
-    assert_eq!(shown(&ws, cx), [r"C:\Other", r"c:\work"]);
+    assert_eq!(shown(&ws, cx), ["C:/Other", "c:/work"]);
     assert_eq!(ws.update(cx, |ws, _| ws.active), 1, "still the active tab");
 }
 
 /// A pinned tab is never closed as a duplicate, and an unpinned tab on its folder is.
 #[gpui::test]
 fn close_duplicate_tabs_spares_pinned_tabs(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, &[r"C:\Work", r"C:\Other", r"c:\work", r"C:\Work"]);
+    let (ws, cx) = window(cx, &["C:/Work", "C:/Other", "c:/work", "C:/Work"]);
     // The third tab pinned: it goes first.
     pin(&ws, cx, 2);
     ws.update_in(cx, |ws, window, cx| ws.activate(2, window, cx));
     assert_eq!(
         shown(&ws, cx),
-        [r"c:\work", r"C:\Work", r"C:\Other", r"C:\Work"]
+        ["c:/work", "C:/Work", "C:/Other", "C:/Work"]
     );
     ws.update_in(cx, Workspace::close_duplicate_tabs);
     cx.run_until_parked();
-    assert_eq!(shown(&ws, cx), [r"c:\work", r"C:\Other"]);
+    assert_eq!(shown(&ws, cx), ["c:/work", "C:/Other"]);
     assert_eq!(ws.update(cx, |ws, cx| pinned_tabs(ws, cx)), [true, false]);
 }
 
@@ -188,7 +188,7 @@ fn close_duplicate_tabs_spares_pinned_tabs(cx: &mut TestAppContext) {
 /// when it is cleared (#roadmap: rename pinned tabs).
 #[gpui::test]
 fn a_pinned_tab_is_renamed_from_its_menu(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, &[r"C:\a", r"C:\b"]);
+    let (ws, cx) = window(cx, &["C:/a", "C:/b"]);
     layout(cx, TabLayout::Horizontal);
     let rename = t!("menu.rename").into_owned();
     assert!(!menu(cx, 1).contains(&rename), "an unpinned tab has none");
@@ -225,7 +225,7 @@ fn a_pinned_tab_is_renamed_from_its_menu(cx: &mut TestAppContext) {
 /// A name goes with the pin: unpinning drops it, and a closed named tab comes back named.
 #[gpui::test]
 fn a_name_goes_with_the_pin(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, &[r"C:\a", r"C:\b"]);
+    let (ws, cx) = window(cx, &["C:/a", "C:/b"]);
     let rename = t!("menu.rename").into_owned();
     pin(&ws, cx, 1);
     side_menus::run_tab_menu(cx, 0, &rename);
@@ -268,7 +268,7 @@ fn the_name_is_saved_and_loaded(cx: &mut TestAppContext) {
     };
     let session = Session {
         workspace: None,
-        tabs: vec![tab(r"C:\p", true, Some("Docs")), tab(r"C:\q", false, None)],
+        tabs: vec![tab("C:/p", true, Some("Docs")), tab("C:/q", false, None)],
         active: 0,
         other: serde_json::Map::new(),
     };
@@ -282,7 +282,7 @@ fn the_name_is_saved_and_loaded(cx: &mut TestAppContext) {
     assert_eq!(old.name, None);
 
     let services = Services {
-        fs: folders(&[r"C:\p", r"C:\q"]),
+        fs: folders(&["C:/p", "C:/q"]),
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     };
@@ -297,7 +297,7 @@ fn the_name_is_saved_and_loaded(cx: &mut TestAppContext) {
     let (ws, cx) = cx.add_window_view(move |window, cx| {
         Workspace::new(
             services,
-            p(r"C:\p"),
+            p("C:/p"),
             false,
             Some(read),
             None,
@@ -332,7 +332,7 @@ fn settle(cx: &mut VisualTestContext) {
 #[gpui::test]
 fn tabs_keep_their_widths_while_closing_with_the_mouse(cx: &mut TestAppContext) {
     let dirs = [
-        r"C:\a", r"C:\b", r"C:\c", r"C:\d", r"C:\e", r"C:\f", r"C:\g",
+        "C:/a", "C:/b", "C:/c", "C:/d", "C:/e", "C:/f", "C:/g",
     ];
     let (ws, cx) = window(cx, &dirs);
     // Seven tabs are squeezed here (the strip is the window less the sidebar); four aren't.
@@ -377,7 +377,7 @@ fn tabs_keep_their_widths_while_closing_with_the_mouse(cx: &mut TestAppContext) 
 /// width is left behind for the strip if the layout changes later.
 #[gpui::test]
 fn the_vertical_list_holds_nothing(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, &[r"C:\a", r"C:\b", r"C:\c", r"C:\d"]);
+    let (ws, cx) = window(cx, &["C:/a", "C:/b", "C:/c", "C:/d"]);
     layout(cx, TabLayout::Vertical);
     settle(cx);
     let id: &'static str = "tab-1";

@@ -12,7 +12,7 @@ use crate::api::{self, Action, Probe, Snapshot, Target};
 fn folders() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\work",
+        "C:/work",
         vec![
             dir("sub"),
             file("a.txt", 1),
@@ -20,16 +20,16 @@ fn folders() -> Arc<FakeFs> {
             file("c.txt", 3),
         ],
     );
-    fs.insert_dir(r"C:\work\sub", vec![file("deep.txt", 1)]);
-    fs.insert_dir(r"C:\other", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/work/sub", vec![file("deep.txt", 1)]);
+    fs.insert_dir("C:/other", vec![file("x.txt", 1)]);
     fs.insert_dir(r"E:\backup", vec![file("old.zip", 1)]);
     fs
 }
 
 fn start(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
-    let (ws, cx) = setup_workspace(cx, folders(), r"C:\work");
+    let (ws, cx) = setup_workspace(cx, folders(), "C:/work");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\work"));
+    wait_until(cx, &view, "load", loaded("C:/work"));
     (ws, cx)
 }
 
@@ -68,8 +68,8 @@ impl api::Env for TestEnv {
 
     fn probe(&self, path: &Path) -> Probe {
         match path.to_str() {
-            Some(r"C:\work" | r"C:\other" | r"E:\backup") => Probe::Folder,
-            Some(r"C:\work\a.txt") => Probe::File,
+            Some("C:/work" | "C:/other" | r"E:\backup") => Probe::Folder,
+            Some("C:/work/a.txt") => Probe::File,
             _ => Probe::Missing,
         }
     }
@@ -93,7 +93,7 @@ fn state_lists_tabs_and_both_sides_of_a_split(cx: &mut TestAppContext) {
     let left = ws.update(cx, |ws, _| ws.active_view().clone());
     left.update(cx, |e, cx| {
         e.select_in_folder(
-            Path::new(r"C:\work"),
+            Path::new("C:/work"),
             vec![Arc::from("c.txt"), Arc::from("a.txt")],
             cx,
         );
@@ -109,10 +109,10 @@ fn state_lists_tabs_and_both_sides_of_a_split(cx: &mut TestAppContext) {
     // A second tab, which is the active one.
     ws.update_in(cx, |ws, window, cx| {
         let at = ws.tab_views().count();
-        ws.open_tab(PathBuf::from(r"C:\other"), at, true, window, cx);
+        ws.open_tab(PathBuf::from("C:/other"), at, true, window, cx);
     });
     let other = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &other, "other", loaded(r"C:\other"));
+    wait_until(cx, &other, "other", loaded("C:/other"));
 
     let value = state(&ws, cx);
     assert_eq!(value["v"], 1);
@@ -128,12 +128,12 @@ fn state_lists_tabs_and_both_sides_of_a_split(cx: &mut TestAppContext) {
     one_active(split);
     assert_eq!(
         split[0]["location"],
-        json!({ "kind": "folder", "path": r"C:\work" })
+        json!({ "kind": "folder", "path": "C:/work" })
     );
     // Full paths, in list order.
     assert_eq!(
         split[0]["selection"],
-        json!([r"C:\work\a.txt", r"C:\work\c.txt"])
+        json!(["C:/work/a.txt", "C:/work/c.txt"])
     );
     assert_eq!(
         split[1]["location"],
@@ -146,7 +146,7 @@ fn state_lists_tabs_and_both_sides_of_a_split(cx: &mut TestAppContext) {
     assert_eq!(single[0]["active"], true);
     assert_eq!(
         single[0]["location"],
-        json!({ "kind": "folder", "path": r"C:\other" })
+        json!({ "kind": "folder", "path": "C:/other" })
     );
 }
 
@@ -177,14 +177,14 @@ fn the_published_state_follows_the_window(cx: &mut TestAppContext) {
     assert_eq!(api::window_of(hwnd), Some(id));
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     view.update(cx, |e, cx| {
-        e.select_in_folder(Path::new(r"C:\work"), vec![Arc::from("b.txt")], cx);
+        e.select_in_folder(Path::new("C:/work"), vec![Arc::from("b.txt")], cx);
     });
-    assert_eq!(selection_now(cx), json!([r"C:\work\b.txt"]));
+    assert_eq!(selection_now(cx), json!(["C:/work/b.txt"]));
     // Another item, as many selected as before.
     view.update(cx, |e, cx| {
-        e.select_in_folder(Path::new(r"C:\work"), vec![Arc::from("c.txt")], cx);
+        e.select_in_folder(Path::new("C:/work"), vec![Arc::from("c.txt")], cx);
     });
-    assert_eq!(selection_now(cx), json!([r"C:\work\c.txt"]));
+    assert_eq!(selection_now(cx), json!(["C:/work/c.txt"]));
     // A window that closed is gone.
     api::forget(id);
     assert_eq!(api::window_of(hwnd), None);
@@ -208,7 +208,7 @@ fn an_unchanged_window_is_not_published_again(cx: &mut TestAppContext) {
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     let select = |name: &str, cx: &mut VisualTestContext| {
         view.update(cx, |e, cx| {
-            e.select_in_folder(Path::new(r"C:\work"), vec![Arc::from(name)], cx);
+            e.select_in_folder(Path::new("C:/work"), vec![Arc::from(name)], cx);
         });
     };
     select("a.txt", cx);
@@ -217,9 +217,9 @@ fn an_unchanged_window_is_not_published_again(cx: &mut TestAppContext) {
     select("b.txt", cx);
     assert!(publish(cx), "another item, as many selected");
     view.update(cx, |e, cx| {
-        e.navigate(PathBuf::from(r"C:\other"), NavKind::New, cx);
+        e.navigate(PathBuf::from("C:/other"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "other", loaded(r"C:\other"));
+    wait_until(cx, &view, "other", loaded("C:/other"));
     assert!(publish(cx), "another folder");
     api::forget(id);
 }
@@ -243,7 +243,7 @@ fn open_with_select_selects_once_listed(cx: &mut TestAppContext) {
         ws.api_open(path, new_tab, select, window, cx);
     });
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "other", loaded(r"C:\other"));
+    wait_until(cx, &view, "other", loaded("C:/other"));
     cx.run_until_parked();
     assert_eq!(view.read_with(cx, |v, _| selected_names(v)), vec!["x.txt"]);
     // In the same tab.
@@ -260,13 +260,13 @@ fn open_with_select_selects_once_listed(cx: &mut TestAppContext) {
     else {
         panic!("open queues an open");
     };
-    assert_eq!(path, PathBuf::from(r"C:\work"));
+    assert_eq!(path, PathBuf::from("C:/work"));
     let select: Vec<Arc<str>> = select.iter().map(|n| Arc::from(n.as_str())).collect();
     ws.update_in(cx, |ws, window, cx| {
         ws.api_open(path, new_tab, select, window, cx);
     });
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "work", loaded(r"C:\work"));
+    wait_until(cx, &view, "work", loaded("C:/work"));
     cx.run_until_parked();
     assert_eq!(view.read_with(cx, |v, _| selected_names(v)), vec!["a.txt"]);
     assert_eq!(ws.update(cx, |ws, _| ws.tab_views().count()), 2);
@@ -274,7 +274,7 @@ fn open_with_select_selects_once_listed(cx: &mut TestAppContext) {
     // Selecting in the folder already shown.
     ws.update_in(cx, |ws, window, cx| {
         ws.api_open(
-            PathBuf::from(r"C:\work"),
+            PathBuf::from("C:/work"),
             false,
             vec![Arc::from("b.txt")],
             window,

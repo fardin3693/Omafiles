@@ -37,16 +37,16 @@ fn rows(view: &Entity<Explorer>, cx: &mut VisualTestContext) -> Vec<(String, boo
 /// `C:\store\Skill`, listed through it.
 fn skills(mut inside: Vec<Entry>, linked: bool) -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\src", vec![folder("Skill")]);
+    fs.insert_dir("C:/src", vec![folder("Skill")]);
     fs.insert_dir(
-        r"C:\src\Skill",
+        "C:/src/Skill",
         vec![
             dated("SKILL.md", 2, 2_000),
             dated("new.md", 1, 1_000),
             folder("refs"),
         ],
     );
-    fs.insert_dir(r"C:\src\Skill\refs", vec![dated("ref.md", 1, 1_000)]);
+    fs.insert_dir("C:/src/Skill/refs", vec![dated("ref.md", 1, 1_000)]);
     let there = if linked {
         Entry::new(
             "Skill",
@@ -58,12 +58,12 @@ fn skills(mut inside: Vec<Entry>, linked: bool) -> Arc<FakeFs> {
     } else {
         folder("Skill")
     };
-    fs.insert_dir(r"C:\dst", vec![there]);
+    fs.insert_dir("C:/dst", vec![there]);
     inside.push(folder("refs"));
-    fs.insert_dir(r"C:\dst\Skill", inside);
-    fs.insert_dir(r"C:\dst\Skill\refs", vec![dated("other.md", 1, 1_000)]);
+    fs.insert_dir("C:/dst/Skill", inside);
+    fs.insert_dir("C:/dst/Skill/refs", vec![dated("other.md", 1, 1_000)]);
     if linked {
-        fs.insert_link(r"C:\dst\Skill", r"C:\store\Skill");
+        fs.insert_link("C:/dst/Skill", "C:/store/Skill");
     }
     fs
 }
@@ -76,13 +76,13 @@ fn paste_skill(
     let shell = Arc::new(FakeShell::default());
     *shell.clipboard.lock() = Some((
         ClipboardFiles {
-            paths: vec![PathBuf::from(r"C:\src\Skill")],
+            paths: vec![PathBuf::from("C:/src/Skill")],
             cut: true,
         },
         1,
     ));
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\dst");
-    wait_until(cx, &view, "load", loaded(r"C:\dst"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/dst");
+    wait_until(cx, &view, "load", loaded("C:/dst"));
     cx.simulate_keystrokes("ctrl-v");
     (view, cx, shell)
 }
@@ -111,22 +111,22 @@ fn merges_and_asks_only_inside(cx: &mut TestAppContext, linked: bool) {
     assert_eq!(
         op.items,
         [
-            placed(r"C:\src\Skill\new.md", r"C:\dst\Skill", Landing::Free),
+            placed("C:/src/Skill/new.md", "C:/dst/Skill", Landing::Free),
             placed(
-                r"C:\src\Skill\refs\ref.md",
-                r"C:\dst\Skill\refs",
+                "C:/src/Skill/refs/ref.md",
+                "C:/dst/Skill/refs",
                 Landing::Free
             ),
-            placed(r"C:\src\Skill\SKILL.md", r"C:\dst\Skill", Landing::Replaces),
+            placed("C:/src/Skill/SKILL.md", "C:/dst/Skill", Landing::Replaces),
         ]
     );
     assert_eq!(op.replaced.len(), 1, "only the file the user chose");
-    assert_eq!(op.replaced[0].path, Path::new(r"C:\dst\Skill\SKILL.md"));
+    assert_eq!(op.replaced[0].path, Path::new("C:/dst/Skill/SKILL.md"));
     assert_eq!(
         op.emptied,
         [
-            PathBuf::from(r"C:\src\Skill\refs"),
-            PathBuf::from(r"C:\src\Skill")
+            PathBuf::from("C:/src/Skill/refs"),
+            PathBuf::from("C:/src/Skill")
         ]
     );
     assert!(shell.unsettled.lock().is_empty());
@@ -161,13 +161,13 @@ fn nothing_to_ask(cx: &mut TestAppContext, linked: bool) {
     assert_eq!(
         op.items,
         [
-            placed(r"C:\src\Skill\new.md", r"C:\dst\Skill", Landing::Free),
+            placed("C:/src/Skill/new.md", "C:/dst/Skill", Landing::Free),
             placed(
-                r"C:\src\Skill\refs\ref.md",
-                r"C:\dst\Skill\refs",
+                "C:/src/Skill/refs/ref.md",
+                "C:/dst/Skill/refs",
                 Landing::Free
             ),
-            placed(r"C:\src\Skill\SKILL.md", r"C:\dst\Skill", Landing::Free),
+            placed("C:/src/Skill/SKILL.md", "C:/dst/Skill", Landing::Free),
         ]
     );
     assert!(op.replaced.is_empty());

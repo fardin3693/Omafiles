@@ -69,9 +69,9 @@ fn labels(rows: &[(String, String)]) -> Vec<&str> {
 fn narrow_preview_pane_shows_every_detail_in_full(cx: &mut TestAppContext) {
     let entry = long_file();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![entry.clone()]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![entry.clone()]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     cx.update(|_, cx| crate::prefs::set_preview_width(Some(px(220.)), cx));
     view.update(cx, |v, cx| {
@@ -97,7 +97,7 @@ fn narrow_preview_pane_shows_every_detail_in_full(cx: &mut TestAppContext) {
     assert_eq!(rows[0].1, arke_core::format::type_label(&entry));
     assert_eq!(rows[1].1, arke_core::format::format_size(1536));
     assert_eq!(rows[2].1, "2026-01-01 00:00");
-    assert_eq!(rows[4].1, r"C:\p");
+    assert_eq!(rows[4].1, "C:/p");
 
     // The name is wider than the pane: it wraps over several lines, and the actions, which no
     // longer fit beside it, sit on the line below.
@@ -134,7 +134,7 @@ fn a_short_window_keeps_the_details_on_screen(cx: &mut TestAppContext) {
         0,
     )
     .with_created(Some(at));
-    let dir = r"C:\shares\team\progress\weekly\2026\applied-ai-project";
+    let dir = "C:/shares/team/progress/weekly/2026/applied-ai-project";
     let fs = FakeFs::new();
     fs.insert_dir(dir, vec![entry]);
     let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), dir);
@@ -174,10 +174,10 @@ fn a_short_window_keeps_the_details_on_screen(cx: &mut TestAppContext) {
 #[gpui::test]
 fn wide_preview_pane_keeps_the_name_beside_the_actions(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 5)]);
-    fs.set_content(Path::new(r"C:\p\a.txt"), b"hello".to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![file("a.txt", 5)]);
+    fs.set_content(Path::new("C:/p/a.txt"), b"hello".to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1600.), px(900.)));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
@@ -202,16 +202,16 @@ fn wide_preview_pane_keeps_the_name_beside_the_actions(cx: &mut TestAppContext) 
 #[gpui::test]
 fn a_search_hit_reads_its_creation_time(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\proj", vec![dir("docs")]);
-    fs.insert_dir(r"C:\proj\docs", vec![file("report.txt", 5)]);
-    fs.set_content(Path::new(r"C:\proj\docs\report.txt"), b"hello".to_vec());
+    fs.insert_dir("C:/proj", vec![dir("docs")]);
+    fs.insert_dir("C:/proj/docs", vec![file("report.txt", 5)]);
+    fs.set_content(Path::new("C:/proj/docs/report.txt"), b"hello".to_vec());
     let (view, cx) = setup(
         cx,
         Arc::clone(&fs),
         Arc::new(FakeShell::default()),
-        r"C:\proj",
+        "C:/proj",
     );
-    wait_until(cx, &view, "load", loaded(r"C:\proj"));
+    wait_until(cx, &view, "load", loaded("C:/proj"));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
         cx.notify();
@@ -222,7 +222,7 @@ fn a_search_hit_reads_its_creation_time(cx: &mut TestAppContext) {
     // Only the stat knows the creation time now; the hit keeps what the walk found.
     let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_790_000_000);
     fs.add_entry(
-        Path::new(r"C:\proj\docs"),
+        Path::new("C:/proj/docs"),
         file("report.txt", 5).with_created(Some(at)),
     );
     cx.simulate_keystrokes("down");
@@ -244,9 +244,9 @@ fn a_search_hit_reads_its_creation_time(cx: &mut TestAppContext) {
 #[gpui::test]
 fn quick_look_keeps_the_whole_card_for_the_preview(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![long_file()]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![long_file()]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1600.), px(1000.)));
     cx.simulate_keystrokes("down space");
     assert!(view.update(cx, |v, _| v.quick_look.open));
@@ -260,7 +260,7 @@ fn quick_look_keeps_the_whole_card_for_the_preview(cx: &mut TestAppContext) {
 /// its dimensions.
 #[gpui::test]
 fn a_video_previews_a_frame(cx: &mut TestAppContext) {
-    let dir = r"C:\clips";
+    let dir = "C:/clips";
     let fs = FakeFs::new();
     fs.insert_dir(
         dir,
@@ -283,7 +283,7 @@ fn a_video_previews_a_frame(cx: &mut TestAppContext) {
         shell
             .video_thumbs
             .lock()
-            .contains(&PathBuf::from(r"C:\clips\trip.mp4"))
+            .contains(&PathBuf::from("C:/clips/trip.mp4"))
     );
     let rows = info_rows(cx);
     // The size shown is the video's own, from its details, not the frame's (#574).
@@ -305,7 +305,7 @@ fn video_loading(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
             .checked_sub(Duration::from_secs(5))
             .expect("an instant in the past");
         p.show_loading_for_test(
-            PathBuf::from(r"C:\clips\slow-trip.mp4"),
+            PathBuf::from("C:/clips/slow-trip.mp4"),
             Entry::new("slow-trip.mp4", EntryKind::File, 4096, None, 0),
             since,
             cx,
@@ -315,7 +315,7 @@ fn video_loading(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
 }
 
 fn video_folder(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
-    let dir = r"C:\clips";
+    let dir = "C:/clips";
     let fs = FakeFs::new();
     // `slow`: Quick Look's player (the fake host) never gets its first frame, so the loading
     // placeholder stays, as it does until a real video's first frame comes in.
@@ -377,26 +377,26 @@ fn a_folder_keeps_its_details_beside_its_contents(cx: &mut TestAppContext) {
     let at = SystemTime::UNIX_EPOCH + Duration::from_secs(1_790_000_000);
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\p",
+        "C:/p",
         vec![Entry::new("docs", EntryKind::Dir, 0, Some(at), 0x10).with_created(Some(at))],
     );
     fs.insert_dir(
-        r"C:\p\docs",
+        "C:/p/docs",
         vec![Entry::new("a.txt", EntryKind::File, 5, None, 0)],
     );
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
         cx.notify();
     });
-    fs.hang(r"C:\p\docs");
+    fs.hang("C:/p/docs");
     cx.simulate_keystrokes("down");
     cx.run_until_parked();
     assert!(view.update(cx, |v, cx| !previewed(v, cx)), "still loading");
     let loading = bounds(cx, "pane-info-value-0");
-    fs.release(Path::new(r"C:\p\docs"));
+    fs.release(Path::new("C:/p/docs"));
     wait_until_app(cx, &view, "previewed", previewed);
     cx.run_until_parked();
     assert!(view.update(cx, |v, cx| matches!(
@@ -431,29 +431,29 @@ fn wait_info(cx: &mut VisualTestContext, label: &str, want: &str) {
 fn a_previewed_folder_lists_its_total_size(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\p",
+        "C:/p",
         vec![
             Entry::new("docs", EntryKind::Dir, 0, None, 0x10),
             Entry::new("z.txt", EntryKind::File, 7, None, 0),
         ],
     );
     fs.insert_dir(
-        r"C:\p\docs",
+        "C:/p/docs",
         vec![
             Entry::new("a.txt", EntryKind::File, 5, None, 0),
             Entry::new("sub", EntryKind::Dir, 0, None, 0x10),
         ],
     );
     fs.insert_dir(
-        r"C:\p\docs\sub",
+        "C:/p/docs/sub",
         vec![Entry::new("b.bin", EntryKind::File, 1000, None, 0)],
     );
     // Hung before the window opens: the list's own walk (on by default until it is turned off
     // below) would otherwise have measured "docs" at once and left its size in the cache, which
     // the pane's walk then takes without reading anything.
-    fs.hang(r"C:\p\docs\sub");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.hang("C:/p/docs/sub");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     // The list's own sizes are off: this is the pane's walk alone.
     cx.update(|_, cx| {
@@ -472,7 +472,7 @@ fn a_previewed_folder_lists_its_total_size(cx: &mut TestAppContext) {
     // Another item is selected: its own size shows, and the walk for the folder is dropped.
     cx.simulate_keystrokes("down");
     wait_info(cx, &size, &arke_core::format::format_size(7));
-    fs.release(Path::new(r"C:\p\docs\sub"));
+    fs.release(Path::new("C:/p/docs/sub"));
     cx.run_until_parked();
     assert_eq!(
         info_value(cx, &size).as_deref(),

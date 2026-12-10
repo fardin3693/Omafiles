@@ -139,7 +139,7 @@ fn shown_item(window: gpui::WindowHandle<Properties>, cx: &VisualTestContext) ->
 pub(super) fn file_fs() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\p",
+        "C:/p",
         vec![
             Entry::new("a.txt", EntryKind::File, 5000, Some(at(1_600_000_000)), 0)
                 .with_created(Some(at(1_500_000_000))),
@@ -163,12 +163,12 @@ pub(super) fn file_fs() -> Arc<FakeFs> {
 fn a_file_shows_its_details(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
 
     assert_eq!(
         info(cx, "Location").as_deref(),
-        Some(r"C:\p"),
+        Some("C:/p"),
         "the folder it is in"
     );
     assert_eq!(info(cx, "Size").as_deref(), Some("4.9 KB (5,000 bytes)"));
@@ -204,7 +204,7 @@ fn a_file_shows_its_details(cx: &mut TestAppContext) {
 fn a_screen_reader_is_in_the_properties_from_the_start(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     super::screen::connect(cx);
     let screen = super::screen::Screen::read(cx);
@@ -226,7 +226,7 @@ fn the_attribute_check_boxes_work_from_the_keyboard(cx: &mut TestAppContext) {
         cx,
         &fs,
         &shell,
-        &[(r"C:\p\a.txt", false), (r"C:\p\b.txt", false)],
+        &[("C:/p/a.txt", false), ("C:/p/b.txt", false)],
     );
     ready(cx, &view);
     let hidden = t!("props.hidden").into_owned();
@@ -272,16 +272,16 @@ fn several_items_share_attributes(cx: &mut TestAppContext) {
         &fs,
         &shell,
         &[
-            (r"C:\p\a.txt", false),
-            (r"C:\p\b.txt", false),
-            (r"C:\p\c.txt", false),
+            ("C:/p/a.txt", false),
+            ("C:/p/b.txt", false),
+            ("C:/p/c.txt", false),
         ],
     );
     ready(cx, &view);
     wait_for(cx, &view, "the total", |v| !v.is_counting_for_test());
 
     assert_eq!(info(cx, "Size").as_deref(), Some("5.2 KB (5,300 bytes)"));
-    assert_eq!(info(cx, "Location").as_deref(), Some(r"C:\p"));
+    assert_eq!(info(cx, "Location").as_deref(), Some("C:/p"));
     assert!(
         cx.debug_bounds("props-name").is_none(),
         "several items have no name to edit"
@@ -299,9 +299,9 @@ fn several_items_share_attributes(cx: &mut TestAppContext) {
         *shell.attribute_calls.lock(),
         vec![(
             vec![
-                PathBuf::from(r"C:\p\a.txt"),
-                PathBuf::from(r"C:\p\b.txt"),
-                PathBuf::from(r"C:\p\c.txt"),
+                PathBuf::from("C:/p/a.txt"),
+                PathBuf::from("C:/p/b.txt"),
+                PathBuf::from("C:/p/c.txt"),
             ],
             ATTR_HIDDEN,
             0
@@ -335,7 +335,7 @@ fn a_refused_attribute_shows_the_error(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
     shell.fail_attributes.store(true, Ordering::Relaxed);
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
 
     click(cx, "props-readonly");
@@ -356,16 +356,16 @@ fn a_refused_attribute_shows_the_error(cx: &mut TestAppContext) {
 fn a_folder_is_counted_in_the_background(cx: &mut TestAppContext) {
     let fs = file_fs();
     fs.insert_dir(
-        r"C:\p\sub",
+        "C:/p/sub",
         vec![
             dir("deep"),
             Entry::new("x", EntryKind::File, 4097, None, 0),
             Entry::new("cloud", EntryKind::File, 9000, None, PLACEHOLDER),
         ],
     );
-    fs.insert_dir(r"C:\p\sub\deep", vec![file("y", 10)]);
+    fs.insert_dir("C:/p/sub/deep", vec![file("y", 10)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\sub", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/sub", true)]);
     ready(cx, &view);
     wait_for(cx, &view, "the count", |v| !v.is_counting_for_test());
 
@@ -387,11 +387,11 @@ fn a_folder_is_counted_in_the_background(cx: &mut TestAppContext) {
 #[gpui::test]
 fn counting_can_be_stopped(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\big", vec![dir("slow"), file("top", 1000)]);
-    fs.insert_dir(r"C:\big\slow", vec![file("late", 5)]);
-    fs.hang(r"C:\big\slow");
+    fs.insert_dir("C:/big", vec![dir("slow"), file("top", 1000)]);
+    fs.insert_dir("C:/big/slow", vec![file("late", 5)]);
+    fs.hang("C:/big/slow");
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\big", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/big", true)]);
     wait_screen(cx, "the first count", |cx| counted(cx).is_some());
 
     assert!(view.update(cx, |v, _| v.is_counting_for_test()));
@@ -405,7 +405,7 @@ fn counting_can_be_stopped(cx: &mut TestAppContext) {
     let stopped = counted(cx).unwrap();
     assert!(stopped.starts_with("1000 bytes"), "{stopped}");
 
-    fs.release(Path::new(r"C:\big\slow"));
+    fs.release(Path::new("C:/big/slow"));
     std::thread::sleep(Duration::from_millis(100));
     cx.run_until_parked();
     assert_eq!(counted(cx), Some(stopped), "the walk ended");
@@ -418,10 +418,10 @@ fn counting_can_be_stopped(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_hung_disk_never_freezes_the_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\big", vec![file("top", 1000)]);
-    fs.hang(r"C:\big");
+    fs.insert_dir("C:/big", vec![file("top", 1000)]);
+    fs.hang("C:/big");
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\big", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/big", true)]);
     ready(cx, &view);
 
     assert!(view.update(cx, |v, _| v.is_counting_for_test()));
@@ -432,7 +432,7 @@ fn a_hung_disk_never_freezes_the_window(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("props-stop").is_none());
 
     // The listing is let go: the worker ends, and nothing it says changes the window.
-    fs.release(Path::new(r"C:\big"));
+    fs.release(Path::new("C:/big"));
     std::thread::sleep(Duration::from_millis(100));
     cx.run_until_parked();
     assert!(view.update(cx, |v, _| v.is_stopped_for_test()));
@@ -444,7 +444,7 @@ fn a_hung_disk_never_freezes_the_window(cx: &mut TestAppContext) {
 fn a_cloud_placeholder_is_never_opened(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\cloud",
+        "C:/cloud",
         vec![Entry::new(
             "setup.exe",
             EntryKind::File,
@@ -454,7 +454,7 @@ fn a_cloud_placeholder_is_never_opened(cx: &mut TestAppContext) {
         )],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\cloud\setup.exe", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/cloud/setup.exe", false)]);
     ready(cx, &view);
     wait_for(cx, &view, "the count", |v| !v.is_counting_for_test());
 
@@ -479,7 +479,7 @@ fn a_cloud_placeholder_is_never_opened(cx: &mut TestAppContext) {
 fn the_name_is_edited_in_place(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     let input = view.update(cx, |v, _| v.name_input_for_test());
     let focus = input.read_with(cx, gpui::Focusable::focus_handle);
@@ -507,7 +507,7 @@ fn the_name_is_edited_in_place(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         vec![FileOp::Rename {
-            path: PathBuf::from(r"C:\p\a.txt"),
+            path: PathBuf::from("C:/p/a.txt"),
             new_name: "renamed.txt".into()
         }]
     );
@@ -519,7 +519,7 @@ fn the_name_is_edited_in_place(cx: &mut TestAppContext) {
 fn an_unchanged_name_runs_nothing(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     let input = view.update(cx, |v, _| v.name_input_for_test());
     let focus = input.read_with(cx, gpui::Focusable::focus_handle);
@@ -539,7 +539,7 @@ fn windows_own_dialogs_are_one_button_away(cx: &mut TestAppContext) {
         cx,
         &fs,
         &shell,
-        &[(r"C:\p\a.txt", false), (r"C:\p\c.txt", false)],
+        &[("C:/p/a.txt", false), ("C:/p/c.txt", false)],
     );
     ready(cx, &view);
     click(cx, "props-native");
@@ -549,8 +549,8 @@ fn windows_own_dialogs_are_one_button_away(cx: &mut TestAppContext) {
     assert_eq!(
         *shell.native_properties.lock(),
         vec![vec![
-            PathBuf::from(r"C:\p\a.txt"),
-            PathBuf::from(r"C:\p\c.txt")
+            PathBuf::from("C:/p/a.txt"),
+            PathBuf::from("C:/p/c.txt")
         ]]
     );
 }
@@ -559,7 +559,7 @@ fn windows_own_dialogs_are_one_button_away(cx: &mut TestAppContext) {
 fn the_program_can_be_changed(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     assert_eq!(info(cx, "Opens with").as_deref(), Some("Notepad"));
     click(cx, "props-change-app");
@@ -569,7 +569,7 @@ fn the_program_can_be_changed(cx: &mut TestAppContext) {
     // "Change..." sets the default app; it must not open the file or use "Open with...".
     assert_eq!(
         *shell.set_default_app_calls.lock(),
-        vec![PathBuf::from(r"C:\p\a.txt")]
+        vec![PathBuf::from("C:/p/a.txt")]
     );
     assert!(shell.chose_app.lock().is_empty());
     assert!(shell.opened.lock().is_empty());
@@ -580,14 +580,14 @@ fn the_program_can_be_changed(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_shortcut_shows_its_target(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("go.lnk", 900)]);
+    fs.insert_dir("C:/p", vec![file("go.lnk", 900)]);
     let shell = Arc::new(FakeShell::default());
     shell.shortcuts.lock().push((
-        PathBuf::from(r"C:\p\go.lnk"),
+        PathBuf::from("C:/p/go.lnk"),
         PathBuf::from(r"D:\tools\app.exe"),
         false,
     ));
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\go.lnk", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/go.lnk", false)]);
     ready(cx, &view);
     assert_eq!(
         info(cx, "Target").as_deref(),
@@ -603,7 +603,7 @@ fn a_shortcut_shows_its_target(cx: &mut TestAppContext) {
 fn a_link_shows_where_it_points(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\p",
+        "C:/p",
         vec![Entry::new(
             "jump",
             EntryKind::Link { is_dir: true },
@@ -612,9 +612,9 @@ fn a_link_shows_where_it_points(cx: &mut TestAppContext) {
             0,
         )],
     );
-    fs.insert_link(r"C:\p\jump", r"D:\real\place");
+    fs.insert_link("C:/p/jump", r"D:\real\place");
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\jump", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/jump", true)]);
     ready(cx, &view);
     assert_eq!(
         info(cx, "Link target").as_deref(),
@@ -630,7 +630,7 @@ fn a_link_shows_where_it_points(cx: &mut TestAppContext) {
 fn a_plain_file_has_no_link_target(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     assert_eq!(info(cx, "Link target"), None);
 }
@@ -643,8 +643,8 @@ fn a_drive_shows_its_capacity(cx: &mut TestAppContext) {
     shell
         .disk_free
         .lock()
-        .push((PathBuf::from(r"C:\"), (250_000_000_000, 1_000_000_000_000)));
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\", true)]);
+        .push((PathBuf::from("C:/"), (250_000_000_000, 1_000_000_000_000)));
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/", true)]);
     ready(cx, &view);
     assert_eq!(
         read(cx).labels("Heading"),
@@ -686,7 +686,7 @@ fn a_drive_shows_its_capacity(cx: &mut TestAppContext) {
 fn escape_closes_the_window(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     cx.simulate_keystrokes("escape");
     cx.run_until_parked();
@@ -698,7 +698,7 @@ fn escape_closes_the_window(cx: &mut TestAppContext) {
 fn ctrl_w_closes_the_window(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     cx.simulate_keystrokes("ctrl-w");
     cx.run_until_parked();
@@ -709,11 +709,11 @@ fn ctrl_w_closes_the_window(cx: &mut TestAppContext) {
 #[gpui::test]
 fn closing_the_window_stops_the_count(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\big", vec![dir("slow"), file("top", 1)]);
-    fs.insert_dir(r"C:\big\slow", vec![file("late", 5)]);
-    fs.hang(r"C:\big\slow");
+    fs.insert_dir("C:/big", vec![dir("slow"), file("top", 1)]);
+    fs.insert_dir("C:/big/slow", vec![file("late", 5)]);
+    fs.hang("C:/big/slow");
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\big", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/big", true)]);
     wait_screen(cx, "the first count", |cx| counted(cx).is_some());
     let cancel = view.update(cx, |v, _| v.cancel_for_test());
     assert!(!cancel.load(Ordering::Relaxed));
@@ -721,7 +721,7 @@ fn closing_the_window_stops_the_count(cx: &mut TestAppContext) {
     cx.run_until_parked();
     cx.run_until_parked();
     assert!(cancel.load(Ordering::Relaxed));
-    fs.release(Path::new(r"C:\big\slow"));
+    fs.release(Path::new("C:/big/slow"));
 }
 
 /// Alt+Enter in a folder opens a window for the selection, one per request; with nothing selected
@@ -730,8 +730,8 @@ fn closing_the_window_stops_the_count(cx: &mut TestAppContext) {
 fn alt_enter_opens_the_window(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "the folder", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "the folder", loaded("C:/p"));
     let windows = |cx: &mut VisualTestContext| {
         cx.windows()
             .into_iter()
@@ -749,7 +749,7 @@ fn alt_enter_opens_the_window(cx: &mut TestAppContext) {
     assert_eq!(first.len(), 1, "a window of its own");
     assert_eq!(
         shown_item(first[0], cx),
-        ("a.txt - Properties".to_owned(), r"C:\p".to_owned())
+        ("a.txt - Properties".to_owned(), "C:/p".to_owned())
     );
 
     // The list still has the focus; a second request opens a second window.
@@ -764,8 +764,8 @@ fn alt_double_click_opens_the_window(cx: &mut TestAppContext) {
     use gpui::{MouseButton, MouseDownEvent, MouseUpEvent};
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "the folder", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "the folder", loaded("C:/p"));
     let row = cx
         .debug_bounds("name:a.txt")
         .expect("the row is drawn")
@@ -797,7 +797,7 @@ fn alt_double_click_opens_the_window(cx: &mut TestAppContext) {
     assert_eq!(windows.len(), 1, "the Properties window");
     assert_eq!(
         shown_item(windows[0], cx),
-        ("a.txt - Properties".to_owned(), r"C:\p".to_owned())
+        ("a.txt - Properties".to_owned(), "C:/p".to_owned())
     );
     assert!(shell.opened.lock().is_empty(), "not opened");
 }
@@ -851,8 +851,8 @@ fn set_single_click(on: bool, cx: &TestAppContext) {
 fn alt_click_opens_the_window_in_single_click_mode(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "the folder", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "the folder", loaded("C:/p"));
     set_single_click(true, cx);
     let row = cx
         .debug_bounds("name:a.txt")
@@ -868,10 +868,10 @@ fn alt_click_opens_the_window_in_single_click_mode(cx: &mut TestAppContext) {
     assert_eq!(windows.len(), 1, "the Properties window");
     assert_eq!(
         shown_item(windows[0], cx),
-        ("a.txt - Properties".to_owned(), r"C:\p".to_owned())
+        ("a.txt - Properties".to_owned(), "C:/p".to_owned())
     );
     assert!(shell.opened.lock().is_empty(), "not opened");
-    assert!(view.update(cx, |v, _| loaded(r"C:\p")(v)), "not navigated");
+    assert!(view.update(cx, |v, _| loaded("C:/p")(v)), "not navigated");
 }
 
 /// #493: Alt+double-click in single-click mode opens one Properties window, not two, and does
@@ -880,8 +880,8 @@ fn alt_click_opens_the_window_in_single_click_mode(cx: &mut TestAppContext) {
 fn alt_double_click_opens_one_window_in_single_click_mode(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "the folder", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "the folder", loaded("C:/p"));
     set_single_click(true, cx);
     let row = cx
         .debug_bounds("name:a.txt")
@@ -904,8 +904,8 @@ fn alt_double_click_opens_one_window_in_single_click_mode(cx: &mut TestAppContex
 fn plain_click_still_opens_in_single_click_mode(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "the folder", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "the folder", loaded("C:/p"));
     set_single_click(true, cx);
     let row = cx
         .debug_bounds("name:a.txt")
@@ -924,8 +924,8 @@ fn plain_click_still_opens_in_single_click_mode(cx: &mut TestAppContext) {
 fn the_background_menu_opens_the_folders_window(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "the folder", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "the folder", loaded("C:/p"));
     right_click(&view, cx, None);
     let labels = menu_labels(&view, cx).unwrap_or_default();
     assert!(
@@ -942,6 +942,6 @@ fn the_background_menu_opens_the_folders_window(cx: &mut TestAppContext) {
     assert_eq!(windows.len(), 1);
     assert_eq!(
         shown_item(windows[0], cx),
-        ("p - Properties".to_owned(), r"C:\".to_owned())
+        ("p - Properties".to_owned(), "C:/".to_owned())
     );
 }

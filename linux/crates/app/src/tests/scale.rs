@@ -47,10 +47,10 @@ fn interface_scale_and_sidebar_width_persist() {
 #[gpui::test]
 fn changing_the_interface_scale_applies_live(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\s");
+    fs.insert_dir("C:/s", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.run_until_parked();
     let row_before = view.update(cx, |v, _| v.row_height());
     cx.update(|_, cx| {
@@ -72,10 +72,10 @@ fn changing_the_interface_scale_applies_live(cx: &mut TestAppContext) {
 #[gpui::test]
 fn sidebar_edge_drag_resizes_and_double_click_resets(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\s");
+    fs.insert_dir("C:/s", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.run_until_parked();
     let saved = |cx: &mut VisualTestContext| {
         cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.sidebar_width)
@@ -133,10 +133,10 @@ fn sidebar_edge_drag_resizes_and_double_click_resets(cx: &mut TestAppContext) {
 #[gpui::test]
 fn collapsed_rail_has_no_edge_handle(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\s");
+    fs.insert_dir("C:/s", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     assert!(cx.debug_bounds("sidebar-edge").is_some());
     cx.simulate_keystrokes("ctrl-b");
     cx.run_until_parked();
@@ -151,10 +151,10 @@ fn collapsed_rail_has_no_edge_handle(cx: &mut TestAppContext) {
 fn density_sets_the_gaps_around_the_paper(cx: &mut TestAppContext) {
     use crate::settings::Density;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\g", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\g");
+    fs.insert_dir("C:/g", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/g");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\g"));
+    wait_until(cx, &view, "load", loaded("C:/g"));
     cx.simulate_resize(gpui::size(px(1200.), px(700.)));
     cx.run_until_parked();
     for (density, gap, radius) in [

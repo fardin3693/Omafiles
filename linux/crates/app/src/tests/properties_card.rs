@@ -49,7 +49,7 @@ fn wait_shell(what: &str, cond: impl Fn() -> bool) {
 fn the_space_card_shows_where_the_space_goes(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\w",
+        "C:/w",
         vec![
             dir("media"),
             dir("src"),
@@ -59,14 +59,14 @@ fn the_space_card_shows_where_the_space_goes(cx: &mut TestAppContext) {
         ],
     );
     fs.insert_dir(
-        r"C:\w\media",
+        "C:/w/media",
         vec![file("a.mp4", 9000), file("b.jpg", 1000)],
     );
-    fs.insert_dir(r"C:\w\src", vec![file("a.rs", 300)]);
-    fs.insert_dir(r"C:\w\docs", vec![file("a.pdf", 200)]);
-    fs.insert_dir(r"C:\w\tiny", vec![file("x.bin", 1)]);
+    fs.insert_dir("C:/w/src", vec![file("a.rs", 300)]);
+    fs.insert_dir("C:/w/docs", vec![file("a.pdf", 200)]);
+    fs.insert_dir("C:/w/tiny", vec![file("x.bin", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\w", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/w", true)]);
     ready(cx, &view);
     wait_for(cx, &view, "the count", |v| !v.is_counting_for_test());
 
@@ -108,9 +108,9 @@ fn the_space_card_shows_where_the_space_goes(cx: &mut TestAppContext) {
 #[gpui::test]
 fn only_folders_and_several_items_get_a_space_card(cx: &mut TestAppContext) {
     let fs = file_fs();
-    fs.insert_dir(r"C:\p\sub", vec![file("m.mp4", 4000)]);
+    fs.insert_dir("C:/p/sub", vec![file("m.mp4", 4000)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     wait_for(cx, &view, "the count", |v| !v.is_counting_for_test());
     assert!(view.update(cx, |v, _| v.space_view()).is_none());
@@ -143,9 +143,9 @@ fn size_on_disk_counts_whole_clusters() {
 #[gpui::test]
 fn an_empty_folder_gets_no_space_card(cx: &mut TestAppContext) {
     let fs = file_fs();
-    fs.insert_dir(r"C:\p\empty", vec![]);
+    fs.insert_dir("C:/p/empty", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\empty", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/empty", true)]);
     ready(cx, &view);
     wait_for(cx, &view, "the count", |v| !v.is_counting_for_test());
     assert!(view.update(cx, |v, _| v.space_view()).is_none());
@@ -155,13 +155,13 @@ fn an_empty_folder_gets_no_space_card(cx: &mut TestAppContext) {
 #[gpui::test]
 fn several_items_share_one_space_card(cx: &mut TestAppContext) {
     let fs = file_fs();
-    fs.insert_dir(r"C:\p\sub", vec![file("m.mp4", 4000)]);
+    fs.insert_dir("C:/p/sub", vec![file("m.mp4", 4000)]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = props(
         cx,
         &fs,
         &shell,
-        &[(r"C:\p\a.txt", false), (r"C:\p\sub", true)],
+        &[("C:/p/a.txt", false), ("C:/p/sub", true)],
     );
     ready(cx, &view);
     wait_for(cx, &view, "the count", |v| !v.is_counting_for_test());
@@ -177,10 +177,10 @@ fn several_items_share_one_space_card(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_checksum_is_calculated_on_click_and_copied(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\h", vec![file("abc.txt", 3)]);
-    fs.set_content(r"C:\h\abc.txt", b"abc".to_vec());
+    fs.insert_dir("C:/h", vec![file("abc.txt", 3)]);
+    fs.set_content("C:/h/abc.txt", b"abc".to_vec());
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\h\abc.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/h/abc.txt", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     assert_eq!(
@@ -204,10 +204,10 @@ fn the_checksum_is_calculated_on_click_and_copied(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_checksum_row_keeps_the_keyboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\h", vec![file("abc.txt", 3)]);
-    fs.set_content(r"C:\h\abc.txt", b"abc".to_vec());
+    fs.insert_dir("C:/h", vec![file("abc.txt", 3)]);
+    fs.set_content("C:/h/abc.txt", b"abc".to_vec());
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\h\abc.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/h/abc.txt", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     let focused = |cx: &mut VisualTestContext| {
@@ -241,18 +241,18 @@ fn the_checksum_row_keeps_the_keyboard(cx: &mut TestAppContext) {
 fn a_checksum_can_be_cancelled(cx: &mut TestAppContext) {
     let size = 4 * 1024 * 1024;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\h", vec![file("big.bin", size as u64)]);
-    fs.set_content(r"C:\h\big.bin", vec![7u8; size]);
+    fs.insert_dir("C:/h", vec![file("big.bin", size as u64)]);
+    fs.set_content("C:/h/big.bin", vec![7u8; size]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\h\big.bin", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/h/big.bin", false)]);
     ready(cx, &view);
     // The read waits until the cancel is in, so the checksum can't finish first.
-    fs.hang(r"C:\h\big.bin");
+    fs.hang("C:/h/big.bin");
     click(cx, "props-hash");
     assert!(shown(cx, "SHA-256, Cancel"), "under way");
     click(cx, "props-hash-cancel");
     assert_eq!(info(cx, "SHA-256").as_deref(), Some("Calculate"));
-    fs.release(Path::new(r"C:\h\big.bin"));
+    fs.release(Path::new("C:/h/big.bin"));
     std::thread::sleep(Duration::from_millis(300));
     cx.run_until_parked();
     assert_eq!(
@@ -271,11 +271,11 @@ fn a_checksum_can_be_cancelled(cx: &mut TestAppContext) {
 fn a_cloud_file_has_no_checksum_button(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\h",
+        "C:/h",
         vec![Entry::new("c.bin", EntryKind::File, 10, None, PLACEHOLDER)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\h\c.bin", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/h/c.bin", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     assert!(cx.debug_bounds("props-hash").is_none());
@@ -287,14 +287,14 @@ fn a_cloud_file_has_no_checksum_button(cx: &mut TestAppContext) {
 fn a_downloaded_file_can_be_unblocked(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    shell.blocked.lock().push(PathBuf::from(r"C:\p\a.txt"));
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    shell.blocked.lock().push(PathBuf::from("C:/p/a.txt"));
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     assert!(shown(cx, UNBLOCK), "offered");
     click(cx, "props-unblock");
     wait_screen(cx, "the mark to go", |cx| !shown(cx, UNBLOCK));
-    assert_eq!(*shell.unblocked.lock(), vec![PathBuf::from(r"C:\p\a.txt")]);
+    assert_eq!(*shell.unblocked.lock(), vec![PathBuf::from("C:/p/a.txt")]);
     cx.run_until_parked();
     assert!(cx.debug_bounds("props-unblock").is_none());
 }
@@ -303,12 +303,12 @@ fn a_downloaded_file_can_be_unblocked(cx: &mut TestAppContext) {
 fn a_file_without_the_mark_shows_no_unblock(cx: &mut TestAppContext) {
     let fs = file_fs();
     fs.add_entry(
-        Path::new(r"C:\p"),
+        Path::new("C:/p"),
         Entry::new("cloud.txt", EntryKind::File, 10, None, PLACEHOLDER),
     );
     let shell = Arc::new(FakeShell::default());
-    shell.blocked.lock().push(PathBuf::from(r"C:\p\cloud.txt"));
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    shell.blocked.lock().push(PathBuf::from("C:/p/cloud.txt"));
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     assert!(!shown(cx, UNBLOCK));
@@ -320,12 +320,12 @@ fn a_file_without_the_mark_shows_no_unblock(cx: &mut TestAppContext) {
 fn a_cloud_file_is_not_checked_for_the_mark(cx: &mut TestAppContext) {
     let fs = file_fs();
     fs.add_entry(
-        Path::new(r"C:\p"),
+        Path::new("C:/p"),
         Entry::new("cloud.txt", EntryKind::File, 10, None, PLACEHOLDER),
     );
     let shell = Arc::new(FakeShell::default());
-    shell.blocked.lock().push(PathBuf::from(r"C:\p\cloud.txt"));
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\cloud.txt", false)]);
+    shell.blocked.lock().push(PathBuf::from("C:/p/cloud.txt"));
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/cloud.txt", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     assert!(!shown(cx, UNBLOCK));
@@ -337,7 +337,7 @@ fn a_cloud_file_is_not_checked_for_the_mark(cx: &mut TestAppContext) {
 fn quick_actions_for_a_file(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     for id in [
         "props-act-open",
@@ -352,7 +352,7 @@ fn quick_actions_for_a_file(cx: &mut TestAppContext) {
 
     click(cx, "props-act-open");
     wait_shell("open", || !shell.opened.lock().is_empty());
-    assert_eq!(*shell.opened.lock(), vec![PathBuf::from(r"C:\p\a.txt")]);
+    assert_eq!(*shell.opened.lock(), vec![PathBuf::from("C:/p/a.txt")]);
     click(cx, "props-act-copy");
     wait_shell("copy", || shell.clipboard_text.lock().is_some());
     assert_eq!(
@@ -369,7 +369,7 @@ fn quick_actions_for_a_file(cx: &mut TestAppContext) {
 fn quick_actions_for_a_folder_and_a_drive(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\sub", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/sub", true)]);
     ready(cx, &view);
     for id in [
         "props-act-open",
@@ -391,10 +391,10 @@ fn quick_actions_for_a_folder_and_a_drive(cx: &mut TestAppContext) {
         })
     };
     click(cx, "props-act-fav");
-    assert!(favorites(cx).contains(&PathBuf::from(r"C:\p\sub")));
+    assert!(favorites(cx).contains(&PathBuf::from("C:/p/sub")));
     click(cx, "props-act-fav");
     assert!(
-        !favorites(cx).contains(&PathBuf::from(r"C:\p\sub")),
+        !favorites(cx).contains(&PathBuf::from("C:/p/sub")),
         "and back"
     );
 }
@@ -403,7 +403,7 @@ fn quick_actions_for_a_folder_and_a_drive(cx: &mut TestAppContext) {
 fn a_drive_has_only_open_and_copy(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/", true)]);
     ready(cx, &view);
     assert!(cx.debug_bounds("props-act-open").is_some());
     assert!(cx.debug_bounds("props-act-copy").is_some());
@@ -421,19 +421,19 @@ fn a_drive_has_only_open_and_copy(cx: &mut TestAppContext) {
 #[gpui::test]
 fn quick_actions_show_things_in_arke(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b", r"C:\c"] {
+    for dir in ["C:/a", "C:/b", "C:/c"] {
         fs.insert_many(dir, 1);
     }
-    fs.insert_dir(r"C:\root", vec![dir("b"), dir("c")]);
+    fs.insert_dir("C:/root", vec![dir("b"), dir("c")]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\a");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/a");
     cx.run_until_parked();
     let services = services(&fs, &shell);
     let window = cx
-        .update(|_, cx| crate::properties::open(services, vec![(PathBuf::from(r"C:\b"), true)], cx))
+        .update(|_, cx| crate::properties::open(services, vec![(PathBuf::from("C:/b"), true)], cx))
         .expect("the window opens");
     cx.run_until_parked();
-    wait_for_tab(cx, &ws, r"C:\a");
+    wait_for_tab(cx, &ws, "C:/a");
     let deadline = Instant::now() + Duration::from_secs(20);
     while !window.read_with(cx, |p, _| p.is_loaded_for_test()).unwrap() {
         cx.run_until_parked();
@@ -443,14 +443,14 @@ fn quick_actions_show_things_in_arke(cx: &mut TestAppContext) {
     window.update(cx, |p, _, cx| p.open_in_new_tab(cx)).unwrap();
     cx.run_until_parked();
     let tabs = ws.update(cx, |ws, cx| tab_paths(ws, cx));
-    assert!(tabs.contains(&Some(PathBuf::from(r"C:\b"))), "{tabs:?}");
+    assert!(tabs.contains(&Some(PathBuf::from("C:/b"))), "{tabs:?}");
 
     window.update(cx, |p, _, cx| p.open_item(cx)).unwrap();
     cx.run_until_parked();
     let tabs = ws.update(cx, |ws, cx| tab_paths(ws, cx));
     assert_eq!(
         tabs.iter()
-            .filter(|t| **t == Some(PathBuf::from(r"C:\b")))
+            .filter(|t| **t == Some(PathBuf::from("C:/b")))
             .count(),
         1,
         "the folder is already open: it comes forward"
@@ -479,7 +479,7 @@ fn the_picture_at_the_top(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let bytes = png(8, 6);
     fs.insert_dir(
-        r"C:\i",
+        "C:/i",
         vec![
             Entry::new("p.png", EntryKind::File, bytes.len() as u64, Some(at(1)), 0),
             Entry::new("clip.mp4", EntryKind::File, 5000, Some(at(1)), 0),
@@ -487,9 +487,9 @@ fn the_picture_at_the_top(cx: &mut TestAppContext) {
             Entry::new("cloud.mp4", EntryKind::File, 5000, Some(at(1)), PLACEHOLDER),
         ],
     );
-    fs.set_content(r"C:\i\p.png", bytes);
+    fs.set_content("C:/i/p.png", bytes);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\i\p.png", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/i/p.png", false)]);
     ready(cx, &view);
     assert!(
         cx.debug_bounds("props-picture").is_some(),
@@ -507,7 +507,7 @@ fn the_picture_at_the_top(cx: &mut TestAppContext) {
 fn a_text_file_has_no_dimensions_row(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     assert_eq!(info(cx, "Dimensions"), None);
 }
@@ -516,7 +516,7 @@ fn a_text_file_has_no_dimensions_row(cx: &mut TestAppContext) {
 fn a_video_shows_a_frame(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\i",
+        "C:/i",
         vec![Entry::new(
             "clip.mp4",
             EntryKind::File,
@@ -526,12 +526,12 @@ fn a_video_shows_a_frame(cx: &mut TestAppContext) {
         )],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\i\clip.mp4", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/i/clip.mp4", false)]);
     ready(cx, &view);
     assert!(cx.debug_bounds("props-picture").is_some(), "a frame of it");
     assert_eq!(
         *shell.video_thumbs.lock(),
-        vec![PathBuf::from(r"C:\i\clip.mp4")]
+        vec![PathBuf::from("C:/i/clip.mp4")]
     );
 }
 
@@ -539,15 +539,15 @@ fn a_video_shows_a_frame(cx: &mut TestAppContext) {
 fn cloud_files_are_never_opened_for_the_picture(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\i",
+        "C:/i",
         vec![
             Entry::new("cloud.png", EntryKind::File, 5000, Some(at(1)), PLACEHOLDER),
             Entry::new("cloud.mp4", EntryKind::File, 5000, Some(at(1)), PLACEHOLDER),
         ],
     );
-    fs.set_content(r"C:\i\cloud.png", png(4, 4));
+    fs.set_content("C:/i/cloud.png", png(4, 4));
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\i\cloud.png", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/i/cloud.png", false)]);
     ready(cx, &view);
     assert!(no_picture(cx), "the big kind icon instead");
 }
@@ -556,7 +556,7 @@ fn cloud_files_are_never_opened_for_the_picture(cx: &mut TestAppContext) {
 fn a_cloud_video_gets_no_frame(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\i",
+        "C:/i",
         vec![Entry::new(
             "cloud.mp4",
             EntryKind::File,
@@ -566,7 +566,7 @@ fn a_cloud_video_gets_no_frame(cx: &mut TestAppContext) {
         )],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\i\cloud.mp4", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/i/cloud.mp4", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     assert!(shell.video_thumbs.lock().is_empty());
@@ -578,10 +578,10 @@ fn a_cloud_video_gets_no_frame(cx: &mut TestAppContext) {
 #[gpui::test]
 fn attributes_can_reach_the_items_inside(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\r", vec![dir("in"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\r\in", vec![file("b.txt", 1)]);
+    fs.insert_dir("C:/r", vec![dir("in"), file("a.txt", 1)]);
+    fs.insert_dir("C:/r/in", vec![file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\r", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/r", true)]);
     ready(cx, &view);
     click(cx, "props-hidden");
     wait_shell("the first change", || {
@@ -589,7 +589,7 @@ fn attributes_can_reach_the_items_inside(cx: &mut TestAppContext) {
     });
     assert_eq!(
         shell.attribute_calls.lock()[0].0,
-        vec![PathBuf::from(r"C:\r")],
+        vec![PathBuf::from("C:/r")],
         "only the folder"
     );
 
@@ -603,10 +603,10 @@ fn attributes_can_reach_the_items_inside(cx: &mut TestAppContext) {
     assert_eq!(
         paths,
         vec![
-            PathBuf::from(r"C:\r"),
-            PathBuf::from(r"C:\r\a.txt"),
-            PathBuf::from(r"C:\r\in"),
-            PathBuf::from(r"C:\r\in\b.txt"),
+            PathBuf::from("C:/r"),
+            PathBuf::from("C:/r/a.txt"),
+            PathBuf::from("C:/r/in"),
+            PathBuf::from("C:/r/in/b.txt"),
         ]
     );
 }
@@ -616,7 +616,7 @@ fn attributes_can_reach_the_items_inside(cx: &mut TestAppContext) {
 fn the_window_fits_its_content_and_remembers_its_place(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     cx.run_until_parked();
     let (height, user) = view.update(cx, |v, _| v.height_for_test());
@@ -702,9 +702,9 @@ fn the_window_fits_its_content_and_remembers_its_place(cx: &mut TestAppContext) 
 #[gpui::test]
 fn wide_windows_use_two_columns_and_narrow_ones_one(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![file("a.txt", 5)]);
+    fs.insert_dir("C:/w", vec![file("a.txt", 5)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\w", true)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/w", true)]);
     ready(cx, &view);
     wait_for(cx, &view, "the count", |v| !v.is_counting_for_test());
 
@@ -742,7 +742,7 @@ fn wide_windows_use_two_columns_and_narrow_ones_one(cx: &mut TestAppContext) {
 fn the_attributes_sit_under_the_times_when_there_is_no_space_card(cx: &mut TestAppContext) {
     let fs = file_fs();
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = props(cx, &fs, &shell, &[(r"C:\p\a.txt", false)]);
+    let (view, cx) = props(cx, &fs, &shell, &[("C:/p/a.txt", false)]);
     ready(cx, &view);
     cx.simulate_resize(size(px(760.), px(520.)));
     cx.run_until_parked();

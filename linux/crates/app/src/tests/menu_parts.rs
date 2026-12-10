@@ -107,10 +107,10 @@ fn rows_above_more_options(view: &Entity<Explorer>, cx: &mut VisualTestContext) 
 #[gpui::test]
 fn a_pinned_command_shows_before_the_whole_windows_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     pin(cx, &["Compress with 7-Zip", "Send to › Desktop", "Missing"]);
 
     // First menu: nothing known yet, so it waits for the whole menu, then learns.
@@ -197,10 +197,10 @@ fn a_pinned_command_shows_before_the_whole_windows_menu(cx: &mut TestAppContext)
 #[gpui::test]
 fn unpinning_forgets_the_extension(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     pin(cx, &["Compress with 7-Zip"]);
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
@@ -222,10 +222,10 @@ fn unpinning_forgets_the_extension(cx: &mut TestAppContext) {
 #[gpui::test]
 fn shift_right_click_reads_the_extended_windows_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
 
     right_click(&view, cx, None);
     wait_shell("plain menu", || shell.menu_extended.lock().len() == 1);
@@ -241,10 +241,10 @@ fn shift_right_click_reads_the_extended_windows_menu(cx: &mut TestAppContext) {
 #[gpui::test]
 fn shift_and_the_menu_key_read_the_extended_windows_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
 
     cx.simulate_keystrokes("down menu");
     wait_shell("plain menu", || shell.menu_extended.lock().len() == 1);
@@ -312,10 +312,10 @@ fn pin_types(cx: &mut VisualTestContext) -> std::collections::BTreeMap<String, V
 #[gpui::test]
 fn registry_and_packaged_commands_show_and_run_on_their_own(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_commands();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     pin(cx, &["Open Git Bash here", "Open in Terminal"]);
 
     // First menu: learned from the verbs alone.
@@ -402,7 +402,7 @@ fn registry_and_packaged_commands_show_and_run_on_their_own(cx: &mut TestAppCont
 fn a_command_in_a_packaged_submenu_shows_on_its_own(cx: &mut TestAppContext) {
     const NANA: &str = "{CAE3F1D4-7765-4D98-A060-52CD14D56EAB}";
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
     let item = |id, label: &str| ShellMenuEntry::Item {
         access: None,
@@ -428,8 +428,8 @@ fn a_command_in_a_packaged_submenu_shows_on_its_own(cx: &mut TestAppContext) {
         .lock()
         .push((MenuHandler::command(NANA), vec![nana_menu()]));
     *shell.packaged_types.lock() = vec![(NANA.into(), vec!["*".into()])];
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     pin(cx, &["NanaZip › Extract here"]);
 
     right_click(&view, cx, Some(0));
@@ -472,10 +472,10 @@ fn a_command_in_a_packaged_submenu_shows_on_its_own(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_pinned_command_of_an_uninstalled_app_goes_away(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_commands();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     pin(cx, &["Open in Terminal"]);
     right_click(&view, cx, Some(0));
     let deadline = Instant::now() + Duration::from_secs(20);
@@ -544,10 +544,10 @@ fn wait_for(
 #[gpui::test]
 fn an_extension_row_shows_ahead_where_it_showed_before(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let key = "Compress with 7-Zip";
     pin(cx, &[key]);
 
@@ -606,7 +606,7 @@ fn an_extension_row_shows_ahead_where_it_showed_before(cx: &mut TestAppContext) 
 #[gpui::test]
 fn a_command_in_a_cascading_menu_shows_on_its_own(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
     let item = |id, label: &str| ShellMenuEntry::Item {
         access: None,
@@ -637,8 +637,8 @@ fn a_command_in_a_cascading_menu_shows_on_its_own(cx: &mut TestAppContext) {
         },
         vec![tools(item(1, "01_one"))],
     ));
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let key = "Tools › 01_one";
     pin(cx, &[key]);
 
@@ -685,10 +685,10 @@ fn a_command_in_a_cascading_menu_shows_on_its_own(cx: &mut TestAppContext) {
 #[gpui::test]
 fn pinning_learns_the_source_at_once(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
 
     right_click(&view, cx, Some(0));
     wait_until(cx, &view, "more options loaded", |v| {
@@ -711,10 +711,10 @@ fn pinning_learns_the_source_at_once(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_source_read_short_keeps_its_row(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let key = "Compress with 7-Zip";
     pin(cx, &[key]);
     right_click(&view, cx, Some(0));
@@ -776,7 +776,7 @@ fn a_source_read_short_keeps_its_row(cx: &mut TestAppContext) {
 #[gpui::test]
 fn send_to_comes_from_the_hosts_own_list(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
     let item = |id, label: &str| ShellMenuEntry::Item {
         access: None,
@@ -806,8 +806,8 @@ fn send_to_comes_from_the_hosts_own_list(cx: &mut TestAppContext) {
             lazy: None,
         }],
     ));
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     right_click(&view, cx, Some(0));
     let want = (
         vec![
@@ -849,10 +849,10 @@ fn right_press() -> gpui::MouseDownEvent {
 )]
 fn seen_rows_are_in_the_menu_as_it_opens(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_commands();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let (git, zip) = ("Open Git Bash here", "Compress with 7-Zip");
     pin(cx, &[git, zip]);
 
@@ -908,10 +908,10 @@ fn seen_rows_are_in_the_menu_as_it_opens(cx: &mut TestAppContext) {
 )]
 fn the_menu_is_read_while_the_button_is_down(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let event = right_press();
     cx.update(|window, cx| {
         view.update(cx, |v, cx| v.on_row_right_down(0, &event, window, cx));
@@ -963,7 +963,7 @@ fn the_menu_is_read_while_the_button_is_down(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_submenu_left_filling_is_filled_right_after(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let item = |id, label: &str| ShellMenuEntry::Item {
         access: None,
@@ -981,8 +981,8 @@ fn a_submenu_left_filling_is_filled_right_after(cx: &mut TestAppContext) {
     ];
     // The first was still filling; the second, empty, is one filled when opened (as before).
     *shell.filling_menu.lock() = vec![(0, "Give access to".into())];
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     right_click(&view, cx, Some(0));
     wait_until(cx, &view, "filled unopened", |v| {
         v.context_menu
@@ -1013,12 +1013,12 @@ fn a_submenu_left_filling_is_filled_right_after(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_submenu_left_filling_with_nothing_goes(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.lazy_submenus.lock() = vec![("Drawn by its app".into(), Vec::new())];
     *shell.filling_menu.lock() = vec![(0, "Drawn by its app".into())];
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     right_click(&view, cx, Some(0));
     wait_until(cx, &view, "more options in", |v| {
         v.context_menu
@@ -1041,7 +1041,7 @@ fn a_submenu_left_filling_with_nothing_goes(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_submenu_left_filling_that_repeats_rows_goes(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let item = |id, label: &str| ShellMenuEntry::Item {
         access: None,
@@ -1059,8 +1059,8 @@ fn a_submenu_left_filling_that_repeats_rows_goes(cx: &mut TestAppContext) {
         vec![item(70, "Extract here"), item(71, "Extract to folder")],
     )];
     *shell.filling_menu.lock() = vec![(0, "Bandizip".into())];
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     right_click(&view, cx, Some(0));
     wait_until(cx, &view, "more options in", |v| {
         v.context_menu
@@ -1090,7 +1090,7 @@ fn a_submenu_left_filling_that_repeats_rows_goes(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_command_windows_names_keeps_its_row(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let item = |id, label: &str| ShellMenuEntry::Item {
         access: None,
@@ -1114,8 +1114,8 @@ fn a_command_windows_names_keeps_its_row(cx: &mut TestAppContext) {
         },
         vec![item(1, "runas")],
     ));
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     pin(cx, &[key]);
     right_click(&view, cx, Some(0));
     wait_for(cx, "owner", |cx| {
@@ -1150,11 +1150,11 @@ fn a_command_windows_names_keeps_its_row(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_command_left_out_here_is_not_drawn_ahead(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.zip", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.zip", 1)]);
     let shell = Arc::new(FakeShell::default());
     let key = "Run as administrator";
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     pin(cx, &[key]);
     set_owner(cx, key, "verb:runas");
     // Listed in the registry, left out by Windows: read on its own it adds nothing.
@@ -1198,7 +1198,7 @@ fn a_command_left_out_here_is_not_drawn_ahead(cx: &mut TestAppContext) {
 #[gpui::test]
 fn pin_to_start_stays_out_of_more_options(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.exe", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.exe", 1)]);
     let shell = Arc::new(FakeShell::default());
     let item = |id, label: &str, verb: &str| ShellMenuEntry::Item {
         access: None,
@@ -1214,8 +1214,8 @@ fn pin_to_start_stays_out_of_more_options(cx: &mut TestAppContext) {
         item(40, "Pin to Start", "PinToStartScreen"),
         item(41, "Share", "Windows.ModernShare"),
     ];
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     right_click(&view, cx, Some(0));
     wait_until(cx, &view, "more options in", |v| {
         v.context_menu
@@ -1233,10 +1233,10 @@ fn pin_to_start_stays_out_of_more_options(cx: &mut TestAppContext) {
 #[gpui::test]
 fn more_options_explains_its_pins_once(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = shell_with_extensions();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let hint = t!("menu.pin_hint").into_owned();
     // A new profile: the line hasn't been shown yet.
     cx.update(|_, cx| {

@@ -11,11 +11,11 @@ const ROW: Target = Target::Folder(Role::ListRow);
 fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     // Press on row 2 (b.txt), move a little inside the window to start the drag, then out past the
@@ -42,7 +42,7 @@ fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContex
     cx.run_until_parked();
     assert_eq!(
         *shell.dragged_out.lock(),
-        [vec![PathBuf::from(r"C:\o\b.txt")]]
+        [vec![PathBuf::from("C:/o/b.txt")]]
     );
     // Files from a list are offered as a copy, a move or shortcuts, as the drop policy says.
     assert_eq!(
@@ -51,7 +51,7 @@ fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContex
     );
     assert_eq!(
         *shell.dragged_images.lock(),
-        [Some((PathBuf::from(r"C:\o\b.txt"), 1))],
+        [Some((PathBuf::from("C:/o/b.txt"), 1))],
         "image should show the item under the cursor"
     );
     cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arke's own drag should have ended"));
@@ -64,11 +64,11 @@ fn dragging_files_out_of_the_window_hands_them_to_windows(cx: &mut TestAppContex
 fn dragging_over_a_window_on_top_of_arke_hands_off_to_windows(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let start = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
@@ -91,7 +91,7 @@ fn dragging_over_a_window_on_top_of_arke_hands_off_to_windows(cx: &mut TestAppCo
     cx.run_until_parked();
     assert_eq!(
         *shell.dragged_out.lock(),
-        [vec![PathBuf::from(r"C:\o\b.txt")]]
+        [vec![PathBuf::from("C:/o/b.txt")]]
     );
     cx.update(|_, cx| assert!(!cx.has_active_drag(), "Arke's own drag should have ended"));
     assert!(shell.ops().is_empty(), "nothing moved inside Arke");
@@ -106,11 +106,11 @@ fn dragging_over_a_window_on_top_of_arke_hands_off_to_windows(cx: &mut TestAppCo
 fn alt_tab_mid_drag_hands_the_files_to_windows(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, MouseUpEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let start = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
@@ -163,7 +163,7 @@ fn alt_tab_mid_drag_hands_the_files_to_windows(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(
         *shell.dragged_out.lock(),
-        [vec![PathBuf::from(r"C:\o\b.txt")]]
+        [vec![PathBuf::from("C:/o/b.txt")]]
     );
     assert_eq!(*shell.dragged_out_after_lost_press.lock(), [true]);
     cx.update(|_, cx| {
@@ -180,15 +180,15 @@ fn alt_tab_mid_drag_hands_the_files_to_windows(cx: &mut TestAppContext) {
 fn dragging_back_into_the_window_resumes_arkes_own_drag(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\r", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\r\sub", vec![]);
+    fs.insert_dir("C:/r", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/r/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
     shell
         .drag_returns
         .store(true, std::sync::atomic::Ordering::Relaxed);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\r");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/r");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     // Press on a.txt and drag out of the window.
@@ -228,8 +228,8 @@ fn dragging_back_into_the_window_resumes_arkes_own_drag(cx: &mut TestAppContext)
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\r\a.txt")],
-            dest: PathBuf::from(r"C:\r\sub"),
+            sources: vec![PathBuf::from("C:/r/a.txt")],
+            dest: PathBuf::from("C:/r/sub"),
         }]
     );
 }
@@ -239,13 +239,13 @@ fn dragging_a_selection_out_carries_a_count(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\o",
+        "C:/o",
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     cx.simulate_keystrokes("ctrl-a");
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
@@ -267,7 +267,7 @@ fn dragging_a_selection_out_carries_a_count(cx: &mut TestAppContext) {
     assert_eq!(shell.dragged_out.lock()[0].len(), 3);
     assert_eq!(
         *shell.dragged_images.lock(),
-        [Some((PathBuf::from(r"C:\o\b.txt"), 3))],
+        [Some((PathBuf::from("C:/o/b.txt"), 3))],
         "image of the item under the cursor, count of the whole selection"
     );
     let requests = shell.drag_image_requests.lock().clone();
@@ -283,7 +283,7 @@ fn dragging_a_selection_out_carries_a_count(cx: &mut TestAppContext) {
 fn drag_selected_files_into_a_folder(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\d",
+        "C:/d",
         vec![
             dir("target"),
             file("a.txt", 1),
@@ -291,10 +291,10 @@ fn drag_selected_files_into_a_folder(cx: &mut TestAppContext) {
             file("c.txt", 1),
         ],
     );
-    fs.insert_many(r"C:\d\target", 1);
+    fs.insert_many("C:/d/target", 1);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
     // Order: target, a.txt, b.txt, c.txt. Select a and b (the first Down lands on target).
     cx.simulate_keystrokes("down down shift-down");
     assert_eq!(
@@ -325,7 +325,7 @@ fn drag_selected_files_into_a_folder(cx: &mut TestAppContext) {
         crate::explorer::drop_for_test(
             &dragged,
             ROW,
-            Some(PathBuf::from(r"C:\d\target")),
+            Some(PathBuf::from("C:/d/target")),
             window,
             cx,
         );
@@ -334,19 +334,19 @@ fn drag_selected_files_into_a_folder(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops()[0],
         FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\d\a.txt"), PathBuf::from(r"C:\d\b.txt")],
-            dest: PathBuf::from(r"C:\d\target"),
+            sources: vec![PathBuf::from("C:/d/a.txt"), PathBuf::from("C:/d/b.txt")],
+            dest: PathBuf::from("C:/d/target"),
         }
     );
 
     // Dropping into the source folder or into itself does nothing.
     let folder = crate::explorer::DraggedFiles::from_list(view.downgrade(), 0);
     cx.update(|window, cx| {
-        crate::explorer::drop_for_test(&dragged, ROW, Some(PathBuf::from(r"C:\d")), window, cx);
+        crate::explorer::drop_for_test(&dragged, ROW, Some(PathBuf::from("C:/d")), window, cx);
         crate::explorer::drop_for_test(
             &folder,
             ROW,
-            Some(PathBuf::from(r"C:\d\target\sub")),
+            Some(PathBuf::from("C:/d/target/sub")),
             window,
             cx,
         );
@@ -360,9 +360,9 @@ fn drag_selected_files_into_a_folder(cx: &mut TestAppContext) {
             crate::explorer::decide_for_test(dragged, ROW, Some(Path::new(dest)), window, cx)
                 .is_some_and(|d| d.accepts)
         };
-        assert!(!takes(&folder, r"C:\d\target\sub"));
-        assert!(!takes(&dragged, r"C:\d"));
-        assert!(takes(&dragged, r"C:\d\target"));
+        assert!(!takes(&folder, "C:/d/target/sub"));
+        assert!(!takes(&dragged, "C:/d"));
+        assert!(takes(&dragged, "C:/d/target"));
     });
 }
 
@@ -384,14 +384,14 @@ fn drag_over_tab(cx: &mut VisualTestContext, ix: usize) {
 fn dragging_files_onto_a_tab_switches_to_it_after_a_pause(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![dir("one"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\s\one", vec![]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), r"C:\s");
+    fs.insert_dir("C:/s", vec![dir("one"), file("a.txt", 1)]);
+    fs.insert_dir("C:/s/one", vec![]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), "C:/s");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "load", loaded(r"C:\s"));
+    wait_until(cx, &first, "load", loaded("C:/s"));
     first.update(cx, |_, cx| {
         cx.emit(ExplorerEvent::OpenInNewTab {
-            path: PathBuf::from(r"C:\s\one"),
+            path: PathBuf::from("C:/s/one"),
             activate: false,
         });
     });
@@ -436,13 +436,13 @@ fn dragging_files_onto_a_tab_switches_to_it_after_a_pause(cx: &mut TestAppContex
 fn dragging_a_tile_reorders_the_tiles_live(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:", vec![dir("a"), dir("b"), dir("c"), dir("d")]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:");
+    fs.insert_dir("C:", vec![dir("a"), dir("b"), dir("c"), dir("d")]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:"));
+    wait_until(cx, &view, "load", loaded("C:"));
     let tiles: Vec<PathBuf> = ["a", "b", "c", "d"]
         .iter()
-        .map(|n| PathBuf::from(r"C:").join(n))
+        .map(|n| PathBuf::from("C:").join(n))
         .collect();
     let order = |names: &[usize]| -> Option<Vec<PathBuf>> {
         Some(names.iter().map(|&i| tiles[i].clone()).collect())
@@ -491,7 +491,7 @@ fn dragging_a_tile_reorders_the_tiles_live(cx: &mut TestAppContext) {
     assert_eq!(settings(cx).favorites, order(&[1, 2, 0, 3]));
     assert_eq!(
         view.read_with(cx, |v, _| v.display_path().map(Path::to_path_buf)),
-        Some(PathBuf::from(r"C:")),
+        Some(PathBuf::from("C:")),
         "dropping a tile does not open it"
     );
 }
@@ -502,13 +502,13 @@ fn dragging_a_tile_reorders_the_tiles_live(cx: &mut TestAppContext) {
 fn alt_drop_asks_what_to_do(cx: &mut TestAppContext) {
     use crate::explorer::MenuCommand as C;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\d", vec![dir("target"), file("a.txt", 1)]);
-    fs.insert_many(r"C:\d\target", 1);
+    fs.insert_dir("C:/d", vec![dir("target"), file("a.txt", 1)]);
+    fs.insert_many("C:/d/target", 1);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
-    let sources = vec![PathBuf::from(r"C:\d\a.txt")];
-    let dest = PathBuf::from(r"C:\d\target");
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
+    let sources = vec![PathBuf::from("C:/d/a.txt")];
+    let dest = PathBuf::from("C:/d/target");
     let open = |cx: &mut gpui::VisualTestContext| {
         let (sources, dest) = (sources.clone(), dest.clone());
         cx.update(|window, cx| {
@@ -592,12 +592,12 @@ fn alt_drop_asks_what_to_do(cx: &mut TestAppContext) {
 fn the_drop_menu_offers_only_what_the_policy_said(cx: &mut TestAppContext) {
     use crate::explorer::MenuCommand as C;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\d", vec![dir("target"), file("a.txt", 1)]);
-    fs.insert_many(r"C:\d\target", 1);
+    fs.insert_dir("C:/d", vec![dir("target"), file("a.txt", 1)]);
+    fs.insert_many("C:/d/target", 1);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
-    let sources = vec![PathBuf::from(r"C:\d\a.txt")];
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
+    let sources = vec![PathBuf::from("C:/d/a.txt")];
     let labels = |cx: &mut gpui::VisualTestContext| {
         view.update(cx, |v, _| {
             v.context_menu
@@ -627,7 +627,7 @@ fn the_drop_menu_offers_only_what_the_policy_said(cx: &mut TestAppContext) {
     // Copy, separator, cancel.
     open(
         cx,
-        Some(PathBuf::from(r"C:\d\target")),
+        Some(PathBuf::from("C:/d/target")),
         Choice::Transfer(Transfer::Copy),
         Offers::Transfers(Allowed::COPY),
     );
@@ -664,12 +664,12 @@ fn the_drop_menu_offers_only_what_the_policy_said(cx: &mut TestAppContext) {
 fn right_button_drag_asks_what_to_do_on_drop(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\rd", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\rd\sub", vec![]);
+    fs.insert_dir("C:/rd", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/rd/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\rd");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/rd");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\rd"));
+    wait_until(cx, &view, "load", loaded("C:/rd"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_a = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
@@ -724,8 +724,8 @@ fn right_button_drag_asks_what_to_do_on_drop(cx: &mut TestAppContext) {
     assert_eq!(
         pending,
         Some((
-            vec![PathBuf::from(r"C:\rd\a.txt")],
-            Some(PathBuf::from(r"C:\rd\sub"))
+            vec![PathBuf::from("C:/rd/a.txt")],
+            Some(PathBuf::from("C:/rd/sub"))
         ))
     );
     assert!(shell.ops().is_empty(), "nothing happens before choosing");
@@ -742,8 +742,8 @@ fn right_button_drag_asks_what_to_do_on_drop(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\rd\a.txt")],
-            dest: PathBuf::from(r"C:\rd\sub"),
+            sources: vec![PathBuf::from("C:/rd/a.txt")],
+            dest: PathBuf::from("C:/rd/sub"),
         }]
     );
 }
@@ -754,12 +754,12 @@ fn right_button_drag_asks_what_to_do_on_drop(cx: &mut TestAppContext) {
 fn a_right_drag_in_its_own_folder_offers_a_copy_or_shortcuts(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\rd", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\rd\sub", vec![]);
+    fs.insert_dir("C:/rd", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/rd/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\rd");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/rd");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\rd"));
+    wait_until(cx, &view, "load", loaded("C:/rd"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_a = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
@@ -803,8 +803,8 @@ fn a_right_drag_in_its_own_folder_offers_a_copy_or_shortcuts(cx: &mut TestAppCon
     assert_eq!(
         pending,
         Some((
-            vec![PathBuf::from(r"C:\rd\a.txt")],
-            Some(PathBuf::from(r"C:\rd"))
+            vec![PathBuf::from("C:/rd/a.txt")],
+            Some(PathBuf::from("C:/rd"))
         ))
     );
     assert!(shell.ops().is_empty(), "nothing happens before choosing");
@@ -817,8 +817,8 @@ fn a_right_drag_in_its_own_folder_offers_a_copy_or_shortcuts(cx: &mut TestAppCon
     assert_eq!(
         shell.ops(),
         [FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\rd\a.txt")],
-            dest: PathBuf::from(r"C:\rd"),
+            sources: vec![PathBuf::from("C:/rd/a.txt")],
+            dest: PathBuf::from("C:/rd"),
         }]
     );
 }
@@ -830,12 +830,12 @@ fn a_right_drag_in_its_own_folder_offers_a_copy_or_shortcuts(cx: &mut TestAppCon
 fn a_right_drag_into_another_tabs_folder_asks_in_that_tab(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, nested_folders(), Arc::clone(&shell), r"C:\r\1\2\3");
+    let (ws, cx) = setup_workspace_with(cx, nested_folders(), Arc::clone(&shell), "C:/r/1/2/3");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "load", loaded(r"C:\r\1\2\3"));
+    wait_until(cx, &first, "load", loaded("C:/r/1/2/3"));
     first.update(cx, |_, cx| {
         cx.emit(ExplorerEvent::OpenInNewTab {
-            path: PathBuf::from(r"C:\r\1\2"),
+            path: PathBuf::from("C:/r/1/2"),
             activate: false,
         });
     });
@@ -874,7 +874,7 @@ fn a_right_drag_into_another_tabs_folder_asks_in_that_tab(cx: &mut TestAppContex
         "the drag switched tabs"
     );
     let second = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &second, "the second tab", loaded(r"C:\r\1\2"));
+    wait_until(cx, &second, "the second tab", loaded("C:/r/1/2"));
     cx.run_until_parked();
 
     // Let go on its blank area.
@@ -902,8 +902,8 @@ fn a_right_drag_into_another_tabs_folder_asks_in_that_tab(cx: &mut TestAppContex
     assert_eq!(
         pending,
         Some((
-            vec![PathBuf::from(r"C:\r\1\2\3\file")],
-            Some(PathBuf::from(r"C:\r\1\2"))
+            vec![PathBuf::from("C:/r/1/2/3/file")],
+            Some(PathBuf::from("C:/r/1/2"))
         )),
         "the menu, in the tab in front"
     );
@@ -917,8 +917,8 @@ fn a_right_drag_into_another_tabs_folder_asks_in_that_tab(cx: &mut TestAppContex
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\r\1\2\3\file")],
-            dest: PathBuf::from(r"C:\r\1\2"),
+            sources: vec![PathBuf::from("C:/r/1/2/3/file")],
+            dest: PathBuf::from("C:/r/1/2"),
         }]
     );
 }
@@ -931,11 +931,11 @@ fn a_right_drag_into_another_tabs_folder_asks_in_that_tab(cx: &mut TestAppContex
 fn a_right_drag_out_of_the_window_hands_the_files_to_windows(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let start = point(bounds.left() + px(60.), bounds.top() + row * 1.5);
@@ -958,7 +958,7 @@ fn a_right_drag_out_of_the_window_hands_the_files_to_windows(cx: &mut TestAppCon
     cx.run_until_parked();
     assert_eq!(
         *shell.dragged_out.lock(),
-        [vec![PathBuf::from(r"C:\o\b.txt")]]
+        [vec![PathBuf::from("C:/o/b.txt")]]
     );
     assert_eq!(
         *shell.dragged_out_offers.lock(),
@@ -982,12 +982,12 @@ fn a_right_drag_out_of_the_window_hands_the_files_to_windows(cx: &mut TestAppCon
 fn a_no_op_drop_leaves_no_drag_card_behind(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\n", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\n\sub", vec![]);
+    fs.insert_dir("C:/n", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/n/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\n");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/n");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\n"));
+    wait_until(cx, &view, "load", loaded("C:/n"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_sub = point(bounds.left() + px(60.), bounds.top() + row * 0.5);
@@ -1031,10 +1031,10 @@ fn a_no_op_drop_leaves_no_drag_card_behind(cx: &mut TestAppContext) {
 /// The folder tree of #596: a file three levels down, with one folder per level.
 fn nested_folders() -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\r", vec![dir("1")]);
-    fs.insert_dir(r"C:\r\1", vec![dir("2")]);
-    fs.insert_dir(r"C:\r\1\2", vec![dir("3")]);
-    fs.insert_dir(r"C:\r\1\2\3", vec![file("file", 1)]);
+    fs.insert_dir("C:/r", vec![dir("1")]);
+    fs.insert_dir("C:/r/1", vec![dir("2")]);
+    fs.insert_dir("C:/r/1/2", vec![dir("3")]);
+    fs.insert_dir("C:/r/1/2/3", vec![file("file", 1)]);
     fs
 }
 
@@ -1072,9 +1072,9 @@ fn drop_on_blank_area(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
 fn a_drop_into_a_folder_the_path_bar_opened_takes_the_dragged_file(cx: &mut TestAppContext) {
     use gpui::{point, px};
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, nested_folders(), Arc::clone(&shell), r"C:\r\1\2\3");
+    let (ws, cx) = setup_workspace_with(cx, nested_folders(), Arc::clone(&shell), "C:/r/1/2/3");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\r\1\2\3"));
+    wait_until(cx, &view, "load", loaded("C:/r/1/2/3"));
     cx.run_until_parked();
     pick_up_first_row(&view, cx);
 
@@ -1082,7 +1082,7 @@ fn a_drop_into_a_folder_the_path_bar_opened_takes_the_dragged_file(cx: &mut Test
     cx.update(|window, cx| {
         crate::spring::hover_at(
             "crumb-2".into(),
-            crate::spring::Action::Open(PathBuf::from(r"C:\r\1\2")),
+            crate::spring::Action::Open(PathBuf::from("C:/r/1/2")),
             crate::spring::Target::Explorer(view.downgrade()),
             true,
             point(px(10.), px(10.)),
@@ -1092,7 +1092,7 @@ fn a_drop_into_a_folder_the_path_bar_opened_takes_the_dragged_file(cx: &mut Test
     });
     cx.executor().advance_clock(crate::spring::SPRING_DELAY);
     cx.run_until_parked();
-    wait_until(cx, &view, "the spring-loaded folder", loaded(r"C:\r\1\2"));
+    wait_until(cx, &view, "the spring-loaded folder", loaded("C:/r/1/2"));
     cx.run_until_parked();
 
     drop_on_blank_area(&view, cx);
@@ -1100,8 +1100,8 @@ fn a_drop_into_a_folder_the_path_bar_opened_takes_the_dragged_file(cx: &mut Test
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\r\1\2\3\file")],
-            dest: PathBuf::from(r"C:\r\1\2"),
+            sources: vec![PathBuf::from("C:/r/1/2/3/file")],
+            dest: PathBuf::from("C:/r/1/2"),
         }],
         "the file picked up moves, not the folder now at its place in the list"
     );
@@ -1118,12 +1118,12 @@ fn a_drop_into_a_folder_the_path_bar_opened_takes_the_dragged_file(cx: &mut Test
 #[gpui::test]
 fn a_drop_into_a_folder_a_tab_shows_takes_the_dragged_file(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, nested_folders(), Arc::clone(&shell), r"C:\r\1\2\3");
+    let (ws, cx) = setup_workspace_with(cx, nested_folders(), Arc::clone(&shell), "C:/r/1/2/3");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "load", loaded(r"C:\r\1\2\3"));
+    wait_until(cx, &first, "load", loaded("C:/r/1/2/3"));
     first.update(cx, |_, cx| {
         cx.emit(ExplorerEvent::OpenInNewTab {
-            path: PathBuf::from(r"C:\r\1\2"),
+            path: PathBuf::from("C:/r/1/2"),
             activate: false,
         });
     });
@@ -1139,7 +1139,7 @@ fn a_drop_into_a_folder_a_tab_shows_takes_the_dragged_file(cx: &mut TestAppConte
         "the drag switched tabs"
     );
     let second = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &second, "the second tab", loaded(r"C:\r\1\2"));
+    wait_until(cx, &second, "the second tab", loaded("C:/r/1/2"));
     cx.run_until_parked();
 
     drop_on_blank_area(&second, cx);
@@ -1147,8 +1147,8 @@ fn a_drop_into_a_folder_a_tab_shows_takes_the_dragged_file(cx: &mut TestAppConte
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\r\1\2\3\file")],
-            dest: PathBuf::from(r"C:\r\1\2"),
+            sources: vec![PathBuf::from("C:/r/1/2/3/file")],
+            dest: PathBuf::from("C:/r/1/2"),
         }]
     );
 }
@@ -1193,12 +1193,12 @@ fn keys_held_while_dragging_from_another_program_decide_the_drop(cx: &mut TestAp
     use crate::platform::DropEffect;
     use gpui::Modifiers;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
-    fs.insert_dir(r"C:\src", vec![file("near.txt", 1)]);
+    fs.insert_dir("C:/a", vec![]);
+    fs.insert_dir("C:/src", vec![file("near.txt", 1)]);
     fs.insert_dir(r"D:\src", vec![file("far.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
     let keys = |control: bool, shift: bool| Modifiers {
         control,
@@ -1209,14 +1209,14 @@ fn keys_held_while_dragging_from_another_program_decide_the_drop(cx: &mut TestAp
     let cases = [
         (r"D:\src\far.txt", keys(false, true), DropEffect::Move),
         (r"D:\src\far.txt", keys(false, false), DropEffect::Copy),
-        (r"C:\src\near.txt", keys(false, false), DropEffect::Move),
-        (r"C:\src\near.txt", keys(true, false), DropEffect::Copy),
+        ("C:/src/near.txt", keys(false, false), DropEffect::Move),
+        ("C:/src/near.txt", keys(true, false), DropEffect::Copy),
     ];
     for (n, (path, modifiers, effect)) in cases.into_iter().enumerate() {
         let shown = drop_from_another_program(cx, &view, &[path], modifiers);
         assert_eq!(shown, Some(Some(effect)), "{path} with {modifiers:?}");
         wait_shell_in(cx, "the drop", || shell.ops().len() > n);
-        let (sources, dest) = (vec![PathBuf::from(path)], PathBuf::from(r"C:\a"));
+        let (sources, dest) = (vec![PathBuf::from(path)], PathBuf::from("C:/a"));
         let expected = if effect == DropEffect::Move {
             FileOp::Move { sources, dest }
         } else {
@@ -1234,7 +1234,7 @@ fn keys_held_while_dragging_from_another_program_decide_the_drop(cx: &mut TestAp
         *shell.shortcuts_made.lock(),
         [(
             vec![PathBuf::from(r"D:\src\far.txt")],
-            PathBuf::from(r"C:\a")
+            PathBuf::from("C:/a")
         )]
     );
     assert_eq!(
@@ -1254,12 +1254,12 @@ fn a_stale_alt_does_not_open_the_menu_for_a_drop_from_another_program(cx: &mut T
     use crate::platform::DropEffect;
     use gpui::Modifiers;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
-    fs.insert_dir(r"C:\src", vec![file("near.txt", 1)]);
+    fs.insert_dir("C:/a", vec![]);
+    fs.insert_dir("C:/src", vec![file("near.txt", 1)]);
     fs.insert_dir(r"D:\src", vec![file("far.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
     let alt = Modifiers {
         alt: true,
@@ -1271,14 +1271,14 @@ fn a_stale_alt_does_not_open_the_menu_for_a_drop_from_another_program(cx: &mut T
     assert!(cx.update(|window, _| window.modifiers().alt));
 
     // The drag's own key state says no Alt.
-    let shown = drop_from_another_program(cx, &view, &[r"C:\src\near.txt"], Modifiers::default());
+    let shown = drop_from_another_program(cx, &view, &["C:/src/near.txt"], Modifiers::default());
     assert_eq!(shown, Some(Some(DropEffect::Move)), "the cursor");
     wait_shell_in(cx, "the move", || !shell.ops().is_empty());
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\src\near.txt")],
-            dest: PathBuf::from(r"C:\a"),
+            sources: vec![PathBuf::from("C:/src/near.txt")],
+            dest: PathBuf::from("C:/a"),
         }]
     );
     assert_eq!(menu_labels(&view, cx), None, "no copy/move menu");
@@ -1304,15 +1304,15 @@ fn a_right_button_drag_from_another_program_asks_what_to_do(cx: &mut TestAppCont
     use crate::platform::DropEffect;
     use gpui::Modifiers;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
-    fs.insert_dir(r"C:\src", vec![file("near.txt", 1)]);
+    fs.insert_dir("C:/a", vec![]);
+    fs.insert_dir("C:/src", vec![file("near.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
 
     crate::platform::sys::set_right_button_drop(true);
-    let shown = drop_from_another_program(cx, &view, &[r"C:\src\near.txt"], Modifiers::default());
+    let shown = drop_from_another_program(cx, &view, &["C:/src/near.txt"], Modifiers::default());
     crate::platform::sys::set_right_button_drop(false);
     assert_eq!(
         shown,
@@ -1334,11 +1334,11 @@ fn the_copy_drag_default_copies_on_the_same_drive(cx: &mut TestAppContext) {
     use crate::platform::DropEffect;
     use gpui::Modifiers;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
-    fs.insert_dir(r"C:\src", vec![file("near.txt", 1), file("other.txt", 1)]);
+    fs.insert_dir("C:/a", vec![]);
+    fs.insert_dir("C:/src", vec![file("near.txt", 1), file("other.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(|st| st.drag_default = DragDefault::Copy, cx);
@@ -1346,14 +1346,14 @@ fn the_copy_drag_default_copies_on_the_same_drive(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
 
-    let shown = drop_from_another_program(cx, &view, &[r"C:\src\near.txt"], Modifiers::default());
+    let shown = drop_from_another_program(cx, &view, &["C:/src/near.txt"], Modifiers::default());
     assert_eq!(shown, Some(Some(DropEffect::Copy)), "the cursor");
     wait_shell_in(cx, "the copy", || !shell.ops().is_empty());
     assert_eq!(
         shell.ops(),
         [FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\src\near.txt")],
-            dest: PathBuf::from(r"C:\a"),
+            sources: vec![PathBuf::from("C:/src/near.txt")],
+            dest: PathBuf::from("C:/a"),
         }]
     );
 
@@ -1361,14 +1361,14 @@ fn the_copy_drag_default_copies_on_the_same_drive(cx: &mut TestAppContext) {
         shift: true,
         ..Modifiers::default()
     };
-    let shown = drop_from_another_program(cx, &view, &[r"C:\src\other.txt"], shift);
+    let shown = drop_from_another_program(cx, &view, &["C:/src/other.txt"], shift);
     assert_eq!(shown, Some(Some(DropEffect::Move)), "Shift moves");
     wait_shell_in(cx, "the move", || shell.ops().len() > 1);
     assert_eq!(
         shell.ops()[1],
         FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\src\other.txt")],
-            dest: PathBuf::from(r"C:\a"),
+            sources: vec![PathBuf::from("C:/src/other.txt")],
+            dest: PathBuf::from("C:/a"),
         }
     );
 }
@@ -1380,10 +1380,10 @@ fn files_dropped_on_a_program_open_with_it(cx: &mut TestAppContext) {
     use crate::explorer::drop_policy::Label;
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\d", vec![file("tool.exe", 1), file("x.txt", 1)]);
+    fs.insert_dir("C:/d", vec![file("tool.exe", 1), file("x.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
     cx.run_until_parked();
     let program = cx.debug_bounds("row-0").expect("tool.exe's row").center();
     // On its name: the row's blank space would draw a marquee (#917).
@@ -1412,8 +1412,8 @@ fn files_dropped_on_a_program_open_with_it(cx: &mut TestAppContext) {
     assert_eq!(
         *shell.programs_run.lock(),
         [(
-            PathBuf::from(r"C:\d\tool.exe"),
-            vec![PathBuf::from(r"C:\d\x.txt")]
+            PathBuf::from("C:/d/tool.exe"),
+            vec![PathBuf::from("C:/d/x.txt")]
         )]
     );
     assert!(shell.ops().is_empty(), "nothing moved or copied");
@@ -1427,8 +1427,8 @@ fn the_drop_menu_lists_the_folders_drop_handlers(cx: &mut TestAppContext) {
     use crate::explorer::MenuCommand as C;
     use crate::shell::{HandlerKind, MenuHandler, ShellMenuEntry};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\d", vec![dir("target"), file("a.zip", 1)]);
-    fs.insert_many(r"C:\d\target", 1);
+    fs.insert_dir("C:/d", vec![dir("target"), file("a.zip", 1)]);
+    fs.insert_many("C:/d/target", 1);
     let shell = Arc::new(FakeShell::default());
     let handler = MenuHandler {
         key: "Directory".into(),
@@ -1448,10 +1448,10 @@ fn the_drop_menu_lists_the_folders_drop_handlers(cx: &mut TestAppContext) {
         icon: None,
     };
     shell.drop_handlers.lock().push((handler, vec![extract]));
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
-    let sources = vec![PathBuf::from(r"C:\d\a.zip")];
-    let dest = PathBuf::from(r"C:\d\target");
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
+    let sources = vec![PathBuf::from("C:/d/a.zip")];
+    let dest = PathBuf::from("C:/d/target");
     cx.update(|window, cx| {
         view.update(cx, |v, cx| {
             v.open_drop_menu(

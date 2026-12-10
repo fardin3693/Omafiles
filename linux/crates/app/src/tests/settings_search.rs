@@ -5,10 +5,10 @@ use super::*;
 /// A window on `C:\s`, a little shorter than the Browsing page, with Settings open.
 fn settings_window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\s");
+    fs.insert_dir("C:/s", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(700.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -117,10 +117,10 @@ fn page_names() -> Vec<String> {
 #[gpui::test]
 fn chinese_and_english_find_the_same_setting(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\s");
+    fs.insert_dir("C:/s", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/s");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    wait_until(cx, &view, "load", loaded("C:/s"));
     rust_i18n::set_locale("zh-TW");
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();

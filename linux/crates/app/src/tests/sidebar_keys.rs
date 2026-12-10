@@ -12,10 +12,10 @@ use crate::shell::{Place, PlaceKind};
 /// `C:\` with `music` and `work`, and `D:\` with `games`.
 fn fs() -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("music"), dir("work")]);
-    fs.insert_dir(r"C:\work", vec![dir("reports"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\work\reports", Vec::new());
-    fs.insert_dir(r"C:\music", Vec::new());
+    fs.insert_dir("C:/", vec![dir("music"), dir("work")]);
+    fs.insert_dir("C:/work", vec![dir("reports"), file("a.txt", 1)]);
+    fs.insert_dir("C:/work/reports", Vec::new());
+    fs.insert_dir("C:/music", Vec::new());
     fs.insert_dir(r"D:\", vec![dir("games")]);
     fs.insert_dir(r"D:\games", Vec::new());
     fs
@@ -50,10 +50,10 @@ fn window_following(
         crate::settings::SettingsStore::global(cx)
             .update(cx, |s, cx| s.update(|st| st.sidebar_follow = follow, cx));
     });
-    let (ws, cx) = setup_workspace_with(cx, fs(), shell, r"C:\work");
+    let (ws, cx) = setup_workspace_with(cx, fs(), shell, "C:/work");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\work")(v) && v.places.len() > 2
+        loaded("C:/work")(v) && v.places.len() > 2
     });
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     let row = if follow {
@@ -228,7 +228,7 @@ fn f6_lands_on_the_nearest_folder_above_when_the_current_one_is_hidden(cx: &mut 
             .sidebar()
             .read(cx)
             .tree()
-            .is_open(Path::new(r"C:\"), false)),
+            .is_open(Path::new("C:/"), false)),
         "nothing opens for it"
     );
 }
@@ -267,7 +267,7 @@ fn the_keyboard_walk_skips_the_hidden_favorites_not_the_hidden_home(cx: &mut Tes
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
-                |st| st.favorites = Some(vec![PathBuf::from(r"C:\music")]),
+                |st| st.favorites = Some(vec![PathBuf::from("C:/music")]),
                 cx,
             );
         });
@@ -323,7 +323,7 @@ fn the_keyboard_walk_meets_the_favorites_heading_before_its_tiles(cx: &mut TestA
     };
     set(
         cx,
-        Box::new(|st| st.favorites = Some(vec![PathBuf::from(r"C:\music")])),
+        Box::new(|st| st.favorites = Some(vec![PathBuf::from("C:/music")])),
     );
     let heading = "section-pin-list-label".to_owned();
     let tile = r"tile-C:\music".to_owned();
@@ -373,7 +373,7 @@ fn the_arrow_keys_switch_drives(cx: &mut TestAppContext) {
             .sidebar()
             .read(cx)
             .tree()
-            .is_open(Path::new(r"C:\"), false)),
+            .is_open(Path::new("C:/"), false)),
         "the drive collapses"
     );
     key(cx, "down");
@@ -784,14 +784,14 @@ fn tab_in_the_path_bar_completes_typed_text_then_moves_on(cx: &mut TestAppContex
     assert!(stop(&ws, cx).starts_with("toolbar:"), "{}", stop(&ws, cx));
 
     key(cx, "ctrl-l");
-    cx.simulate_input(r"C:\work\re");
+    cx.simulate_input("C:/work/re");
     settle(cx, "suggestions", |cx| {
         view.update(cx, |v, _| v.suggestion_names() == ["reports"])
     });
     key(cx, "tab");
     assert_eq!(
         view.update(cx, |v, cx| v.path_text(cx)),
-        r"C:\work\reports\"
+        "C:/work/reports/"
     );
     assert_eq!(stop(&ws, cx), "path", "Tab completed it");
     key(cx, "tab");
@@ -818,8 +818,8 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
                 |st| {
-                    st.favorites = Some(vec![p(r"C:\music"), p(r"C:\work"), p(r"D:\games")]);
-                    st.pinned = vec![p(r"C:\work\reports"), p(r"D:\")];
+                    st.favorites = Some(vec![p("C:/music"), p("C:/work"), p(r"D:\games")]);
+                    st.pinned = vec![p("C:/work/reports"), p(r"D:\")];
                 },
                 cx,
             );
@@ -842,7 +842,7 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     walk_to(cx, music);
 
     key(cx, "alt-shift-down");
-    assert_eq!(tiles(cx), [p(r"C:\work"), p(r"C:\music"), p(r"D:\games")]);
+    assert_eq!(tiles(cx), [p("C:/work"), p("C:/music"), p(r"D:\games")]);
     assert_eq!(
         cursor(&ws, cx).as_deref(),
         Some(music),
@@ -850,16 +850,16 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     );
     assert!(told(cx, &t!("a11y.position", position = "2", count = "3")));
     key(cx, "alt-shift-end");
-    assert_eq!(tiles(cx), [p(r"C:\work"), p(r"D:\games"), p(r"C:\music")]);
+    assert_eq!(tiles(cx), [p("C:/work"), p(r"D:\games"), p("C:/music")]);
     assert!(told(cx, &t!("a11y.position", position = "3", count = "3")));
     key(cx, "alt-shift-down");
     assert_eq!(
         tiles(cx),
-        [p(r"C:\work"), p(r"D:\games"), p(r"C:\music")],
+        [p("C:/work"), p(r"D:\games"), p("C:/music")],
         "already last"
     );
     key(cx, "alt-shift-home");
-    assert_eq!(tiles(cx), [p(r"C:\music"), p(r"C:\work"), p(r"D:\games")]);
+    assert_eq!(tiles(cx), [p("C:/music"), p("C:/work"), p(r"D:\games")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(music));
     assert!(told(cx, &t!("a11y.position", position = "1", count = "3")));
 
@@ -867,17 +867,17 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     let reports = r"ftree-0-C:\work\reports";
     walk_to(cx, reports);
     key(cx, "alt-shift-down");
-    assert_eq!(settings(cx).pinned, [p(r"D:\"), p(r"C:\work\reports")]);
+    assert_eq!(settings(cx).pinned, [p(r"D:\"), p("C:/work/reports")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(reports));
     assert!(told(cx, &t!("a11y.position", position = "2", count = "2")));
     key(cx, "alt-shift-up");
-    assert_eq!(settings(cx).pinned, [p(r"C:\work\reports"), p(r"D:\")]);
+    assert_eq!(settings(cx).pinned, [p("C:/work/reports"), p(r"D:\")]);
 
     // A folder under This PC isn't a favorite: nothing moves.
     walk_to(cx, r"tree-1-C:\work");
     key(cx, "alt-shift-up");
-    assert_eq!(tiles(cx), [p(r"C:\music"), p(r"C:\work"), p(r"D:\games")]);
-    assert_eq!(settings(cx).pinned, [p(r"C:\work\reports"), p(r"D:\")]);
+    assert_eq!(tiles(cx), [p("C:/music"), p("C:/work"), p(r"D:\games")]);
+    assert_eq!(settings(cx).pinned, [p("C:/work/reports"), p(r"D:\")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(r"tree-1-C:\work"));
 }
 
@@ -925,7 +925,7 @@ fn f2_renames_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
-                |st| st.favorites = Some(vec![p(r"C:\music"), p(r"C:\work")]),
+                |st| st.favorites = Some(vec![p("C:/music"), p("C:/work")]),
                 cx,
             );
         });
@@ -945,7 +945,7 @@ fn f2_renames_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     cx.simulate_input("Tunes");
     key(cx, "enter");
     assert_eq!(
-        settings(cx).favorite_name(&p(r"C:\music")),
+        settings(cx).favorite_name(&p("C:/music")),
         Some("Tunes"),
         "renamed"
     );

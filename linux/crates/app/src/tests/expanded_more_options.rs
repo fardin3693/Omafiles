@@ -54,10 +54,10 @@ fn remembered(cx: &mut VisualTestContext, kind: &str) -> Option<u32> {
 #[gpui::test]
 fn the_items_are_in_the_main_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\x", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/x", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
 
     // Off: under "More options", as always.
     right_click(&view, cx, Some(0));
@@ -91,10 +91,10 @@ fn the_items_are_in_the_main_menu(cx: &mut TestAppContext) {
 #[gpui::test]
 fn an_item_in_the_main_menu_runs(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\x", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/x", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     expand(cx, None, true);
     right_click(&view, cx, Some(0));
     whole_in(&view, cx);
@@ -116,10 +116,10 @@ fn an_item_in_the_main_menu_runs(cx: &mut TestAppContext) {
 #[gpui::test]
 fn empty_rows_hold_the_place_while_the_items_load(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\x", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/x", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     expand(cx, Some(("file", 4)), true);
 
     let (open_gate, gate) = flume::unbounded();
@@ -154,10 +154,10 @@ fn empty_rows_hold_the_place_while_the_items_load(cx: &mut TestAppContext) {
 #[gpui::test]
 fn one_row_holds_the_place_the_first_time(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\x", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/x", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     expand(cx, None, true);
     let (open_gate, gate) = flume::unbounded();
     *shell.menu_gate.lock() = Some(gate);
@@ -175,10 +175,10 @@ fn one_row_holds_the_place_the_first_time(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_pinned_command_is_not_in_the_items_too(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\x", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/x", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     expand(cx, None, true);
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
@@ -203,10 +203,10 @@ fn a_pinned_command_is_not_in_the_items_too(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_strip_about_pins_shows_once(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\x", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/x", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     expand(cx, None, false);
     let seen = |cx: &mut VisualTestContext| {
         cx.update(|_, cx| {
@@ -255,10 +255,10 @@ fn the_strip_about_pins_shows_once(cx: &mut TestAppContext) {
 #[gpui::test]
 fn no_pin_line_without_a_more_options_row(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\x", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/x", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     expand(cx, None, false);
     right_click(&view, cx, Some(0));
     whole_in(&view, cx);

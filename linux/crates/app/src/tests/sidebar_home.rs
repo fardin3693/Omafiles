@@ -5,18 +5,18 @@ use super::*;
 #[gpui::test]
 fn pin_folders_favorites_and_expand_the_tree(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![dir("a"), dir("b"), file("f.txt", 1)]);
+    fs.insert_dir("C:/p", vec![dir("a"), dir("b"), file("f.txt", 1)]);
     fs.insert_dir(
-        r"C:\p\b",
+        "C:/p/b",
         vec![dir("y"), dir("x"), dir("Z"), file("g.txt", 1)],
     );
-    fs.insert_dir(r"C:\p\b\x", vec![dir("deep")]);
-    fs.insert_many(r"C:\p\a", 1);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\p");
+    fs.insert_dir("C:/p/b/x", vec![dir("deep")]);
+    fs.insert_many("C:/p/a", 1);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/p");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    wait_until(cx, &view, "load", loaded("C:/p"));
     wait_until(cx, &view, "sidebar", |v| !v.places.is_empty());
-    let b = PathBuf::from(r"C:\p\b");
+    let b = PathBuf::from("C:/p/b");
 
     // Folder context menu: add to the sidebar's favorites.
     right_click(&view, cx, Some(1));
@@ -37,7 +37,7 @@ fn pin_folders_favorites_and_expand_the_tree(cx: &mut TestAppContext) {
     );
     assert_eq!(
         settings(cx).favorites,
-        Some(vec![PathBuf::from(r"C:\home\Desktop"), b.clone()])
+        Some(vec![PathBuf::from("C:/home/Desktop"), b.clone()])
     );
     assert!(settings(cx).pinned.is_empty());
     // Already a favorite: the menu shows "Remove from favorites", which takes it off the tiles.
@@ -50,7 +50,7 @@ fn pin_folders_favorites_and_expand_the_tree(cx: &mut TestAppContext) {
     run_command(&view, cx, MenuCommand::TogglePin);
     assert_eq!(
         settings(cx).favorites,
-        Some(vec![PathBuf::from(r"C:\home\Desktop")])
+        Some(vec![PathBuf::from("C:/home/Desktop")])
     );
 
     // Tree: expanding b lists subfolders (no files) in the background, in case-insensitive natural
@@ -92,26 +92,26 @@ fn pin_folders_favorites_and_expand_the_tree(cx: &mut TestAppContext) {
 
     // Entering a folder records it in Recent (for Ctrl+T).
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\p\a"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/p/a"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "load", loaded(r"C:\p\a"));
-    assert_eq!(settings(cx).recent.first(), Some(&PathBuf::from(r"C:\p\a")));
+    wait_until(cx, &view, "load", loaded("C:/p/a"));
+    assert_eq!(settings(cx).recent.first(), Some(&PathBuf::from("C:/p/a")));
 }
 
 /// Home lists only the ten most recent files, newest first, even if the shell returns more.
 #[gpui::test]
 fn home_lists_the_ten_most_recent_files(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let now = SystemTime::now();
     *shell.recent.lock() = (0..15)
         .map(|i| crate::home::RecentFile {
-            path: PathBuf::from(format!(r"C:\docs\file{i}.txt")),
+            path: PathBuf::from(format!("C:/docs/file{i}.txt")),
             used: now - Duration::from_secs(60 * i),
         })
         .collect();
-    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\t");
+    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/t");
     // Tall enough that every row is on the page.
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1600.)));
     screen::connect(cx);
@@ -145,9 +145,9 @@ fn home_lists_the_ten_most_recent_files(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_drive_plugged_in_shows_in_the_sidebar(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\d", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/d", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\d");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/d");
     cx.run_until_parked();
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     let has_usb = |v: &Explorer| v.places.iter().any(|p| p.path == Path::new(r"E:\"));

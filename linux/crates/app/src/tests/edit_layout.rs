@@ -17,7 +17,7 @@ use crate::settings::{
     NavPlace, Settings, SettingsStore, SidebarSection, TabLayout, TabStripPlace,
 };
 
-const HERE: &str = r"C:\w";
+const HERE: &str = "C:/w";
 
 fn settle(cx: &mut VisualTestContext) {
     for _ in 0..4 {

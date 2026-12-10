@@ -105,7 +105,7 @@ fn count(rows: &[String], label: &str) -> usize {
 #[gpui::test]
 fn windows_rows_arke_has_leave_more_options(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.extra_menu.lock() = vec![
         shell_item(30, "Open in Terminal", Some(TERMINAL)),
@@ -136,8 +136,8 @@ fn windows_rows_arke_has_leave_more_options(cx: &mut TestAppContext) {
             vec![shell_item(1, "Scan with the scanner", Some(SCANNER))],
         ),
     ]);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
 
     // A folder's empty space: Arke has Open in Terminal and New.
     right_click(&view, cx, None);
@@ -184,7 +184,7 @@ fn registered() -> NewTypes {
             kind(
                 ".docx",
                 "Microsoft Word Document",
-                NewFill::Template(PathBuf::from(r"C:\Windows\ShellNew\w.docx")),
+                NewFill::Template(PathBuf::from("C:/Windows/ShellNew/w.docx")),
             ),
             kind(".txt", "Text Document", NewFill::Empty),
         ],
@@ -205,13 +205,13 @@ fn registered() -> NewTypes {
 #[gpui::test]
 fn new_lists_the_file_types_windows_registers(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir = Path::new(r"C:\n");
+    let dir = Path::new("C:/n");
     fs.insert_dir(dir, vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.new_types.lock() = registered();
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\n");
-    wait_until(cx, &view, "load", loaded(r"C:\n"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/n");
+    wait_until(cx, &view, "load", loaded("C:/n"));
     wait_watcher(&fs, dir);
 
     let all = [
@@ -249,7 +249,7 @@ fn new_lists_the_file_types_windows_registers(cx: &mut TestAppContext) {
         *shell.filled.lock(),
         [(
             dir.join(word),
-            NewFill::Template(PathBuf::from(r"C:\Windows\ShellNew\w.docx"))
+            NewFill::Template(PathBuf::from("C:/Windows/ShellNew/w.docx"))
         )]
     );
     cx.simulate_keystrokes("escape");
@@ -283,13 +283,13 @@ fn new_lists_the_file_types_windows_registers(cx: &mut TestAppContext) {
 #[gpui::test]
 fn new_takes_file_explorers_letters(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir = Path::new(r"C:\k");
+    let dir = Path::new("C:/k");
     fs.insert_dir(dir, vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.new_types.lock() = registered();
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     wait_watcher(&fs, dir);
     // The types read once, so the menu has Shortcut.
     let shortcut = t!("menu.new_shortcut").into_owned();
@@ -325,10 +325,10 @@ fn new_takes_file_explorers_letters(cx: &mut TestAppContext) {
 #[gpui::test]
 fn shift_f10_reads_the_plain_windows_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
 
     // Shift is held for the key, as a user's hand holds it.
     cx.simulate_modifiers_change(gpui::Modifiers::shift());
@@ -347,10 +347,10 @@ fn shift_f10_reads_the_plain_windows_menu(cx: &mut TestAppContext) {
 #[gpui::test]
 fn delete_deletes_while_the_menu_is_open(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\d", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/d", vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
 
     right_click(&view, cx, Some(0));
     cx.simulate_keystrokes("delete");
@@ -358,7 +358,7 @@ fn delete_deletes_while_the_menu_is_open(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\d\a.txt")],
+            paths: vec![PathBuf::from("C:/d/a.txt")],
             recycle: true,
         }]
     );
@@ -373,7 +373,7 @@ fn delete_deletes_while_the_menu_is_open(cx: &mut TestAppContext) {
 #[gpui::test]
 fn packaged_commands_come_once_and_blocked_ones_stay_out(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.extra_menu.lock() = vec![
         shell_item(40, "Open in Terminal", Some(TERMINAL)),
@@ -411,8 +411,8 @@ fn packaged_commands_come_once_and_blocked_ones_stay_out(cx: &mut TestAppContext
             vec![shell_item(1, "Left out", Some(LEFT_OUT))],
         ),
     ]);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
 
     right_click(&view, cx, Some(0));
     wait_whole(&view, cx);
@@ -468,7 +468,7 @@ fn packaged_commands_come_once_and_blocked_ones_stay_out(cx: &mut TestAppContext
 #[gpui::test]
 fn a_packaged_submenu_that_only_repeats_rows_stays_out(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\z", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/z", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let rows = || {
         vec![
@@ -495,8 +495,8 @@ fn a_packaged_submenu_that_only_repeats_rows_stays_out(cx: &mut TestAppContext) 
             vec![shell_submenu("Other tool", more)],
         ),
     ]);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\z");
-    wait_until(cx, &view, "load", loaded(r"C:\z"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/z");
+    wait_until(cx, &view, "load", loaded("C:/z"));
 
     right_click(&view, cx, Some(0));
     wait_whole(&view, cx);

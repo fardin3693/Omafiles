@@ -14,15 +14,15 @@ fn open_rows(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestConte
     let fs = FakeFs::new();
     let modified = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
     fs.insert_dir(
-        r"C:\r",
+        "C:/r",
         NAMES
             .iter()
             .map(|n| Entry::new(*n, EntryKind::File, 1, Some(modified), 0))
             .collect(),
     );
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\r");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/r");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.simulate_resize(gpui::size(px(1400.), px(800.)));
     cx.run_until_parked();
     (view, cx)
@@ -236,11 +236,11 @@ fn a_drag_from_the_icon_drags_the_item(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_column_view_draws_a_marquee_from_beside_a_name(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("one")]);
-    fs.insert_dir(r"C:\m\one", NAMES.iter().map(|n| file(n, 1)).collect());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\m\one");
+    fs.insert_dir("C:/m", vec![dir("one")]);
+    fs.insert_dir("C:/m/one", NAMES.iter().map(|n| file(n, 1)).collect());
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/m/one");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     cx.simulate_resize(gpui::size(px(1400.), px(800.)));
     cx.dispatch_action(crate::explorer::ViewColumns);
     wait_until(cx, &view, "the column view", Explorer::columns_active);

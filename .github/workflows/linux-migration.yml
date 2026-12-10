@@ -96,7 +96,7 @@ jobs:
           code=$?
           { echo "### portable tests FAILED"; echo '```'; tail -250 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           python3 "$GITHUB_WORKSPACE/.github/scripts/linux-failure-report.py" \
-            junit.xml portable /tmp/ann-portable.txt /tmp/report-portable.md
+            target/nextest/ci/junit.xml portable /tmp/ann-portable.txt /tmp/report-portable.md
           cat /tmp/ann-portable.txt
           exit "$code"
       - name: app tests (fakes + source checks)
@@ -108,7 +108,7 @@ jobs:
           code=$?
           { echo "### app tests FAILED"; echo '```'; tail -300 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           python3 "$GITHUB_WORKSPACE/.github/scripts/linux-failure-report.py" \
-            junit.xml app /tmp/ann-app.txt /tmp/report-app.md
+            target/nextest/ci/junit.xml app /tmp/ann-app.txt /tmp/report-app.md
           cat /tmp/ann-app.txt
           exit "$code"
       # The full failure report (from the junit.xml parses) as a check run: annotations cap

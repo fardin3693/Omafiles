@@ -117,7 +117,7 @@ fn release(version: &str) -> Release {
 }
 
 fn downloaded(version: &str) -> PathBuf {
-    PathBuf::from(format!(r"C:\fake\updates\arke-{version}.exe"))
+    PathBuf::from(format!("C:/fake/updates/arke-{version}.exe"))
 }
 
 fn fake_host(cx: &mut VisualTestContext) -> Arc<FakeHost> {
@@ -168,8 +168,8 @@ fn quit_as(cx: &mut VisualTestContext, reason: Option<QuitReason>) {
 #[gpui::test]
 fn a_found_update_downloads_quietly_and_the_badge_restarts(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
 
     check_finds(cx, "99.0.0");
@@ -210,8 +210,8 @@ fn a_found_update_downloads_quietly_and_the_badge_restarts(cx: &mut TestAppConte
 #[gpui::test]
 fn quitting_puts_the_downloaded_update_in_place(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     let file = download_ready(&host, cx, "99.0.0");
 
@@ -233,8 +233,8 @@ fn quitting_puts_the_downloaded_update_in_place(cx: &mut TestAppContext) {
 #[gpui::test]
 fn an_installer_waits_through_a_shutdown(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     host.shutting_down.store(true, Ordering::Relaxed);
 
@@ -244,7 +244,7 @@ fn an_installer_waits_through_a_shutdown(cx: &mut TestAppContext) {
     host.applied.lock().clear();
 
     check_finds(cx, "99.1.0");
-    let setup = PathBuf::from(r"C:\fake\updates\arke-99.1.0-setup.exe");
+    let setup = PathBuf::from("C:/fake/updates/arke-99.1.0-setup.exe");
     host.report(Report::Done(Ok(setup.clone())));
     cx.run_until_parked();
     quit_as(cx, None);
@@ -268,8 +268,8 @@ fn an_installer_waits_through_a_shutdown(cx: &mut TestAppContext) {
 #[gpui::test]
 fn never_during_file_operations(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     let file = download_ready(&host, cx, "99.0.0");
     let (id, _progress) = cx.update(|_, cx| OpCenter::begin(cx, "copy", None));
@@ -296,8 +296,8 @@ fn never_during_file_operations(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_metered_connection_skips_the_download(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     host.metered.store(true, Ordering::Relaxed);
 
@@ -322,8 +322,8 @@ fn a_metered_connection_skips_the_download(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_newer_version_replaces_the_waiting_download(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     let old = download_ready(&host, cx, "99.0.0");
 
@@ -353,8 +353,8 @@ fn a_newer_version_replaces_the_waiting_download(cx: &mut TestAppContext) {
 #[gpui::test]
 fn failed_downloads_try_again_then_fall_back(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     check_finds(cx, "99.0.0");
     for try_number in 1..update_quiet::TRIES {
@@ -389,8 +389,8 @@ fn failed_downloads_try_again_then_fall_back(cx: &mut TestAppContext) {
 #[gpui::test]
 fn switching_the_channel_drops_a_download_it_doesnt_offer(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
@@ -427,8 +427,8 @@ fn switching_the_channel_drops_a_download_it_doesnt_offer(cx: &mut TestAppContex
 #[gpui::test]
 fn a_download_from_before_a_restart_waits_again(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
@@ -457,8 +457,8 @@ fn a_download_from_before_a_restart_waits_again(cx: &mut TestAppContext) {
 #[gpui::test]
 fn switching_the_channel_stops_a_download_it_doesnt_offer(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
@@ -482,8 +482,8 @@ fn switching_the_channel_stops_a_download_it_doesnt_offer(cx: &mut TestAppContex
 #[gpui::test]
 fn with_automatic_updates_off_it_is_offered_by_hand(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.update_auto = false, cx));
@@ -680,7 +680,7 @@ fn no_background_update_without_residency_or_with_an_approval_prompt(cx: &mut Te
     let channel = cx.update(|cx| SettingsStore::global(cx).read(cx).settings.update_channel());
     cx.update(|cx| crate::update::checked(channel, Ok(Some(release("99.1.0"))), cx));
     cx.run_until_parked();
-    let setup = PathBuf::from(r"C:\fake\updates\arke-99.1.0-setup.exe");
+    let setup = PathBuf::from("C:/fake/updates/arke-99.1.0-setup.exe");
     host.report(Report::Done(Ok(setup)));
     cx.run_until_parked();
     cx.executor().advance_clock(Duration::from_secs(
@@ -776,8 +776,8 @@ fn wait_for_check(host: &FakeHost) {
 #[gpui::test]
 fn the_settings_switch_checks_right_away(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.update_auto = false, cx));
@@ -802,8 +802,8 @@ fn the_settings_switch_checks_right_away(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_card_goes_from_found_to_ready_without_the_available_step(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -848,8 +848,8 @@ fn the_card_goes_from_found_to_ready_without_the_available_step(cx: &mut TestApp
 #[gpui::test]
 fn with_automatic_updates_off_the_card_offers_the_download(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let host = fake_host(cx);
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.update_auto = false, cx));

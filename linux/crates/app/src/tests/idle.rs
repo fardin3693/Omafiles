@@ -52,12 +52,12 @@ fn let_time_pass(cx: &mut VisualTestContext, total: Duration) {
 fn an_idle_window_asks_for_no_redraws(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\idle",
+        "C:/idle",
         vec![dir("docs"), file("a.txt", 10), file("b.txt", 20)],
     );
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\idle");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/idle");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\idle"));
+    wait_until(cx, &view, "load", loaded("C:/idle"));
     // Opening a folder starts work on real threads (a check of the drive, then the folder sizes),
     // each answering with a redraw. The test clock runs far faster than they do, so letting it
     // pass first would end the settling before they answered, and the answers would count as
@@ -68,7 +68,7 @@ fn an_idle_window_asks_for_no_redraws(cx: &mut TestAppContext) {
         cx.run_until_parked();
         // Only the foreground changes what the check found, so once it says yes, the redraw it
         // asked for has been drawn and has handed the folders to the size worker.
-        let drive_known = media.update(cx, |m, _| m.media_allowed(Path::new(r"C:\idle")));
+        let drive_known = media.update(cx, |m, _| m.media_allowed(Path::new("C:/idle")));
         if drive_known && !view.update(cx, |v, _| v.folder_sizes_computing()) {
             break;
         }
@@ -116,10 +116,10 @@ fn an_idle_window_asks_for_no_redraws(cx: &mut TestAppContext) {
 fn the_progress_ring_redraws_at_about_30_fps_and_stops_when_done(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\ops", vec![file("a.txt", 10)]);
+    fs.insert_dir("C:/ops", vec![file("a.txt", 10)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, shell, r"C:\ops");
-    wait_until(cx, &view, "load", loaded(r"C:\ops"));
+    let (view, cx) = setup(cx, fs, shell, "C:/ops");
+    wait_until(cx, &view, "load", loaded("C:/ops"));
 
     // Total unknown: the spinner.
     let (id, _progress) = cx.update(|_, cx| OpCenter::begin(cx, "copy", None));
@@ -150,13 +150,13 @@ fn the_progress_ring_redraws_at_about_30_fps_and_stops_when_done(cx: &mut TestAp
 #[gpui::test]
 fn closing_the_last_window_frees_thumbnails(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\pics", vec![file("a.png", 100), file("b.png", 100)]);
-    fs.set_content(r"C:\pics\a.png", png_bytes(400, 200));
-    fs.set_content(r"C:\pics\b.png", png_bytes(50, 50));
+    fs.insert_dir("C:/pics", vec![file("a.png", 100), file("b.png", 100)]);
+    fs.set_content("C:/pics/a.png", png_bytes(400, 200));
+    fs.set_content("C:/pics/b.png", png_bytes(50, 50));
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), shell, r"C:\pics");
+    let (view, cx) = setup(cx, Arc::clone(&fs), shell, "C:/pics");
     cx.update(|_, cx| crate::resident::watch(cx));
-    wait_until(cx, &view, "load", loaded(r"C:\pics"));
+    wait_until(cx, &view, "load", loaded("C:/pics"));
     cx.simulate_keystrokes("ctrl-shift-2");
     let deadline = Instant::now() + Duration::from_secs(20);
     while loaded_media(&view, cx).len() < 2 {

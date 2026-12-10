@@ -33,7 +33,7 @@ fn drop_virtual(
 fn virtual_files_dropped_on_a_folder_land_there(cx: &mut TestAppContext) {
     let _com = crate::platform::windows::virtual_drop::ComThread::init();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
+    fs.insert_dir("C:/a", vec![]);
     let shell = Arc::new(FakeShell::default());
     // What the move found where the drop was held.
     let moved: Arc<Mutex<Vec<Moved>>> = Arc::default();
@@ -53,8 +53,8 @@ fn virtual_files_dropped_on_a_folder_land_there(cx: &mut TestAppContext) {
             }
         }));
     }
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
 
     let source = FakeSource::new(vec![
@@ -71,7 +71,7 @@ fn virtual_files_dropped_on_a_folder_land_there(cx: &mut TestAppContext) {
     let [FileOp::Move { sources, dest }] = ops.as_slice() else {
         panic!("one move expected: {:?}", shell.ops());
     };
-    assert_eq!(dest, Path::new(r"C:\a"));
+    assert_eq!(dest, Path::new("C:/a"));
     let names: Vec<_> = sources
         .iter()
         .map(|s| s.file_name().unwrap().to_string_lossy().into_owned())
@@ -98,8 +98,8 @@ fn virtual_files_dropped_on_a_folder_land_there(cx: &mut TestAppContext) {
     assert_eq!(
         undo,
         Undo::Remove(vec![
-            PathBuf::from(r"C:\a\report.txt"),
-            PathBuf::from(r"C:\a\photos"),
+            PathBuf::from("C:/a/report.txt"),
+            PathBuf::from("C:/a/photos"),
         ])
     );
     view.update(cx, |v, _| assert_eq!(v.error, None));
@@ -111,11 +111,11 @@ fn virtual_files_dropped_on_a_folder_land_there(cx: &mut TestAppContext) {
 fn virtual_files_dropped_on_a_folder_row_land_in_it(cx: &mut TestAppContext) {
     let _com = crate::platform::windows::virtual_drop::ComThread::init();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("sub")]);
-    fs.insert_dir(r"C:\a\sub", vec![]);
+    fs.insert_dir("C:/a", vec![dir("sub")]);
+    fs.insert_dir("C:/a/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
     let source = FakeSource::new(vec![FakeItem::memory("report.txt", b"hello")]);
     inject(source.data());
@@ -136,7 +136,7 @@ fn virtual_files_dropped_on_a_folder_row_land_in_it(cx: &mut TestAppContext) {
     let [FileOp::Move { dest, .. }] = ops.as_slice() else {
         panic!("one move expected: {ops:?}");
     };
-    assert_eq!(dest, Path::new(r"C:\a\sub"));
+    assert_eq!(dest, Path::new("C:/a/sub"));
 }
 
 /// The same drop right after a key was pressed (a folder just named with New folder and Enter):
@@ -147,11 +147,11 @@ fn virtual_files_dropped_on_a_folder_row_land_in_it(cx: &mut TestAppContext) {
 fn virtual_files_dropped_right_after_typing_land_in_the_folder(cx: &mut TestAppContext) {
     let _com = crate::platform::windows::virtual_drop::ComThread::init();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("sub")]);
-    fs.insert_dir(r"C:\a\sub", vec![]);
+    fs.insert_dir("C:/a", vec![dir("sub")]);
+    fs.insert_dir("C:/a/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
     cx.simulate_keystrokes("home");
     cx.run_until_parked();
@@ -173,7 +173,7 @@ fn virtual_files_dropped_right_after_typing_land_in_the_folder(cx: &mut TestAppC
     let [FileOp::Move { dest, .. }] = ops.as_slice() else {
         panic!("one move expected: {ops:?}");
     };
-    assert_eq!(dest, Path::new(r"C:\a\sub"));
+    assert_eq!(dest, Path::new("C:/a/sub"));
 }
 
 /// One file dropped is one item done, though it is written to Arke's folder first and then
@@ -183,11 +183,11 @@ fn one_virtual_file_dropped_is_one_item_done(cx: &mut TestAppContext) {
     use crate::op_center::{JobState, OpCenter};
     let _com = crate::platform::windows::virtual_drop::ComThread::init();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
+    fs.insert_dir("C:/a", vec![]);
     let shell = Arc::new(FakeShell::default());
     shell.counts_done.store(true, Ordering::Relaxed);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
 
     let source = FakeSource::new(vec![FakeItem::stream("big.iso", 3000)]);
@@ -211,10 +211,10 @@ fn one_virtual_file_dropped_is_one_item_done(cx: &mut TestAppContext) {
 fn a_virtual_drop_with_nothing_in_it_says_so(cx: &mut TestAppContext) {
     let _com = crate::platform::windows::virtual_drop::ComThread::init();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
+    fs.insert_dir("C:/a", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
 
     drop_virtual(cx, &view, FakeSource::new(Vec::new()).data());
@@ -231,7 +231,7 @@ fn a_virtual_drop_with_nothing_in_it_says_so(cx: &mut TestAppContext) {
 #[gpui::test]
 fn virtual_files_on_the_clipboard_are_pasted(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
+    fs.insert_dir("C:/a", vec![]);
     let shell = Arc::new(FakeShell::default());
     let moved: Arc<Mutex<Vec<Moved>>> = Arc::default();
     {
@@ -245,8 +245,8 @@ fn virtual_files_on_the_clipboard_are_pasted(cx: &mut TestAppContext) {
             }
         }));
     }
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
 
     let source = FakeSource::new(vec![
@@ -264,7 +264,7 @@ fn virtual_files_on_the_clipboard_are_pasted(cx: &mut TestAppContext) {
     let [FileOp::Move { sources, dest }] = ops.as_slice() else {
         panic!("one move expected: {:?}", shell.ops());
     };
-    assert_eq!(dest, Path::new(r"C:\a"));
+    assert_eq!(dest, Path::new("C:/a"));
     assert_eq!(
         *moved.lock(),
         [
@@ -281,8 +281,8 @@ fn virtual_files_on_the_clipboard_are_pasted(cx: &mut TestAppContext) {
     assert_eq!(
         undo,
         Undo::Remove(vec![
-            PathBuf::from(r"C:\a\report.txt"),
-            PathBuf::from(r"C:\a\big.bin"),
+            PathBuf::from("C:/a/report.txt"),
+            PathBuf::from("C:/a/big.bin"),
         ])
     );
     view.update(cx, |v, _| assert_eq!(v.error, None));
@@ -293,15 +293,15 @@ fn virtual_files_on_the_clipboard_are_pasted(cx: &mut TestAppContext) {
 #[gpui::test]
 fn files_on_disk_are_pasted_before_virtual_ones(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
+    fs.insert_dir("C:/a", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
 
     *shell.clipboard.lock() = Some((
         ClipboardFiles {
-            paths: vec![PathBuf::from(r"C:\other\x.txt")],
+            paths: vec![PathBuf::from("C:/other/x.txt")],
             cut: false,
         },
         1,
@@ -316,8 +316,8 @@ fn files_on_disk_are_pasted_before_virtual_ones(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\other\x.txt")],
-            dest: PathBuf::from(r"C:\a"),
+            sources: vec![PathBuf::from("C:/other/x.txt")],
+            dest: PathBuf::from("C:/a"),
         }]
     );
 }
@@ -326,10 +326,10 @@ fn files_on_disk_are_pasted_before_virtual_ones(cx: &mut TestAppContext) {
 #[gpui::test]
 fn virtual_files_on_the_clipboard_that_cant_be_read_show_the_error(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![]);
+    fs.insert_dir("C:/a", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     cx.run_until_parked();
 
     *shell.virtual_clipboard.lock() = Some(FakeClipboardData(FakeSource::new(Vec::new()).data()));
@@ -349,16 +349,16 @@ fn virtual_files_on_the_clipboard_that_cant_be_read_show_the_error(cx: &mut Test
 fn files_on_disk_win_over_virtual_ones() {
     let _com = crate::platform::windows::virtual_drop::ComThread::init();
     let mut both = FakeSource::new(vec![FakeItem::memory("a.txt", b"a")]);
-    both.on_disk = Some(PathBuf::from(r"C:\real\a.txt"));
+    both.on_disk = Some(PathBuf::from("C:/real/a.txt"));
     assert_eq!(
         gpui_windows::drop_paths(&both.data()),
-        Some(vec![PathBuf::from(r"C:\real\a.txt")])
+        Some(vec![PathBuf::from("C:/real/a.txt")])
     );
     let only = FakeSource::new(vec![FakeItem::memory("a.txt", b"a")]).data();
     let paths = gpui_windows::drop_paths(&only).unwrap();
     assert!(crate::platform::sys::is_virtual_drop(&paths), "{paths:?}");
     assert!(!crate::platform::sys::is_virtual_drop(&[PathBuf::from(
-        r"C:\real\a.txt"
+        "C:/real/a.txt"
     )]));
 }
 

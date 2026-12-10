@@ -9,9 +9,9 @@ use super::*;
 #[gpui::test]
 fn enter_right_after_renaming_opens_the_new_name(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\r");
+    let dir_path = Path::new("C:/r");
     fs.insert_dir(dir_path, vec![dir("New folder")]);
-    fs.insert_dir(r"C:\r\New folder", Vec::new());
+    fs.insert_dir("C:/r/New folder", Vec::new());
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     // The rename waits for the test, as a slow copy engine would, then renames the folder.
@@ -30,8 +30,8 @@ fn enter_right_after_renaming_opens_the_new_name(cx: &mut TestAppContext) {
             inner(op);
         }
     }));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("home f2");
@@ -53,7 +53,7 @@ fn enter_right_after_renaming_opens_the_new_name(cx: &mut TestAppContext) {
         cx,
         &view,
         "entered under the new name",
-        loaded(r"C:\r\projects"),
+        loaded("C:/r/projects"),
     );
     view.update(cx, |v, _| {
         assert!(v.error.is_none(), "{:?}", v.error);

@@ -37,17 +37,17 @@ fn wait_runs(cx: &mut VisualTestContext, shell: &FakeShell, n: usize) {
 /// Copies (or cuts) `a.txt` in `C:\q` and pastes it into `C:\q2`, then waits for the job to end.
 fn paste_one(view: &Entity<Explorer>, cx: &mut VisualTestContext, shell: &FakeShell, cut: bool) {
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\q"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/q"), NavKind::New, cx);
     });
-    wait_until(cx, view, "load q", loaded(r"C:\q"));
+    wait_until(cx, view, "load q", loaded("C:/q"));
     cx.simulate_keystrokes(if cut { "home ctrl-x" } else { "home ctrl-c" });
     wait_shell("put on clipboard", || {
         shell.clipboard().is_some_and(|c| c.cut == cut)
     });
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\q2"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/q2"), NavKind::New, cx);
     });
-    wait_until(cx, view, "load q2", loaded(r"C:\q2"));
+    wait_until(cx, view, "load q2", loaded("C:/q2"));
     let started = (shell.ops().len(), runs(shell).len());
     cx.simulate_keystrokes("ctrl-v");
     wait_until(cx, view, "paste done", |v| {
@@ -61,12 +61,12 @@ fn paste_one(view: &Entity<Explorer>, cx: &mut VisualTestContext, shell: &FakeSh
 #[gpui::test]
 fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![file("a.txt", 1)]);
-    fs.insert_dir(r"C:\q2", vec![]);
+    fs.insert_dir("C:/q", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/q2", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
-    let program = PathBuf::from(r"C:\Tools\copier.exe");
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
+    let program = PathBuf::from("C:/Tools/copier.exe");
 
     set_programs(cx, r#""C:\Tools\copier.exe" {op} {sources} {dest}"#, "");
     paste_one(&view, cx, &shell, false);
@@ -83,13 +83,13 @@ fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
     assert!(shell.ops().is_empty());
 
     // Without `{op}` the program couldn't tell a move from a copy: Arke moves.
-    set_programs(cx, r"C:\Tools\copier.exe /y", "");
+    set_programs(cx, "C:/Tools/copier.exe /y", "");
     paste_one(&view, cx, &shell, true);
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\q\a.txt")],
-            dest: PathBuf::from(r"C:\q2"),
+            sources: vec![PathBuf::from("C:/q/a.txt")],
+            dest: PathBuf::from("C:/q2"),
         }]
     );
     paste_one(&view, cx, &shell, false);
@@ -100,7 +100,7 @@ fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
     );
 
     // A placeholder it doesn't know: Arke copies.
-    set_programs(cx, r"C:\Tools\copier.exe {bogus}", "");
+    set_programs(cx, "C:/Tools/copier.exe {bogus}", "");
     paste_one(&view, cx, &shell, false);
     assert_eq!(runs(&shell).len(), 3);
     assert!(matches!(shell.ops().last(), Some(FileOp::Copy { .. })));
@@ -118,10 +118,10 @@ fn copies_go_to_the_external_copy_program_when_set(cx: &mut TestAppContext) {
 #[gpui::test]
 fn space_goes_to_the_external_preview_program_when_set(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![file("a b.txt", 10)]);
+    fs.insert_dir("C:/q", vec![file("a b.txt", 10)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
 
     cx.simulate_keystrokes("down space");
     assert!(
@@ -133,7 +133,7 @@ fn space_goes_to_the_external_preview_program_when_set(cx: &mut TestAppContext) 
     cx.run_until_parked();
     assert!(runs(&shell).is_empty());
 
-    let exe = r"C:\Users\u\AppData\Local\Programs\QuickLook\QuickLook.exe";
+    let exe = "C:/Users/u/AppData/Local/Programs/QuickLook/QuickLook.exe";
     set_programs(cx, "", &format!("\"{exe}\" {{file}}"));
     cx.simulate_keystrokes("space");
     assert!(!view.update(cx, |v, _| v.quick_look.open), "on: not Arke's");
@@ -151,13 +151,13 @@ fn space_goes_to_the_external_preview_program_when_set(cx: &mut TestAppContext) 
 #[gpui::test]
 fn space_falls_back_to_quick_look_when_the_preview_program_fails(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![file("a.txt", 10)]);
+    fs.insert_dir("C:/q", vec![file("a.txt", 10)]);
     let shell = Arc::new(FakeShell::default());
     shell.program_fails.store(true, Ordering::Relaxed);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
 
-    set_programs(cx, "", r"C:\Gone\viewer.exe {file}");
+    set_programs(cx, "", "C:/Gone/viewer.exe {file}");
     cx.simulate_keystrokes("down space");
     wait_runs(cx, &shell, 1);
     wait_until(cx, &view, "Quick Look opened", |v| v.quick_look.open);
@@ -170,7 +170,7 @@ fn space_falls_back_to_quick_look_when_the_preview_program_fails(cx: &mut TestAp
     assert!(!view.update(cx, |v, _| v.quick_look.open));
 
     // A placeholder the setting doesn't have: Quick Look right away, nothing started.
-    set_programs(cx, "", r"C:\Tools\viewer.exe {bogus}");
+    set_programs(cx, "", "C:/Tools/viewer.exe {bogus}");
     cx.simulate_keystrokes("space");
     assert!(view.update(cx, |v, _| v.quick_look.open));
     cx.run_until_parked();
@@ -194,10 +194,10 @@ const PIPE_LINE: &str = r"pipe:\\.\pipe\arke-test-tool Toggle|{file}";
 #[gpui::test]
 fn space_writes_to_the_preview_pipe_without_starting_a_program(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![file("a b.txt", 10)]);
+    fs.insert_dir("C:/q", vec![file("a b.txt", 10)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
 
     set_programs(
         cx,
@@ -207,7 +207,7 @@ fn space_writes_to_the_preview_pipe_without_starting_a_program(cx: &mut TestAppC
     cx.simulate_keystrokes("down space");
     wait_pipe_writes(cx, &shell, 1);
     let line = (
-        r"\\.\pipe\arke-test-tool".to_owned(),
+        "//./pipe/arke-test-tool".to_owned(),
         "Toggle|C:\\q\\a b.txt\r\n".to_owned(),
     );
     assert_eq!(
@@ -227,13 +227,13 @@ fn space_writes_to_the_preview_pipe_without_starting_a_program(cx: &mut TestAppC
 #[gpui::test]
 fn space_starts_the_fallback_when_the_pipe_is_missing(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![file("a b.txt", 10)]);
+    fs.insert_dir("C:/q", vec![file("a b.txt", 10)]);
     let shell = Arc::new(FakeShell::default());
     shell.pipe_missing.store(true, Ordering::Relaxed);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
 
-    let exe = r"C:\Tools\viewer.exe";
+    let exe = "C:/Tools/viewer.exe";
     set_programs(cx, "", &format!(r#"{PIPE_LINE} || "{exe}" {{file}}"#));
     cx.simulate_keystrokes("down space");
     wait_runs(cx, &shell, 1);
@@ -288,14 +288,14 @@ fn rest(cx: &mut VisualTestContext) {
 fn the_selection_change_is_told_to_the_open_preview_program(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\q",
+        "C:/q",
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     let writes = || shell.pipe_writes.lock().clone();
-    let line = |text: &str| (r"\\.\pipe\arke-test-tool".to_owned(), text.to_owned());
+    let line = |text: &str| ("//./pipe/arke-test-tool".to_owned(), text.to_owned());
 
     // Not open yet: moving tells nothing, whatever the message.
     set_programs(cx, "", PIPE_LINE);

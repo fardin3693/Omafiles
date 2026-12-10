@@ -33,9 +33,9 @@ fn shown(view: &Entity<Explorer>, cx: &mut VisualTestContext) -> bool {
 #[gpui::test]
 fn the_same_notice_closes_every_time_it_is_shown(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\nt", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\nt");
-    wait_until(cx, &view, "load", loaded(r"C:\nt"));
+    fs.insert_dir("C:/nt", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/nt");
+    wait_until(cx, &view, "load", loaded("C:/nt"));
     for round in 1..=3 {
         show(&view, cx);
         assert!(shown(&view, cx), "round {round}: shown");
@@ -52,9 +52,9 @@ fn the_same_notice_closes_every_time_it_is_shown(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_second_notice_with_the_same_words_counts_from_the_start(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\nt", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\nt");
-    wait_until(cx, &view, "load", loaded(r"C:\nt"));
+    fs.insert_dir("C:/nt", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/nt");
+    wait_until(cx, &view, "load", loaded("C:/nt"));
     show(&view, cx);
     wait(cx, 4);
     show(&view, cx);
@@ -72,9 +72,9 @@ fn a_second_notice_with_the_same_words_counts_from_the_start(cx: &mut TestAppCon
 fn the_notice_closes_with_animations_off(cx: &mut TestAppContext) {
     crate::motion::force_for_test(false);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\nt", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\nt");
-    wait_until(cx, &view, "load", loaded(r"C:\nt"));
+    fs.insert_dir("C:/nt", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/nt");
+    wait_until(cx, &view, "load", loaded("C:/nt"));
     show(&view, cx);
     // No frame is drawn while it waits: the countdown does not depend on one.
     wait(cx, 6);
@@ -86,9 +86,9 @@ fn the_notice_closes_with_animations_off(cx: &mut TestAppContext) {
 fn the_notice_closes_with_animations_on(cx: &mut TestAppContext) {
     crate::motion::force_for_test(true);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\nt", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\nt");
-    wait_until(cx, &view, "load", loaded(r"C:\nt"));
+    fs.insert_dir("C:/nt", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/nt");
+    wait_until(cx, &view, "load", loaded("C:/nt"));
     show(&view, cx);
     wait(cx, 6);
     assert!(!shown(&view, cx));
@@ -101,9 +101,9 @@ fn the_notice_closes_with_animations_on(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_notice_waits_for_the_pointer(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\nt", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\nt");
-    wait_until(cx, &view, "load", loaded(r"C:\nt"));
+    fs.insert_dir("C:/nt", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/nt");
+    wait_until(cx, &view, "load", loaded("C:/nt"));
     show(&view, cx);
     let on = cx
         .debug_bounds("toast-notice-text")

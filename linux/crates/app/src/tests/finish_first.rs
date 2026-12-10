@@ -9,19 +9,19 @@ use crate::update_quiet::{self, QuitReason};
 /// once something is sent.
 fn copying(cx: &mut TestAppContext, taken: bool) -> (Arc<FakeShell>, flume::Sender<()>) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\src", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/src", vec![file("a.txt", 1)]);
     let there = if taken {
         vec![file("a.txt", 2)]
     } else {
         vec![]
     };
-    fs.insert_dir(r"C:\dst", there);
+    fs.insert_dir("C:/dst", there);
     let shell = Arc::new(FakeShell::default());
     let (go, gate) = flume::unbounded();
     *shell.op_gate.lock() = Some(gate);
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\src");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/src");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\src"));
+    wait_until(cx, &view, "load", loaded("C:/src"));
     let services = Services {
         fs: fs as Arc<dyn arke_core::fs::Fs>,
         shell: Arc::clone(&shell) as Arc<dyn Shell>,
@@ -37,8 +37,8 @@ fn copying(cx: &mut TestAppContext, taken: bool) -> (Arc<FakeShell>, flume::Send
     });
     view.update(cx, |v, cx| {
         v.run_transfer(
-            vec![PathBuf::from(r"C:\src\a.txt")],
-            PathBuf::from(r"C:\dst"),
+            vec![PathBuf::from("C:/src/a.txt")],
+            PathBuf::from("C:/dst"),
             false,
             cx,
         );
@@ -122,7 +122,7 @@ fn a_failure_without_a_window_opens_one(cx: &mut TestAppContext) {
     shell
         .deny_settled
         .lock()
-        .push(PathBuf::from(r"C:\src\a.txt"));
+        .push(PathBuf::from("C:/src/a.txt"));
     close_windows(cx);
     go.send(()).unwrap();
     until(cx, "a window opens", |cx| !cx.windows().is_empty());

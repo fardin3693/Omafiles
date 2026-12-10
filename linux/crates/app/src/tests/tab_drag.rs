@@ -98,25 +98,25 @@ fn release_at(cx: &mut VisualTestContext, at: Point<gpui::Pixels>, modifiers: Mo
 #[gpui::test]
 fn dragging_a_tab_out_of_the_window_opens_it_in_a_new_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b", r"C:\c"] {
+    for dir in ["C:/a", "C:/b", "C:/c"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "a", loaded(r"C:\a"));
+    wait_until(cx, &first, "a", loaded("C:/a"));
     with_settings(cx, |s| assert!(s.single_window, "on by default"));
 
     // The only tab: dropped outside, nothing happens.
     start_tab_drag(cx, "tab-0");
     release_at(cx, point(px(-40.), px(300.)), Modifiers::none());
     assert_eq!(workspaces(cx).len(), 1);
-    assert_eq!(tabs_in(workspaces(cx)[0], cx), [Some(p(r"C:\a"))]);
+    assert_eq!(tabs_in(workspaces(cx)[0], cx), [Some(p("C:/a"))]);
 
     // A second tab that went from b to c, so Back leads to b.
-    open_tabs(&ws, cx, &[r"C:\b"]);
+    open_tabs(&ws, cx, &["C:/b"]);
     let second = ws.update(cx, |ws, _| ws.active_view().clone());
-    second.update(cx, |e, cx| e.navigate(p(r"C:\c"), NavKind::New, cx));
-    wait_until(cx, &second, "c", loaded(r"C:\c"));
+    second.update(cx, |e, cx| e.navigate(p("C:/c"), NavKind::New, cx));
+    wait_until(cx, &second, "c", loaded("C:/c"));
     cx.run_until_parked();
 
     start_tab_drag(cx, "tab-1");
@@ -127,10 +127,10 @@ fn dragging_a_tab_out_of_the_window_opens_it_in_a_new_window(cx: &mut TestAppCon
     let torn = windows[1];
     assert_eq!(
         tabs_in(source, cx),
-        [Some(p(r"C:\a"))],
+        [Some(p("C:/a"))],
         "it left the first window"
     );
-    assert_eq!(tabs_in(torn, cx), [Some(p(r"C:\c"))]);
+    assert_eq!(tabs_in(torn, cx), [Some(p("C:/c"))]);
     let back = cx.update(|_, cx| {
         let ws = torn.read(cx).unwrap();
         ws.active_view()
@@ -140,7 +140,7 @@ fn dragging_a_tab_out_of_the_window_opens_it_in_a_new_window(cx: &mut TestAppCon
             .and_then(arke_core::Location::as_folder)
             .map(Path::to_path_buf)
     });
-    assert_eq!(back, Some(p(r"C:\b")), "the history came along");
+    assert_eq!(back, Some(p("C:/b")), "the history came along");
 
     // Both windows are in the session, each with its own tabs.
     cx.run_until_parked();
@@ -156,7 +156,7 @@ fn dragging_a_tab_out_of_the_window_opens_it_in_a_new_window(cx: &mut TestAppCon
         .map(|w| w.session.tabs.iter().map(|t| t.panes[0].clone()).collect())
         .collect();
     firsts.sort();
-    assert_eq!(firsts, [vec![p(r"C:\a")], vec![p(r"C:\c")]]);
+    assert_eq!(firsts, [vec![p("C:/a")], vec![p("C:/c")]]);
 }
 
 /// A tab drag whose release went to another program ends on the next move with no button down:
@@ -164,13 +164,13 @@ fn dragging_a_tab_out_of_the_window_opens_it_in_a_new_window(cx: &mut TestAppCon
 #[gpui::test]
 fn a_tab_drag_whose_release_was_lost_tears_off_nothing(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b"] {
+    for dir in ["C:/a", "C:/b"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "a", loaded(r"C:\a"));
-    open_tabs(&ws, cx, &[r"C:\b"]);
+    wait_until(cx, &first, "a", loaded("C:/a"));
+    open_tabs(&ws, cx, &["C:/b"]);
     cx.run_until_parked();
 
     start_tab_drag(cx, "tab-1");
@@ -183,7 +183,7 @@ fn a_tab_drag_whose_release_was_lost_tears_off_nothing(cx: &mut TestAppContext) 
     assert_eq!(workspaces(cx).len(), 1, "no window torn off");
     assert_eq!(
         tabs_in(workspaces(cx)[0], cx),
-        [Some(p(r"C:\a")), Some(p(r"C:\b"))]
+        [Some(p("C:/a")), Some(p("C:/b"))]
     );
 }
 
@@ -193,12 +193,12 @@ fn a_tab_drag_whose_release_was_lost_tears_off_nothing(cx: &mut TestAppContext) 
 #[gpui::test]
 fn a_tab_dragged_past_the_edge_is_drawn_beside_the_pointer(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b"] {
+    for dir in ["C:/a", "C:/b"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "a", loaded(r"C:\a"));
+    wait_until(cx, &first, "a", loaded("C:/a"));
     let shown = |cx: &mut VisualTestContext| ws.update(cx, |ws, _| ws.tab_ghost_shown_for_test());
     let popups =
         |cx: &mut VisualTestContext| cx.update(|_, cx| crate::popup::open_popups(cx).len());
@@ -208,7 +208,7 @@ fn a_tab_dragged_past_the_edge_is_drawn_beside_the_pointer(cx: &mut TestAppConte
     assert_eq!(shown(cx), None, "the only tab stays where it is");
     release_at(cx, point(px(-40.), px(300.)), Modifiers::none());
 
-    open_tabs(&ws, cx, &[r"C:\b"]);
+    open_tabs(&ws, cx, &["C:/b"]);
     start_tab_drag(cx, "tab-1");
     assert_eq!(shown(cx), None, "inside the window GPUI draws the drag");
     move_to(cx, point(px(-40.), px(300.)));
@@ -241,14 +241,14 @@ fn a_tab_dragged_past_the_edge_is_drawn_beside_the_pointer(cx: &mut TestAppConte
 #[gpui::test]
 fn dropping_a_tab_on_another_windows_tabs_moves_it_there(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b", r"C:\c"] {
+    for dir in ["C:/a", "C:/b", "C:/c"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "a", loaded(r"C:\a"));
+    wait_until(cx, &first, "a", loaded("C:/a"));
     with_settings(cx, |_| {});
-    open_tabs(&ws, cx, &[r"C:\b", r"C:\c"]);
+    open_tabs(&ws, cx, &["C:/b", "C:/c"]);
     // Narrow, so there is room for another window beside it.
     cx.simulate_resize(size(px(800.), px(1000.)));
     cx.run_until_parked();
@@ -259,7 +259,7 @@ fn dropping_a_tab_on_another_windows_tabs_moves_it_there(cx: &mut TestAppContext
     let windows = workspaces(cx);
     assert_eq!(windows.len(), 2);
     let (source, other) = (windows[0], windows[1]);
-    assert_eq!(tabs_in(other, cx), [Some(p(r"C:\c"))]);
+    assert_eq!(tabs_in(other, cx), [Some(p("C:/c"))]);
     let origin = other
         .update(cx, |_, window, _| window.bounds().origin)
         .unwrap();
@@ -276,8 +276,8 @@ fn dropping_a_tab_on_another_windows_tabs_moves_it_there(cx: &mut TestAppContext
     let over = origin + point(slot.center().x, slot.top() + px(3.));
     release_at(cx, over, Modifiers::none());
     assert_eq!(workspaces(cx).len(), 2);
-    assert_eq!(tabs_in(source, cx), [Some(p(r"C:\a"))]);
-    assert_eq!(tabs_in(other, cx), [Some(p(r"C:\b")), Some(p(r"C:\c"))]);
+    assert_eq!(tabs_in(source, cx), [Some(p("C:/a"))]);
+    assert_eq!(tabs_in(other, cx), [Some(p("C:/b")), Some(p("C:/c"))]);
     assert_eq!(
         cx.update(|_, cx| other.read(cx).unwrap().active),
         0,
@@ -292,7 +292,7 @@ fn dropping_a_tab_on_another_windows_tabs_moves_it_there(cx: &mut TestAppContext
     assert_eq!(windows.len(), 1, "the emptied window closed");
     assert_eq!(
         tabs_in(windows[0], cx),
-        [Some(p(r"C:\b")), Some(p(r"C:\c")), Some(p(r"C:\a"))]
+        [Some(p("C:/b")), Some(p("C:/c")), Some(p("C:/a"))]
     );
 }
 
@@ -300,14 +300,14 @@ fn dropping_a_tab_on_another_windows_tabs_moves_it_there(cx: &mut TestAppContext
 /// drive, copied with Ctrl. While they hover, a bar fills under the tab until it comes forward.
 fn drop_files_on_a_tab(cx: &mut TestAppContext, layout: TabLayout) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\s", vec![file("a.txt", 1), file("b.txt", 1)]);
-    fs.insert_dir(r"C:\t", vec![]);
+    fs.insert_dir("C:/s", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/t", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\s");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/s");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "s", loaded(r"C:\s"));
+    wait_until(cx, &first, "s", loaded("C:/s"));
     with_settings(cx, |s| s.tab_layout = layout);
-    open_tabs(&ws, cx, &[r"C:\t"]);
+    open_tabs(&ws, cx, &["C:/t"]);
     ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
     cx.run_until_parked();
 
@@ -327,8 +327,8 @@ fn drop_files_on_a_tab(cx: &mut TestAppContext, layout: TabLayout) {
     assert_eq!(
         shell.ops()[0],
         FileOp::Move {
-            sources: vec![p(r"C:\s\a.txt")],
-            dest: p(r"C:\t"),
+            sources: vec![p("C:/s/a.txt")],
+            dest: p("C:/t"),
         }
     );
     // The drop clears the countdown when the drag ends, and the next frame draws no bar.
@@ -345,8 +345,8 @@ fn drop_files_on_a_tab(cx: &mut TestAppContext, layout: TabLayout) {
     assert_eq!(
         shell.ops()[1],
         FileOp::Copy {
-            sources: vec![p(r"C:\s\b.txt")],
-            dest: p(r"C:\t"),
+            sources: vec![p("C:/s/b.txt")],
+            dest: p("C:/t"),
         }
     );
 }
@@ -376,13 +376,13 @@ fn favorites(cx: &mut VisualTestContext) -> Option<Vec<PathBuf>> {
 #[gpui::test]
 fn the_tab_menu_adds_and_removes_a_favorite(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b", r"C:\w"] {
+    for dir in ["C:/a", "C:/b", "C:/w"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/w");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "w", loaded(r"C:\w"));
-    with_settings(cx, |s| s.favorites = Some(vec![p(r"C:\a"), p(r"C:\b")]));
+    wait_until(cx, &first, "w", loaded("C:/w"));
+    with_settings(cx, |s| s.favorites = Some(vec![p("C:/a"), p("C:/b")]));
     let add = t!("sidebar.add_favorite").into_owned();
     let remove = t!("sidebar.remove_favorite").into_owned();
 
@@ -396,7 +396,7 @@ fn the_tab_menu_adds_and_removes_a_favorite(cx: &mut TestAppContext) {
     side_menus::pick(cx, &add);
     assert_eq!(
         favorites(cx),
-        Some(vec![p(r"C:\a"), p(r"C:\b"), p(r"C:\w")])
+        Some(vec![p("C:/a"), p("C:/b"), p("C:/w")])
     );
     // It is on the tiles now: shown with its name.
     assert!(cx.debug_bounds("tile-slot-2").is_some());
@@ -407,17 +407,17 @@ fn the_tab_menu_adds_and_removes_a_favorite(cx: &mut TestAppContext) {
         "{labels:?}"
     );
     side_menus::pick(cx, &remove);
-    assert_eq!(favorites(cx), Some(vec![p(r"C:\a"), p(r"C:\b")]));
+    assert_eq!(favorites(cx), Some(vec![p("C:/a"), p("C:/b")]));
 
     // Full tiles: the list below takes it, and the menu still says it is a favorite.
     let full: Vec<PathBuf> = (0..crate::settings::FAVORITES_MAX)
-        .map(|n| p(&format!(r"C:\t{n}")))
+        .map(|n| p(&format!("C:/t{n}")))
         .collect();
     with_settings(cx, |s| s.favorites = Some(full.clone()));
     side_menus::run_tab_menu(cx, 0, &add);
     assert_eq!(favorites(cx), Some(full));
     let pinned = cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.pinned.clone());
-    assert_eq!(pinned, [p(r"C:\w")]);
+    assert_eq!(pinned, [p("C:/w")]);
     let labels = side_menus::tab_menu_labels(cx, 0);
     assert!(labels.contains(&remove), "{labels:?}");
 }
@@ -436,16 +436,16 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
     cx: &mut TestAppContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![dir("one"), dir("two"), file("x.txt", 1)]);
-    for dir in [r"C:\a", r"C:\b", r"C:\c", r"C:\f\one", r"C:\f\two", r"C:\t"] {
+    fs.insert_dir("C:/f", vec![dir("one"), dir("two"), file("x.txt", 1)]);
+    for dir in ["C:/a", "C:/b", "C:/c", "C:/f/one", "C:/f/two", "C:/t"] {
         fs.insert_many(dir, 1);
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\f");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
+    wait_until(cx, &view, "f", loaded("C:/f"));
     with_settings(cx, |s| {
-        s.favorites = Some(vec![p(r"C:\a"), p(r"C:\b"), p(r"C:\c")]);
+        s.favorites = Some(vec![p("C:/a"), p("C:/b"), p("C:/c")]);
     });
     assert!(
         cx.debug_bounds("tile-add-favorite").is_none(),
@@ -469,7 +469,7 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
     release_at(cx, edge + point(px(1.), px(0.)), Modifiers::none());
     assert_eq!(
         favorites(cx),
-        Some(vec![p(r"C:\a"), p(r"C:\f\one"), p(r"C:\b"), p(r"C:\c")])
+        Some(vec![p("C:/a"), p("C:/f/one"), p("C:/b"), p("C:/c")])
     );
     assert!(shell.ops().is_empty(), "nothing moved into b");
     assert!(cx.debug_bounds("tile-add-favorite").is_none());
@@ -484,8 +484,8 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
     assert_eq!(
         shell.ops()[0],
         FileOp::Move {
-            sources: vec![p(r"C:\f\two")],
-            dest: p(r"C:\a"),
+            sources: vec![p("C:/f/two")],
+            dest: p("C:/a"),
         }
     );
     assert_eq!(favorites(cx).map(|f| f.len()), Some(4));
@@ -509,7 +509,7 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
     // A tab (on C:\t) onto the right half of the first tile: after it.
     let at = ws.update(cx, |ws, _| ws.tab_views().count());
     ws.update_in(cx, |ws, window, cx| {
-        ws.open_tab(p(r"C:\t"), at, false, window, cx);
+        ws.open_tab(p("C:/t"), at, false, window, cx);
     });
     cx.run_until_parked();
     start_tab_drag(cx, "tab-1");
@@ -521,16 +521,16 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
     assert_eq!(
         favorites(cx),
         Some(vec![
-            p(r"C:\a"),
-            p(r"C:\t"),
-            p(r"C:\f\one"),
-            p(r"C:\b"),
-            p(r"C:\c")
+            p("C:/a"),
+            p("C:/t"),
+            p("C:/f/one"),
+            p("C:/b"),
+            p("C:/c")
         ])
     );
     assert_eq!(
         ws.update(cx, |ws, cx| tab_paths(ws, cx)),
-        [Some(p(r"C:\f")), Some(p(r"C:\t"))],
+        [Some(p("C:/f")), Some(p("C:/t"))],
         "the tab stays where it was"
     );
 }
@@ -541,18 +541,18 @@ fn folders_and_tabs_dragged_onto_the_favorites_are_added_where_the_mark_shows(
 #[gpui::test]
 fn folders_from_explorer_dropped_on_the_favorites_are_added(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![dir("two"), file("x.txt", 1)]);
-    for dir in [r"C:\a", r"C:\f\two"] {
+    fs.insert_dir("C:/f", vec![dir("two"), file("x.txt", 1)]);
+    for dir in ["C:/a", "C:/f/two"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\f");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
-    with_settings(cx, |s| s.favorites = Some(vec![p(r"C:\a")]));
+    wait_until(cx, &view, "f", loaded("C:/f"));
+    with_settings(cx, |s| s.favorites = Some(vec![p("C:/a")]));
 
     // A folder and a file: checked, nothing offers to add them.
     let grid = cx.debug_bounds("pin-tiles").unwrap();
-    explorer_drag(cx, &[r"C:\f\two", r"C:\f\x.txt"], grid.center());
+    explorer_drag(cx, &["C:/f/two", "C:/f/x.txt"], grid.center());
     for _ in 0..20 {
         std::thread::sleep(Duration::from_millis(10));
         explorer_move(cx, grid.center());
@@ -565,7 +565,7 @@ fn folders_from_explorer_dropped_on_the_favorites_are_added(cx: &mut TestAppCont
     cx.run_until_parked();
 
     // The folder alone: once checked, the slot shows, and it is added there.
-    let paths = ExternalPaths(vec![p(r"C:\f\two")].into());
+    let paths = ExternalPaths(vec![p("C:/f/two")].into());
     cx.simulate_event(FileDropEvent::Entered {
         position: grid.center(),
         paths,
@@ -597,7 +597,7 @@ fn folders_from_explorer_dropped_on_the_favorites_are_added(cx: &mut TestAppCont
     }
     assert_eq!(
         favorites(cx).and_then(|f| f.last().cloned()),
-        Some(p(r"C:\f\two"))
+        Some(p("C:/f/two"))
     );
     assert_eq!(favorites(cx).map(|f| f.len()), Some(2));
 }
@@ -607,17 +607,17 @@ fn folders_from_explorer_dropped_on_the_favorites_are_added(cx: &mut TestAppCont
 #[gpui::test]
 fn folders_dragged_onto_the_pinned_list_are_pinned_there(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![dir("one"), dir("two")]);
-    for dir in [r"C:\a", r"C:\f\one", r"C:\f\two", r"C:\p"] {
+    fs.insert_dir("C:/f", vec![dir("one"), dir("two")]);
+    for dir in ["C:/a", "C:/f/one", "C:/f/two", "C:/p"] {
         fs.insert_many(dir, 1);
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\f");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
+    wait_until(cx, &view, "f", loaded("C:/f"));
     with_settings(cx, |s| {
-        s.favorites = Some(vec![p(r"C:\a")]);
-        s.pinned = vec![p(r"C:\p")];
+        s.favorites = Some(vec![p("C:/a")]);
+        s.pinned = vec![p("C:/p")];
     });
     let pinned = |cx: &mut VisualTestContext| {
         cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.pinned.clone())
@@ -629,7 +629,7 @@ fn folders_dragged_onto_the_pinned_list_are_pinned_there(cx: &mut TestAppContext
     move_to(cx, head + point(px(1.), px(0.)));
     assert!(cx.debug_bounds("pin-insertion-mark").is_some());
     release_at(cx, head + point(px(1.), px(0.)), Modifiers::none());
-    assert_eq!(pinned(cx), [p(r"C:\f\one"), p(r"C:\p")]);
+    assert_eq!(pinned(cx), [p("C:/f/one"), p("C:/p")]);
 
     start_row_drag(cx, &view, 1);
     let row = cx.debug_bounds("pin-row-1").expect("the second pinned row");
@@ -637,12 +637,12 @@ fn folders_dragged_onto_the_pinned_list_are_pinned_there(cx: &mut TestAppContext
     move_to(cx, low);
     move_to(cx, low + point(px(1.), px(0.)));
     release_at(cx, low + point(px(1.), px(0.)), Modifiers::none());
-    assert_eq!(pinned(cx), [p(r"C:\f\one"), p(r"C:\p"), p(r"C:\f\two")]);
+    assert_eq!(pinned(cx), [p("C:/f/one"), p("C:/p"), p("C:/f/two")]);
     assert!(
         shell.ops().is_empty(),
         "nothing moved into the pinned folders"
     );
-    assert_eq!(favorites(cx), Some(vec![p(r"C:\a")]));
+    assert_eq!(favorites(cx), Some(vec![p("C:/a")]));
 }
 
 /// Starts a drag of `paths` from Explorer at `at` and moves it a little, so the favorites report
@@ -688,21 +688,21 @@ fn wait_for_no_mark(cx: &mut VisualTestContext) {
 #[gpui::test]
 fn files_from_explorer_dropped_on_a_tile_edge_go_into_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![file("x.txt", 1), file("y.txt", 1)]);
-    for dir in [r"C:\a", r"C:\b", r"C:\c"] {
+    fs.insert_dir("C:/f", vec![file("x.txt", 1), file("y.txt", 1)]);
+    for dir in ["C:/a", "C:/b", "C:/c"] {
         fs.insert_many(dir, 1);
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\f");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
+    wait_until(cx, &view, "f", loaded("C:/f"));
     with_settings(cx, |s| {
-        s.favorites = Some(vec![p(r"C:\a"), p(r"C:\b"), p(r"C:\c")]);
+        s.favorites = Some(vec![p("C:/a"), p("C:/b"), p("C:/c")]);
     });
 
     // Let go on the edge without waiting for the hover check.
     let edge = left_edge(cx, "tile-slot-1");
-    explorer_drag(cx, &[r"C:\f\x.txt"], edge);
+    explorer_drag(cx, &["C:/f/x.txt"], edge);
     cx.simulate_event(FileDropEvent::Submit {
         position: edge + point(px(1.), px(0.)),
     });
@@ -710,19 +710,19 @@ fn files_from_explorer_dropped_on_a_tile_edge_go_into_it(cx: &mut TestAppContext
     assert_eq!(
         shell.ops()[0],
         FileOp::Move {
-            sources: vec![p(r"C:\f\x.txt")],
-            dest: p(r"C:\b"),
+            sources: vec![p("C:/f/x.txt")],
+            dest: p("C:/b"),
         }
     );
     assert_eq!(
         favorites(cx),
-        Some(vec![p(r"C:\a"), p(r"C:\b"), p(r"C:\c")]),
+        Some(vec![p("C:/a"), p("C:/b"), p("C:/c")]),
         "files are not added"
     );
 
     // The same once checked: no mark, and the whole tile takes them.
     let edge = left_edge(cx, "tile-slot-2");
-    explorer_drag(cx, &[r"C:\f\y.txt"], edge);
+    explorer_drag(cx, &["C:/f/y.txt"], edge);
     wait_for_no_mark(cx);
     assert!(
         cx.debug_bounds("tile-add-favorite").is_none(),
@@ -735,8 +735,8 @@ fn files_from_explorer_dropped_on_a_tile_edge_go_into_it(cx: &mut TestAppContext
     assert_eq!(
         shell.ops()[1],
         FileOp::Move {
-            sources: vec![p(r"C:\f\y.txt")],
-            dest: p(r"C:\c"),
+            sources: vec![p("C:/f/y.txt")],
+            dest: p("C:/c"),
         }
     );
     assert_eq!(favorites(cx).map(|f| f.len()), Some(3));
@@ -746,22 +746,22 @@ fn files_from_explorer_dropped_on_a_tile_edge_go_into_it(cx: &mut TestAppContext
 #[gpui::test]
 fn files_from_explorer_dropped_on_a_pinned_row_edge_go_into_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![file("x.txt", 1)]);
-    for dir in [r"C:\a", r"C:\p"] {
+    fs.insert_dir("C:/f", vec![file("x.txt", 1)]);
+    for dir in ["C:/a", "C:/p"] {
         fs.insert_many(dir, 1);
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\f");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
+    wait_until(cx, &view, "f", loaded("C:/f"));
     with_settings(cx, |s| {
-        s.favorites = Some(vec![p(r"C:\a")]);
-        s.pinned = vec![p(r"C:\p")];
+        s.favorites = Some(vec![p("C:/a")]);
+        s.pinned = vec![p("C:/p")];
     });
 
     let row = cx.debug_bounds("pin-row-0").expect("the pinned row");
     let top = point(row.center().x, row.top() + px(2.));
-    explorer_drag(cx, &[r"C:\f\x.txt"], top);
+    explorer_drag(cx, &["C:/f/x.txt"], top);
     wait_for_no_mark(cx);
     cx.simulate_event(FileDropEvent::Submit {
         position: top + point(px(1.), px(0.)),
@@ -770,12 +770,12 @@ fn files_from_explorer_dropped_on_a_pinned_row_edge_go_into_it(cx: &mut TestAppC
     assert_eq!(
         shell.ops()[0],
         FileOp::Move {
-            sources: vec![p(r"C:\f\x.txt")],
-            dest: p(r"C:\p"),
+            sources: vec![p("C:/f/x.txt")],
+            dest: p("C:/p"),
         }
     );
     let pinned = cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.pinned.clone());
-    assert_eq!(pinned, [p(r"C:\p")]);
+    assert_eq!(pinned, [p("C:/p")]);
 }
 
 /// Folders from Explorer keep their insertion mark after the check and are added where it shows.
@@ -784,15 +784,15 @@ fn files_from_explorer_dropped_on_a_pinned_row_edge_go_into_it(cx: &mut TestAppC
 #[gpui::test]
 fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![dir("one"), dir("two"), file("x.txt", 1)]);
-    for dir in [r"C:\a", r"C:\b", r"C:\f\one", r"C:\f\two"] {
+    fs.insert_dir("C:/f", vec![dir("one"), dir("two"), file("x.txt", 1)]);
+    for dir in ["C:/a", "C:/b", "C:/f/one", "C:/f/two"] {
         fs.insert_many(dir, 1);
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\f");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
-    with_settings(cx, |s| s.favorites = Some(vec![p(r"C:\a"), p(r"C:\b")]));
+    wait_until(cx, &view, "f", loaded("C:/f"));
+    with_settings(cx, |s| s.favorites = Some(vec![p("C:/a"), p("C:/b")]));
 
     let added = |cx: &mut VisualTestContext, n: usize| {
         let deadline = Instant::now() + Duration::from_secs(20);
@@ -805,7 +805,7 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
 
     // A folder: given time to be checked, the mark still shows.
     let edge = left_edge(cx, "tile-slot-1");
-    explorer_drag(cx, &[r"C:\f\one"], edge);
+    explorer_drag(cx, &["C:/f/one"], edge);
     let deadline = Instant::now() + Duration::from_secs(20);
     while cx.debug_bounds("pin-insertion-mark").is_none() {
         assert!(Instant::now() < deadline, "the tiles offer to add it");
@@ -818,14 +818,14 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
     added(cx, 3);
     assert_eq!(
         favorites(cx),
-        Some(vec![p(r"C:\a"), p(r"C:\f\one"), p(r"C:\b")])
+        Some(vec![p("C:/a"), p("C:/f/one"), p("C:/b")])
     );
 
     assert!(shell.ops().is_empty(), "nothing moved into a folder");
 
     // A folder and a file: no mark, and they go into the tile's folder.
     let edge = left_edge(cx, "tile-slot-1");
-    explorer_drag(cx, &[r"C:\f\two", r"C:\f\x.txt"], edge);
+    explorer_drag(cx, &["C:/f/two", "C:/f/x.txt"], edge);
     for _ in 0..20 {
         std::thread::sleep(Duration::from_millis(10));
         explorer_move(cx, edge);
@@ -838,8 +838,8 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
     assert_eq!(
         shell.ops()[0],
         FileOp::Move {
-            sources: vec![p(r"C:\f\two"), p(r"C:\f\x.txt")],
-            dest: p(r"C:\f\one"),
+            sources: vec![p("C:/f/two"), p("C:/f/x.txt")],
+            dest: p("C:/f/one"),
         }
     );
     assert_eq!(favorites(cx).map(|f| f.len()), Some(3), "nothing added");
@@ -850,16 +850,16 @@ fn folders_from_explorer_dropped_on_a_tile_edge_are_still_added(cx: &mut TestApp
 #[gpui::test]
 fn files_dropped_on_the_recycle_bin_are_recycled(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![dir("one"), file("x.txt", 1)]);
-    for dir in [r"C:\a", r"C:\f\one"] {
+    fs.insert_dir("C:/f", vec![dir("one"), file("x.txt", 1)]);
+    for dir in ["C:/a", "C:/f/one"] {
         fs.insert_many(dir, 1);
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\f");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
+    wait_until(cx, &view, "f", loaded("C:/f"));
     with_settings(cx, |s| {
-        s.favorites = Some(vec![p(r"C:\a")]);
+        s.favorites = Some(vec![p("C:/a")]);
         s.recycle_pinned = true;
     });
 
@@ -874,7 +874,7 @@ fn files_dropped_on_the_recycle_bin_are_recycled(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops()[0],
         FileOp::Delete {
-            paths: vec![p(r"C:\f\x.txt")],
+            paths: vec![p("C:/f/x.txt")],
             recycle: true,
         }
     );
@@ -888,7 +888,7 @@ fn files_dropped_on_the_recycle_bin_are_recycled(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("pin-insertion-mark").is_some());
     release_at(cx, top + point(px(1.), px(0.)), Modifiers::none());
     let pinned = cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.pinned.clone());
-    assert_eq!(pinned, [p(r"C:\f\one")]);
+    assert_eq!(pinned, [p("C:/f/one")]);
     assert_eq!(shell.ops().len(), 1, "nothing else deleted");
 }
 
@@ -896,13 +896,13 @@ fn files_dropped_on_the_recycle_bin_are_recycled(cx: &mut TestAppContext) {
 #[gpui::test]
 fn esc_puts_dragged_tabs_back(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b", r"C:\c"] {
+    for dir in ["C:/a", "C:/b", "C:/c"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "a", loaded(r"C:\a"));
-    open_tabs(&ws, cx, &[r"C:\b", r"C:\c"]);
+    wait_until(cx, &first, "a", loaded("C:/a"));
+    open_tabs(&ws, cx, &["C:/b", "C:/c"]);
     cx.run_until_parked();
     let order = |cx: &mut VisualTestContext| ws.update(cx, |ws, cx| tab_paths(ws, cx));
     let before = order(cx);
@@ -931,16 +931,16 @@ fn folders_from_the_temp_folder_are_not_added(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(extracted.clone(), vec![dir("photos")]);
     fs.insert_many(extracted.join("photos"), 1);
-    fs.insert_dir(r"C:\f", vec![dir("two")]);
-    for dir in [r"C:\a", r"C:\f\two", r"C:\p"] {
+    fs.insert_dir("C:/f", vec![dir("two")]);
+    for dir in ["C:/a", "C:/f/two", "C:/p"] {
         fs.insert_many(dir, 1);
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\f");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/f");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "f", loaded(r"C:\f"));
+    wait_until(cx, &view, "f", loaded("C:/f"));
     with_settings(cx, |s| {
-        s.favorites = Some(vec![p(r"C:\a")]);
-        s.pinned = vec![p(r"C:\p")];
+        s.favorites = Some(vec![p("C:/a")]);
+        s.pinned = vec![p("C:/p")];
     });
     let pinned = |cx: &mut VisualTestContext| {
         cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.pinned.clone())
@@ -967,11 +967,11 @@ fn folders_from_the_temp_folder_are_not_added(cx: &mut TestAppContext) {
         std::thread::sleep(Duration::from_millis(10));
         cx.run_until_parked();
     }
-    assert_eq!(pinned(cx), [p(r"C:\p")]);
-    assert_eq!(favorites(cx), Some(vec![p(r"C:\a")]));
+    assert_eq!(pinned(cx), [p("C:/p")]);
+    assert_eq!(favorites(cx), Some(vec![p("C:/a")]));
 
     // A folder from elsewhere goes first in the list.
-    explorer_drag(cx, &[r"C:\f\two"], head);
+    explorer_drag(cx, &["C:/f/two"], head);
     let deadline = Instant::now() + Duration::from_secs(20);
     while cx.debug_bounds("pin-insertion-mark").is_none() {
         assert!(Instant::now() < deadline, "the list offers to add it");
@@ -987,5 +987,5 @@ fn folders_from_the_temp_folder_are_not_added(cx: &mut TestAppContext) {
         cx.run_until_parked();
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert_eq!(pinned(cx), [p(r"C:\f\two"), p(r"C:\p")]);
+    assert_eq!(pinned(cx), [p("C:/f/two"), p("C:/p")]);
 }

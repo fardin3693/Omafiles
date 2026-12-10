@@ -10,7 +10,7 @@ use crate::page_filter::{FilterItems, FilterPage, FilterTarget, ItemFilter, Sear
 
 fn recycled(name: &str, from: &str, secs: u64) -> crate::shell::RecycledItem {
     crate::shell::RecycledItem {
-        now: format!(r"C:\$Recycle.Bin\S-1\$R{name}"),
+        now: format!("C:/$Recycle.Bin/S-1/$R{name}"),
         name: name.to_owned(),
         from: PathBuf::from(from),
         deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(secs)),
@@ -53,16 +53,16 @@ fn in_page_box(cx: &mut VisualTestContext, name: &str) -> bool {
 #[gpui::test]
 fn ctrl_f_on_the_recycle_bin_filters_it_by_name_and_location(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.recycled.lock() = vec![
-        recycled("report.docx", r"C:\Users\me\Documents", 300),
-        recycled("photo.jpg", r"C:\Users\me\Pictures", 200),
+        recycled("report.docx", "C:/Users/me/Documents", 300),
+        recycled("photo.jpg", "C:/Users/me/Pictures", 200),
         recycled("notes.txt", r"D:\work", 100),
     ];
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     open_recycle(cx);
     assert!(
@@ -140,15 +140,15 @@ fn ctrl_f_on_the_recycle_bin_filters_it_by_name_and_location(cx: &mut TestAppCon
 #[gpui::test]
 fn a_long_recycle_bin_filters_in_the_background(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let count = crate::explorer::INLINE_FILTER_MAX + 1_000;
     *shell.recycled.lock() = (0..count)
-        .map(|ix| recycled(&format!("item_{ix:05}"), r"C:\o", ix as u64))
+        .map(|ix| recycled(&format!("item_{ix:05}"), "C:/o", ix as u64))
         .collect();
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     read_bin(cx);
     open_recycle(cx);
     assert!(ws.update(cx, |ws, _| ws.recycle_for_test()).is_some());
@@ -168,10 +168,10 @@ fn a_long_recycle_bin_filters_in_the_background(cx: &mut TestAppContext) {
 #[gpui::test]
 fn ctrl_f_on_home_searches_this_pc(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\t", 1);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_many("C:/t", 1);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     read_bin(cx);
     let home = Some(t!("home.title").into_owned());
 
@@ -223,10 +223,10 @@ fn ctrl_f_on_home_searches_this_pc(cx: &mut TestAppContext) {
 #[gpui::test]
 fn ctrl_f_elsewhere_is_unchanged(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\t", 1);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_many("C:/t", 1);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.simulate_keystrokes("ctrl-f");
     cx.run_until_parked();
     assert!(super::search::in_search_box(cx));
@@ -263,13 +263,13 @@ fn ctrl_f_elsewhere_is_unchanged(cx: &mut TestAppContext) {
 fn search_results_name_the_search_in_the_tab_and_path_bar(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\t",
+        "C:/t",
         vec![dir("sub"), file("alpha.txt", 1), file("beta.txt", 1)],
     );
-    fs.insert_dir(r"C:\t\sub", vec![file("alpha2.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t/sub", vec![file("alpha2.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     let titles = tab_names;
     let tagged = |cx: &mut VisualTestContext| {
         cx.run_until_parked();

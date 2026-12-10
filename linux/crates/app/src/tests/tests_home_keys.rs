@@ -88,9 +88,9 @@ fn ring_on(cx: &mut VisualTestContext, selector: &str) -> bool {
 /// `C:` and `D:`, and two recent files.
 fn window(cx: &mut TestAppContext) -> (Entity<Workspace>, Arc<FakeShell>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("music"), dir("work")]);
-    fs.insert_dir(r"C:\music", Vec::new());
-    fs.insert_dir(r"C:\work", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/", vec![dir("music"), dir("work")]);
+    fs.insert_dir("C:/music", Vec::new());
+    fs.insert_dir("C:/work", vec![file("a.txt", 1), file("b.txt", 1)]);
     fs.insert_dir(r"D:\", vec![dir("games")]);
     fs.insert_dir(r"D:\games", Vec::new());
     let shell = Arc::new(FakeShell::default());
@@ -99,14 +99,14 @@ fn window(cx: &mut TestAppContext) -> (Entity<Workspace>, Arc<FakeShell>, &mut V
     *shell.recent.lock() = ["a.txt", "b.txt"]
         .iter()
         .map(|name| RecentFile {
-            path: PathBuf::from(r"C:\work").join(name),
+            path: PathBuf::from("C:/work").join(name),
             used: now,
         })
         .collect();
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\work");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/work");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\work")(v) && v.places.len() > 2
+        loaded("C:/work")(v) && v.places.len() > 2
     });
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     cx.update(|_, cx| {
@@ -114,8 +114,8 @@ fn window(cx: &mut TestAppContext) -> (Entity<Workspace>, Arc<FakeShell>, &mut V
             s.update(
                 |st| {
                     st.favorites = Some(vec![
-                        PathBuf::from(r"C:\music"),
-                        PathBuf::from(r"C:\work"),
+                        PathBuf::from("C:/music"),
+                        PathBuf::from("C:/work"),
                         PathBuf::from(r"D:\games"),
                     ]);
                 },
@@ -162,7 +162,7 @@ fn a_recent_file_is_removed_from_the_recent_files(cx: &mut TestAppContext) {
     });
     assert_eq!(
         *shell.recent_removed.lock(),
-        [PathBuf::from(r"C:\work\b.txt")]
+        [PathBuf::from("C:/work/b.txt")]
     );
     assert_eq!(
         shell.recent.lock().len(),
@@ -261,7 +261,7 @@ fn enter_opens_the_home_card(cx: &mut TestAppContext) {
         shell
             .opened
             .lock()
-            .contains(&PathBuf::from(r"C:\work\b.txt"))
+            .contains(&PathBuf::from("C:/work/b.txt"))
     });
     assert!(cursor(&ws, cx).is_some(), "Home stays");
 
@@ -269,7 +269,7 @@ fn enter_opens_the_home_card(cx: &mut TestAppContext) {
     assert_eq!(cursor(&ws, cx).as_deref(), Some(WORK));
     key(cx, "home");
     key(cx, "enter");
-    wait_until(cx, &view, "the folder", loaded(r"C:\music"));
+    wait_until(cx, &view, "the folder", loaded("C:/music"));
     assert!(shown_page(cx).is_none(), "Home gave way to the folder");
 }
 
@@ -433,7 +433,7 @@ fn shift_alt_arrows_move_a_favorite_card(cx: &mut TestAppContext) {
     assert_eq!(cursor(&ws, cx).as_deref(), Some(MUSIC));
 
     key(cx, "alt-shift-right");
-    assert_eq!(order(cx), [p(r"C:\work"), p(r"C:\music"), p(r"D:\games")]);
+    assert_eq!(order(cx), [p("C:/work"), p("C:/music"), p(r"D:\games")]);
     assert_eq!(
         cursor(&ws, cx).as_deref(),
         Some(MUSIC),
@@ -442,22 +442,22 @@ fn shift_alt_arrows_move_a_favorite_card(cx: &mut TestAppContext) {
     assert!(ring_on(cx, "home-favorite music"));
     assert!(told(cx, "2"));
     key(cx, "alt-shift-end");
-    assert_eq!(order(cx), [p(r"C:\work"), p(r"D:\games"), p(r"C:\music")]);
+    assert_eq!(order(cx), [p("C:/work"), p(r"D:\games"), p("C:/music")]);
     assert!(told(cx, "3"));
     key(cx, "alt-shift-down");
     assert_eq!(
         order(cx),
-        [p(r"C:\work"), p(r"D:\games"), p(r"C:\music")],
+        [p("C:/work"), p(r"D:\games"), p("C:/music")],
         "already last"
     );
     key(cx, "alt-shift-home");
-    assert_eq!(order(cx), [p(r"C:\music"), p(r"C:\work"), p(r"D:\games")]);
+    assert_eq!(order(cx), [p("C:/music"), p("C:/work"), p(r"D:\games")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(MUSIC));
     assert!(told(cx, "1"));
     key(cx, "alt-shift-up");
     assert_eq!(
         order(cx),
-        [p(r"C:\music"), p(r"C:\work"), p(r"D:\games")],
+        [p("C:/music"), p("C:/work"), p(r"D:\games")],
         "already first"
     );
 
@@ -465,7 +465,7 @@ fn shift_alt_arrows_move_a_favorite_card(cx: &mut TestAppContext) {
     key(cx, "end");
     assert_eq!(cursor(&ws, cx).as_deref(), Some(RECENT_B));
     key(cx, "alt-shift-home");
-    assert_eq!(order(cx), [p(r"C:\music"), p(r"C:\work"), p(r"D:\games")]);
+    assert_eq!(order(cx), [p("C:/music"), p("C:/work"), p(r"D:\games")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(RECENT_B));
 }
 
@@ -493,18 +493,18 @@ fn shift_alt_up_and_down_move_a_card_a_row(cx: &mut TestAppContext) {
     assert_eq!(cursor(&ws, cx).as_deref(), Some(MUSIC));
 
     key(cx, "alt-shift-down");
-    assert_eq!(order(cx), [p(r"C:\work"), p(r"D:\games"), p(r"C:\music")]);
+    assert_eq!(order(cx), [p("C:/work"), p(r"D:\games"), p("C:/music")]);
     assert_eq!(
         cursor(&ws, cx).as_deref(),
         Some(MUSIC),
         "the ring stays on it"
     );
     key(cx, "alt-shift-up");
-    assert_eq!(order(cx), [p(r"C:\music"), p(r"C:\work"), p(r"D:\games")]);
+    assert_eq!(order(cx), [p("C:/music"), p("C:/work"), p(r"D:\games")]);
     key(cx, "alt-shift-up");
     assert_eq!(
         order(cx),
-        [p(r"C:\music"), p(r"C:\work"), p(r"D:\games")],
+        [p("C:/music"), p("C:/work"), p(r"D:\games")],
         "no row above"
     );
 }
@@ -514,7 +514,7 @@ fn drive_root_window(
     cx: &mut TestAppContext,
 ) -> (Entity<Workspace>, Arc<FakeShell>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("music")]);
+    fs.insert_dir("C:/", vec![dir("music")]);
     fs.insert_dir(r"D:\", vec![dir("games")]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().extend([drive('C'), drive('D')]);

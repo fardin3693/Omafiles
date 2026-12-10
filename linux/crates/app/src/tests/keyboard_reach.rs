@@ -269,32 +269,32 @@ struct Surface {
 /// a screen reader connected.
 fn fixture(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("w")]);
+    fs.insert_dir("C:/", vec![dir("w")]);
     fs.insert_dir(
-        r"C:\w",
+        "C:/w",
         vec![dir("sub"), file("a.txt", 5), file("b.txt", 1)],
     );
-    fs.insert_dir(r"C:\w\sub", vec![file("a.txt", 4)]);
+    fs.insert_dir("C:/w/sub", vec![file("a.txt", 4)]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(crate::shell::Place {
         label: "Local Disk (C:)".to_owned(),
-        path: PathBuf::from(r"C:\"),
+        path: PathBuf::from("C:/"),
         kind: crate::shell::PlaceKind::Drive {
             remote: false,
             space: None,
         },
     });
     *shell.recycled.lock() = vec![crate::shell::RecycledItem {
-        now: r"C:\$Recycle.Bin\S-1\$Rold.txt".to_owned(),
+        now: "C:/$Recycle.Bin/S-1/$Rold.txt".to_owned(),
         name: "old.txt".to_owned(),
-        from: PathBuf::from(r"C:\w"),
+        from: PathBuf::from("C:/w"),
         deleted: Some(std::time::UNIX_EPOCH + Duration::from_secs(1000)),
         size: 1,
         is_dir: false,
     }];
-    let (ws, cx) = setup_workspace_with(cx, fs, shell, r"C:\w");
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     screen::connect(cx);
     (ws, cx)
@@ -366,8 +366,8 @@ const SURFACES: &[Surface] = &[
             let view = view_of(ws, cx);
             view.update(cx, |v, cx| {
                 v.run_transfer(
-                    vec![PathBuf::from(r"C:\w\sub\a.txt")],
-                    PathBuf::from(r"C:\w"),
+                    vec![PathBuf::from("C:/w/sub/a.txt")],
+                    PathBuf::from("C:/w"),
                     false,
                     cx,
                 );
@@ -398,7 +398,7 @@ const SURFACES: &[Surface] = &[
         kind: Kind::Dialog,
         open: |ws, cx| {
             ws.update_in(cx, |ws, window, cx| {
-                ws.ask_password_for_test(PathBuf::from(r"C:\w\secret.zip"), window, cx);
+                ws.ask_password_for_test(PathBuf::from("C:/w/secret.zip"), window, cx);
             });
         },
         sources: &["dialog:archive-password"],
@@ -531,7 +531,7 @@ const SURFACES: &[Surface] = &[
         open: |ws, cx| {
             on_a_file(ws, cx);
             cx.simulate_keystrokes("ctrl-l");
-            cx.simulate_input(r"C:\w\");
+            cx.simulate_input("C:/w/");
             // The folders under what is typed are listed in the background: Down picks the first
             // once they are in, so it is pressed until the keyboard is in the menu. The menu can
             // show up (the listing arriving during the press) before a Down has picked anything,
@@ -1303,18 +1303,18 @@ fn focused_control(cx: &mut VisualTestContext) -> (String, String) {
 #[gpui::test]
 fn a_failed_operation_toast_takes_the_keyboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\qf");
+    let dir_path = Path::new("C:/qf");
     fs.insert_dir(dir_path, vec![file("b.txt", 1), file("locked.docx", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     shell.fail_delete.lock().push((
-        PathBuf::from(r"C:\qf\locked.docx"),
+        PathBuf::from("C:/qf/locked.docx"),
         FailReason::InUse,
         Vec::new(),
     ));
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), shell, r"C:\qf");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), shell, "C:/qf");
     let view = view_of(&ws, cx);
-    wait_until(cx, &view, "load", loaded(r"C:\qf"));
+    wait_until(cx, &view, "load", loaded("C:/qf"));
     wait_watcher(&fs, dir_path);
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     screen::connect(cx);

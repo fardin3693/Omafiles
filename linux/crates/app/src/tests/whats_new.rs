@@ -140,8 +140,8 @@ pub(super) fn use_highlights() {
 fn opens_once_after_an_update(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.run_until_parked();
     assert_eq!(shown_page(cx), None, "a dev build never opens it");
     change(cx, |s| s.whats_new_seen = Some("0.2.0".into()));
@@ -175,8 +175,8 @@ fn opens_once_after_an_update(cx: &mut TestAppContext) {
 fn lists_every_version_since_the_last_one_run(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     change(cx, |s| s.whats_new_seen = Some("0.2.0".into()));
     restart_as(&ws, cx, "0.4.0", Some(Channel::Stable), false);
     assert_eq!(
@@ -225,8 +225,8 @@ fn four_cards_fit_and_wrap_when_narrow(cx: &mut TestAppContext) {
         "# Changelog\n\n## 0.5.0 (2026-12-10)\n\n### Highlights\n\n- **One**: First\n- **Two**: Second\n- **Three**: Third\n- **Four**: Fourth\n\n### Features\n\n- First\n- Second\n- Third\n- Fourth\n",
     ));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     ws.update_in(cx, |ws, window, cx| {
         ws.open_whats_new(crate::workspace::whats_new_page::Mode::Browse, window, cx);
@@ -272,8 +272,8 @@ fn four_cards_fit_and_wrap_when_narrow(cx: &mut TestAppContext) {
 fn cards_lead_and_the_other_changes_are_folded(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     ws.update_in(cx, |ws, window, cx| {
         ws.open_whats_new(crate::workspace::whats_new_page::Mode::Browse, window, cx);
@@ -345,8 +345,8 @@ fn cards_lead_and_the_other_changes_are_folded(cx: &mut TestAppContext) {
 fn a_fix_release_only_shows_a_notice(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     change(cx, |s| s.whats_new_seen = Some("0.3.0".into()));
     restart_as(&ws, cx, "0.3.1", Some(Channel::Stable), false);
     assert_eq!(shown_page(cx), None, "no tab");
@@ -390,8 +390,8 @@ fn a_fix_release_only_shows_a_notice(cx: &mut TestAppContext) {
 fn an_update_past_a_feature_release_shows_its_cards(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     change(cx, |s| s.whats_new_seen = Some("0.2.0".into()));
     restart_as(&ws, cx, "0.3.1", Some(Channel::Stable), false);
@@ -443,8 +443,8 @@ fn an_update_past_a_feature_release_shows_its_cards(cx: &mut TestAppContext) {
 fn the_notice_can_be_closed(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     change(cx, |s| s.whats_new_seen = Some("0.3.0".into()));
     restart_as(&ws, cx, "0.3.1", Some(Channel::Stable), false);
     click(cx, "updated-notice-close");
@@ -458,8 +458,8 @@ fn the_notice_can_be_closed(cx: &mut TestAppContext) {
 fn a_page_read_before_the_update_only_shows_the_notice(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     change(cx, |s| s.whats_new_seen = Some("0.3.1".into()));
     cx.update(|_, cx| Workspace::pretend_build_for_test("0.3.1", Some(Channel::Stable), cx));
     cx.run_until_parked();
@@ -481,8 +481,8 @@ fn a_page_read_before_the_update_only_shows_the_notice(cx: &mut TestAppContext) 
 fn turned_off_shows_neither_the_page_nor_the_notice(cx: &mut TestAppContext) {
     use_highlights();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     change(cx, |s| {
         s.whats_new_seen = Some("0.3.0".into());
         s.whats_new_auto = false;
@@ -516,8 +516,8 @@ fn cards_with_pictures_follow_the_width(cx: &mut TestAppContext) {
         crate::whats_new::set_media_for_test(name, picture(), picture());
     }
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     ws.update_in(cx, |ws, window, cx| {
         ws.open_whats_new(crate::workspace::whats_new_page::Mode::Browse, window, cx);
@@ -593,8 +593,8 @@ fn cards_with_pictures_follow_the_width(cx: &mut TestAppContext) {
 #[gpui::test]
 fn stays_closed_for_a_new_install_nightly_or_when_off(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
 
     restart_as(&ws, cx, "0.3.0", Some(Channel::Stable), true);
     assert_eq!(shown_page(cx), None, "first install");
@@ -623,8 +623,8 @@ fn stays_closed_for_a_new_install_nightly_or_when_off(cx: &mut TestAppContext) {
 #[gpui::test]
 fn settings_about_shows_it_and_turns_it_off(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -661,8 +661,8 @@ fn settings_about_shows_it_and_turns_it_off(cx: &mut TestAppContext) {
 #[gpui::test]
 fn about_has_whats_new_under_the_update_card(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -686,8 +686,8 @@ fn opened_urls(cx: &mut VisualTestContext) -> Vec<String> {
 #[gpui::test]
 fn the_about_star_button_only_opens_github(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -706,8 +706,8 @@ fn the_about_star_button_only_opens_github(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_whats_new_star_line_only_opens_github(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     ws.update_in(cx, |ws, window, cx| {
         ws.open_whats_new(crate::workspace::whats_new_page::Mode::Browse, window, cx);
@@ -741,8 +741,8 @@ fn release(version: &str) -> Release {
 #[gpui::test]
 fn update_notice_shows_the_notes_and_can_be_closed(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.update(|_, cx| Workspace::pretend_build_for_test("0.3.0", Some(Channel::Stable), cx));
     cx.run_until_parked();
     assert!(
@@ -812,8 +812,8 @@ fn first_notes(cx: &mut VisualTestContext) -> Vec<(String, String)> {
 /// changelog fetch gives `fetched`, as [`first_notes`] reads them.
 fn update_notes_with(cx: &mut TestAppContext, fetched: Option<&str>) -> Vec<(String, String)> {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.update(|_, cx| Workspace::pretend_build_for_test("0.3.0", Some(Channel::Stable), cx));
     rust_i18n::set_locale("zh-TW");
     crate::whats_new::set_localized_changelog_for_test(fetched);
@@ -866,8 +866,8 @@ fn the_english_notes_stay_when_the_translation_cant_be_fetched(cx: &mut TestAppC
 #[gpui::test]
 fn corner_cards_stay_in_the_corner_with_motion_on(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     crate::motion::force_for_test(true);
     cx.simulate_resize(gpui::size(gpui::px(1600.), gpui::px(1000.)));
     let in_corner = |cx: &mut VisualTestContext, id: &'static str| {
@@ -897,8 +897,8 @@ fn corner_cards_stay_in_the_corner_with_motion_on(cx: &mut TestAppContext) {
 #[gpui::test]
 fn switching_the_channel_drops_the_old_answer(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     change(cx, |st| st.update_channel_choice = Some(Channel::Stable));
     cx.dispatch_action(crate::workspace::OpenSettings);
@@ -945,8 +945,8 @@ fn switching_the_channel_drops_the_old_answer(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_screen_reader_hears_the_update_state(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -983,8 +983,8 @@ fn a_screen_reader_hears_the_update_state(cx: &mut TestAppContext) {
 #[gpui::test]
 fn an_installer_that_stops_early_leaves_arke_open(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let child = std::process::Command::new("cmd")
         .args(["/c", "exit 1223"])
         .spawn()
@@ -1015,10 +1015,10 @@ fn an_installer_that_stops_early_leaves_arke_open(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_declined_installer_keeps_the_notice_with_a_retry(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.update(|_, cx| Workspace::pretend_build_for_test("0.3.0", Some(Channel::Stable), cx));
-    let installer = PathBuf::from(r"C:\t\arke-0.4.0-setup.exe");
+    let installer = PathBuf::from("C:/t/arke-0.4.0-setup.exe");
     cx.update(|_, cx| {
         UpdateState::set_for_test(cx, UpdateState::Ready(release("0.4.0"), installer.clone()));
     });
@@ -1064,8 +1064,8 @@ fn a_declined_installer_keeps_the_notice_with_a_retry(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_new_version_that_cant_start_is_rolled_back(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let tmp_dir = tempfile::tempdir().unwrap();
     let dir = tmp_dir.path().to_path_buf();
     let exe = dir.join("arke.exe");

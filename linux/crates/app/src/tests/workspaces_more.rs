@@ -87,13 +87,13 @@ fn shown(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Vec<PathBuf> {
 /// name and in its place; the toast's Undo puts back the tabs it had (#445).
 #[gpui::test]
 fn a_saved_workspace_is_updated_with_the_open_tabs(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, folders(&[r"C:\w", r"C:\x", r"C:\y"]), r"C:\w");
+    let (ws, cx) = window(cx, folders(&["C:/w", "C:/x", "C:/y"]), "C:/w");
     for name in ["Work", "Other"] {
         cx.dispatch_action(OpenWorkspaces);
         cx.run_until_parked();
         save_workspace_as(cx, name);
     }
-    open_tabs(&ws, cx, &[r"C:\x", r"C:\y"]);
+    open_tabs(&ws, cx, &["C:/x", "C:/y"]);
 
     cx.dispatch_action(OpenWorkspaces);
     cx.run_until_parked();
@@ -102,12 +102,12 @@ fn a_saved_workspace_is_updated_with_the_open_tabs(cx: &mut TestAppContext) {
     assert!(!workspaces_panel_shown(cx), "updating closes the panel");
     assert_eq!(saved_names(cx), ["Work", "Other"], "same name, same place");
     let work = saved(cx, "Work").expect("still saved");
-    assert_eq!(saved_folders(&work), [p(r"C:\w"), p(r"C:\x"), p(r"C:\y")]);
+    assert_eq!(saved_folders(&work), [p("C:/w"), p("C:/x"), p("C:/y")]);
     assert_eq!(work.active, 2, "the tab active now");
     let other = saved(cx, "Other").expect("still saved");
     assert_eq!(
         saved_folders(&other),
-        [p(r"C:\w")],
+        [p("C:/w")],
         "the others are left alone"
     );
 
@@ -121,17 +121,17 @@ fn a_saved_workspace_is_updated_with_the_open_tabs(cx: &mut TestAppContext) {
     cx.simulate_click(undo, gpui::Modifiers::none());
     cx.run_until_parked();
     let work = saved(cx, "Work").expect("still saved");
-    assert_eq!(saved_folders(&work), [p(r"C:\w")], "back as it was");
+    assert_eq!(saved_folders(&work), [p("C:/w")], "back as it was");
     assert_eq!(saved_names(cx), ["Work", "Other"]);
 }
 
 fn tree_fs() -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("alpha"), dir("beta"), file("top.txt", 1)]);
-    fs.insert_dir(r"C:\t\alpha", vec![dir("inner"), file("a1.txt", 1)]);
-    fs.insert_dir(r"C:\t\alpha\inner", vec![file("deep.md", 1)]);
-    fs.insert_dir(r"C:\t\beta", vec![file("b1.txt", 1)]);
-    fs.insert_many(r"C:\x", 1);
+    fs.insert_dir("C:/t", vec![dir("alpha"), dir("beta"), file("top.txt", 1)]);
+    fs.insert_dir("C:/t/alpha", vec![dir("inner"), file("a1.txt", 1)]);
+    fs.insert_dir("C:/t/alpha/inner", vec![file("deep.md", 1)]);
+    fs.insert_dir("C:/t/beta", vec![file("b1.txt", 1)]);
+    fs.insert_many("C:/x", 1);
     fs
 }
 
@@ -143,7 +143,7 @@ fn sep(parts: &[&str]) -> String {
 /// it opens, the nested one once its folder is listed (#760). The last session doesn't keep them.
 #[gpui::test]
 fn a_workspace_brings_back_the_expanded_folders(cx: &mut TestAppContext) {
-    let (ws, cx) = window(cx, tree_fs(), r"C:\t");
+    let (ws, cx) = window(cx, tree_fs(), "C:/t");
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.details_tree = true, cx));
     });
@@ -179,7 +179,7 @@ fn a_workspace_brings_back_the_expanded_folders(cx: &mut TestAppContext) {
     );
 
     // Elsewhere, then the workspace again: a new tab, with the same folders expanded.
-    open_tabs(&ws, cx, &[r"C:\x"]);
+    open_tabs(&ws, cx, &["C:/x"]);
     ws.update_in(cx, |ws, window, cx| ws.close_tab(0, window, cx));
     cx.run_until_parked();
     ws.update_in(cx, |ws, window, cx| {
@@ -208,13 +208,13 @@ fn a_workspace_brings_back_the_expanded_folders(cx: &mut TestAppContext) {
 #[gpui::test]
 fn expanded_folders_that_cannot_come_back_are_dropped(cx: &mut TestAppContext) {
     use crate::settings::SessionTab;
-    let (ws, cx) = window(cx, tree_fs(), r"C:\x");
+    let (ws, cx) = window(cx, tree_fs(), "C:/x");
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.details_tree = true, cx));
     });
     cx.run_until_parked();
     let tab = SessionTab {
-        panes: vec![p(r"C:\t")],
+        panes: vec![p("C:/t")],
         active_pane: 0,
         ratio: 0.5,
         pinned: false,
@@ -261,14 +261,14 @@ fn expanded_folders_that_cannot_come_back_are_dropped(cx: &mut TestAppContext) {
 fn the_tab_menu_saves_and_opens_workspaces(cx: &mut TestAppContext) {
     let (ws, cx) = window(
         cx,
-        folders(&[r"C:\Downloads", r"C:\b", r"C:\c"]),
-        r"C:\Downloads",
+        folders(&["C:/Downloads", "C:/b", "C:/c"]),
+        "C:/Downloads",
     );
-    open_tabs(&ws, cx, &[r"C:\b", r"C:\c"]);
+    open_tabs(&ws, cx, &["C:/b", "C:/c"]);
     // c pinned: it goes first, and doesn't name the workspace (it stays in every one).
     ws.update(cx, |ws, cx| ws.toggle_pin(2, cx));
     cx.run_until_parked();
-    assert_eq!(shown(&ws, cx), [p(r"C:\c"), p(r"C:\Downloads"), p(r"C:\b")]);
+    assert_eq!(shown(&ws, cx), [p("C:/c"), p("C:/Downloads"), p("C:/b")]);
 
     let save = t!("workspaces.save_tabs").into_owned();
     side_menus::run_tab_menu(cx, 0, &save);
@@ -285,7 +285,7 @@ fn the_tab_menu_saves_and_opens_workspaces(cx: &mut TestAppContext) {
         ws.close_tab(1, window, cx);
     });
     cx.run_until_parked();
-    assert_eq!(shown(&ws, cx), [p(r"C:\c")]);
+    assert_eq!(shown(&ws, cx), [p("C:/c")]);
     let drawn = side_menus::tab_menu_drawn(cx, 0);
     let at = drawn
         .iter()
@@ -296,7 +296,7 @@ fn the_tab_menu_saves_and_opens_workspaces(cx: &mut TestAppContext) {
     side_menus::pick(cx, "Downloads + 2");
     assert_eq!(
         shown(&ws, cx),
-        [p(r"C:\c"), p(r"C:\Downloads"), p(r"C:\b")],
+        [p("C:/c"), p("C:/Downloads"), p("C:/b")],
         "the pinned tab isn't doubled"
     );
 }
@@ -305,7 +305,7 @@ fn the_tab_menu_saves_and_opens_workspaces(cx: &mut TestAppContext) {
 /// the rest are behind "More workspaces…", which opens the panel (#829).
 #[gpui::test]
 fn the_tabs_heading_lists_the_first_workspaces(cx: &mut TestAppContext) {
-    let (_ws, cx) = window(cx, folders(&[r"C:\w"]), r"C:\w");
+    let (_ws, cx) = window(cx, folders(&["C:/w"]), "C:/w");
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(

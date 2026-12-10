@@ -17,12 +17,12 @@ fn obsidian_folder(
     Point<Pixels>,
 ) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\vault\.obsidian", vec![dir("sub"), file("app.json", 1)]);
-    fs.insert_dir(r"C:\vault\.obsidian\sub", vec![]);
+    fs.insert_dir("C:/vault/.obsidian", vec![dir("sub"), file("app.json", 1)]);
+    fs.insert_dir("C:/vault/.obsidian/sub", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\vault\.obsidian");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/vault/.obsidian");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\vault\.obsidian"));
+    wait_until(cx, &view, "load", loaded("C:/vault/.obsidian"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let on_sub = point(bounds.left() + px(60.), bounds.top() + row * 0.5);
@@ -181,8 +181,8 @@ fn escape_ends_a_right_drag_and_the_next_drag_does_not_ask(cx: &mut TestAppConte
     assert_eq!(
         shell.ops(),
         [FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\vault\.obsidian\app.json")],
-            dest: PathBuf::from(r"C:\vault\.obsidian\sub"),
+            sources: vec![PathBuf::from("C:/vault/.obsidian/app.json")],
+            dest: PathBuf::from("C:/vault/.obsidian/sub"),
         }]
     );
 }

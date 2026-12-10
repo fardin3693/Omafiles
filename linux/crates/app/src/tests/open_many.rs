@@ -16,12 +16,12 @@ fn by_extension(path: &Path) -> Option<String> {
 #[test]
 fn files_with_one_program_in_one_folder_form_one_group() {
     let groups = open_groups(
-        &paths(&[r"C:\v\a.mp4", r"C:\v\b.MP4", r"C:\v\c.mp4"]),
+        &paths(&["C:/v/a.mp4", "C:/v/b.MP4", "C:/v/c.mp4"]),
         by_extension,
     );
     assert_eq!(
         groups,
-        [paths(&[r"C:\v\a.mp4", r"C:\v\b.MP4", r"C:\v\c.mp4"])]
+        [paths(&["C:/v/a.mp4", "C:/v/b.MP4", "C:/v/c.mp4"])]
     );
 }
 
@@ -29,40 +29,40 @@ fn files_with_one_program_in_one_folder_form_one_group() {
 fn different_programs_make_different_groups_in_first_seen_order() {
     let groups = open_groups(
         &paths(&[
-            r"C:\v\a.mp4",
-            r"C:\v\doc.pdf",
-            r"C:\v\b.mp4",
-            r"C:\v\other.pdf",
+            "C:/v/a.mp4",
+            "C:/v/doc.pdf",
+            "C:/v/b.mp4",
+            "C:/v/other.pdf",
         ]),
         by_extension,
     );
     assert_eq!(
         groups,
         [
-            paths(&[r"C:\v\a.mp4", r"C:\v\b.mp4"]),
-            paths(&[r"C:\v\doc.pdf", r"C:\v\other.pdf"]),
+            paths(&["C:/v/a.mp4", "C:/v/b.mp4"]),
+            paths(&["C:/v/doc.pdf", "C:/v/other.pdf"]),
         ]
     );
 }
 
 #[test]
 fn files_in_different_folders_are_not_grouped() {
-    let groups = open_groups(&paths(&[r"C:\v\a.mp4", r"C:\w\b.mp4"]), by_extension);
-    assert_eq!(groups, [paths(&[r"C:\v\a.mp4"]), paths(&[r"C:\w\b.mp4"])]);
+    let groups = open_groups(&paths(&["C:/v/a.mp4", "C:/w/b.mp4"]), by_extension);
+    assert_eq!(groups, [paths(&["C:/v/a.mp4"]), paths(&["C:/w/b.mp4"])]);
 }
 
 #[test]
 fn files_without_a_program_open_alone() {
     let groups = open_groups(
-        &paths(&[r"C:\v\a", r"C:\v\b", r"C:\v\c.mp4", r"C:\v\d.mp4"]),
+        &paths(&["C:/v/a", "C:/v/b", "C:/v/c.mp4", "C:/v/d.mp4"]),
         by_extension,
     );
     assert_eq!(
         groups,
         [
-            paths(&[r"C:\v\a"]),
-            paths(&[r"C:\v\b"]),
-            paths(&[r"C:\v\c.mp4", r"C:\v\d.mp4"]),
+            paths(&["C:/v/a"]),
+            paths(&["C:/v/b"]),
+            paths(&["C:/v/c.mp4", "C:/v/d.mp4"]),
         ]
     );
 }
@@ -75,16 +75,16 @@ fn nothing_gives_no_groups() {
 #[test]
 fn programs_and_shortcuts_are_never_opened_together() {
     for name in [
-        r"C:\a\x.exe",
-        r"C:\a\x.BAT",
-        r"C:\a\x.lnk",
-        r"C:\a\x.msi",
-        r"C:\a\x.ps1",
-        r"C:\a\noextension",
+        "C:/a/x.exe",
+        "C:/a/x.BAT",
+        "C:/a/x.lnk",
+        "C:/a/x.msi",
+        "C:/a/x.ps1",
+        "C:/a/noextension",
     ] {
         assert!(runs_itself(Path::new(name)), "{name}");
     }
-    for name in [r"C:\a\x.mp4", r"C:\a\x.pdf", r"C:\a\x.txt", r"C:\a\x.jpg"] {
+    for name in ["C:/a/x.mp4", "C:/a/x.pdf", "C:/a/x.txt", "C:/a/x.jpg"] {
         assert!(!runs_itself(Path::new(name)), "{name}");
     }
 }
@@ -92,7 +92,7 @@ fn programs_and_shortcuts_are_never_opened_together() {
 fn three_videos() -> (Arc<FakeFs>, Arc<FakeShell>) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\v",
+        "C:/v",
         vec![file("a.mp4", 1), file("b.mp4", 1), file("c.mp4", 1)],
     );
     (fs, Arc::new(FakeShell::default()))
@@ -107,15 +107,15 @@ fn select_three(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
 }
 
 fn the_one_call() -> Vec<PathBuf> {
-    paths(&[r"C:\v\a.mp4", r"C:\v\b.mp4", r"C:\v\c.mp4"])
+    paths(&["C:/v/a.mp4", "C:/v/b.mp4", "C:/v/c.mp4"])
 }
 
 /// Menu > Open on three selected files: one call to the shell with all three.
 #[gpui::test]
 fn menu_open_hands_all_selected_files_over_at_once(cx: &mut TestAppContext) {
     let (fs, shell) = three_videos();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\v");
-    wait_until(cx, &view, "load", loaded(r"C:\v"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/v");
+    wait_until(cx, &view, "load", loaded("C:/v"));
     select_three(&view, cx);
 
     right_click(&view, cx, Some(0));
@@ -128,8 +128,8 @@ fn menu_open_hands_all_selected_files_over_at_once(cx: &mut TestAppContext) {
 #[gpui::test]
 fn enter_opens_all_selected_files_at_once(cx: &mut TestAppContext) {
     let (fs, shell) = three_videos();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\v");
-    wait_until(cx, &view, "load", loaded(r"C:\v"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/v");
+    wait_until(cx, &view, "load", loaded("C:/v"));
     select_three(&view, cx);
 
     cx.simulate_keystrokes("enter");
@@ -141,8 +141,8 @@ fn enter_opens_all_selected_files_at_once(cx: &mut TestAppContext) {
 #[gpui::test]
 fn one_file_still_opens_on_its_own(cx: &mut TestAppContext) {
     let (fs, shell) = three_videos();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\v");
-    wait_until(cx, &view, "load", loaded(r"C:\v"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/v");
+    wait_until(cx, &view, "load", loaded("C:/v"));
 
     cx.simulate_keystrokes("down enter");
     wait_shell_in(cx, "opened", || !shell.opened.lock().is_empty());

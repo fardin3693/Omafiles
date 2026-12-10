@@ -11,11 +11,11 @@ use crate::settings::SettingsStore;
 /// A window on `C:\a\sub`, which has a parent to go up to.
 fn start(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("sub")]);
-    fs.insert_many(r"C:\a\sub", 1);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a\sub");
+    fs.insert_dir("C:/a", vec![dir("sub")]);
+    fs.insert_many("C:/a/sub", 1);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a/sub");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\a\sub"));
+    wait_until(cx, &view, "load", loaded("C:/a/sub"));
     (ws, cx)
 }
 
@@ -204,7 +204,7 @@ fn commands_run_in_the_active_pane(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    wait_until(cx, &view, "load", loaded("C:/a"));
 }
 
 #[gpui::test]
@@ -279,11 +279,11 @@ fn a_recorded_key_is_stored_and_works_at_once(cx: &mut TestAppContext) {
     // The folder keys work over Settings: the new key goes up, the old one no longer does.
     cx.simulate_keystrokes("alt-up");
     cx.run_until_parked();
-    assert_eq!(current(&ws, cx), PathBuf::from(r"C:\a\sub"));
+    assert_eq!(current(&ws, cx), PathBuf::from("C:/a/sub"));
     cx.simulate_keystrokes("ctrl-shift-u");
     // The folder loads on its own thread.
     let deadline = Instant::now() + Duration::from_secs(20);
-    while current(&ws, cx) != Path::new(r"C:\a") && Instant::now() < deadline {
+    while current(&ws, cx) != Path::new("C:/a") && Instant::now() < deadline {
         cx.run_until_parked();
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -303,11 +303,11 @@ fn a_recorded_key_is_stored_and_works_at_once(cx: &mut TestAppContext) {
     });
     assert_eq!(
         (current(&ws, cx), page, up),
-        (PathBuf::from(r"C:\a"), None, 1)
+        (PathBuf::from("C:/a"), None, 1)
     );
     // Settings is a tab of its own: it closed, and the folder tab under it went up.
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    wait_until(cx, &view, "load", loaded("C:/a"));
 
     // The palette shows the new key.
     cx.simulate_keystrokes("ctrl-shift-p");
@@ -344,8 +344,8 @@ fn a_recorded_shifted_symbol_is_stored_as_the_keyboard_reports_it_and_fires(
         Overrides::from([("go_up".to_owned(), vec!["ctrl-_".to_owned()])])
     );
     cx.simulate_keystrokes("ctrl-_");
-    wait_for_folder(&ws, cx, r"C:\a");
-    assert_eq!(current(&ws, cx), PathBuf::from(r"C:\a"));
+    wait_for_folder(&ws, cx, "C:/a");
+    assert_eq!(current(&ws, cx), PathBuf::from("C:/a"));
 }
 
 /// #883: a letter with Ctrl+Shift is recorded and shown as before.
@@ -383,8 +383,8 @@ fn a_saved_shifted_symbol_key_still_loads_and_fires(cx: &mut TestAppContext) {
         Some("ctrl-_")
     );
     cx.simulate_keystrokes("ctrl-_");
-    wait_for_folder(&ws, cx, r"C:\a");
-    assert_eq!(current(&ws, cx), PathBuf::from(r"C:\a"));
+    wait_for_folder(&ws, cx, "C:/a");
+    assert_eq!(current(&ws, cx), PathBuf::from("C:/a"));
 }
 
 #[gpui::test]
@@ -455,7 +455,7 @@ fn backspace_clears_a_key_and_reset_brings_it_back(cx: &mut TestAppContext) {
     // The old key no longer goes up.
     cx.simulate_keystrokes("alt-up");
     cx.run_until_parked();
-    assert_eq!(current(&ws, cx), PathBuf::from(r"C:\a\sub"));
+    assert_eq!(current(&ws, cx), PathBuf::from("C:/a/sub"));
 
     // Reset gives the default back.
     click(cx, "shortcut-reset-go_up");
@@ -575,7 +575,7 @@ fn a_key_another_command_has_can_be_swapped(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("ctrl-t");
     cx.run_until_parked();
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    wait_until(cx, &view, "load", loaded("C:/a"));
 }
 
 #[gpui::test]
@@ -736,7 +736,7 @@ fn ctrl_n_opens_a_new_window_on_the_folder_and_without_one_on_a_page(cx: &mut Te
     cx.run_until_parked();
     assert_eq!(
         crate::instance::take_new_windows(),
-        [Some(PathBuf::from(r"C:\a\sub"))]
+        [Some(PathBuf::from("C:/a/sub"))]
     );
     // A new window is not a new tab.
     assert_eq!(ws.update(cx, |ws, _| ws.tab_views().count()), 1);
@@ -754,7 +754,7 @@ fn ctrl_n_opens_a_new_window_on_the_folder_and_without_one_on_a_page(cx: &mut Te
     cx.run_until_parked();
     assert_eq!(
         crate::instance::take_new_windows(),
-        [Some(PathBuf::from(r"C:\a\sub"))]
+        [Some(PathBuf::from("C:/a/sub"))]
     );
 
     // On a page there is no folder: the new window starts where new windows do.
@@ -771,12 +771,12 @@ fn start_with_shell(
     cx: &mut TestAppContext,
 ) -> (Entity<Workspace>, Arc<FakeShell>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("sub")]);
-    fs.insert_many(r"C:\a\sub", 1);
+    fs.insert_dir("C:/a", vec![dir("sub")]);
+    fs.insert_many("C:/a/sub", 1);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\a\sub");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/a/sub");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\a\sub"));
+    wait_until(cx, &view, "load", loaded("C:/a/sub"));
     (ws, shell, cx)
 }
 
@@ -908,7 +908,7 @@ fn the_terminal_command_opens_a_terminal_in_the_current_folder(cx: &mut TestAppC
     cx.run_until_parked();
     cx.simulate_keystrokes("enter");
     wait_shell("terminal", || !shell.terminals.lock().is_empty());
-    assert_eq!(*shell.terminals.lock(), [PathBuf::from(r"C:\a\sub")]);
+    assert_eq!(*shell.terminals.lock(), [PathBuf::from("C:/a/sub")]);
     // A terminal is not a tab.
     assert_eq!(ws.update(cx, |ws, _| ws.tab_views().count()), 1);
 }
@@ -929,7 +929,7 @@ fn the_duplicate_tab_command_opens_this_folder_beside_the_tab(cx: &mut TestAppCo
         cx,
         &tab,
         "the new tab lists the folder",
-        loaded(r"C:\a\sub"),
+        loaded("C:/a/sub"),
     );
-    assert_eq!(current(&ws, cx), PathBuf::from(r"C:\a\sub"));
+    assert_eq!(current(&ws, cx), PathBuf::from("C:/a/sub"));
 }

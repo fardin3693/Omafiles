@@ -76,7 +76,7 @@ fn shell_with(places: &[(&str, KnownFolder)]) -> Arc<FakeShell> {
 fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\Users\kf915",
+        "C:/Users/kf915",
         vec![
             folder("Downloads", 0x10),
             folder("Music", 0x11),
@@ -85,23 +85,23 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
             folder("Videos", 0x10),
         ],
     );
-    fs.insert_dir(r"C:\Users\kf915\Pictures", vec![file("a.png", 100)]);
-    fs.set_content(r"C:\Users\kf915\Pictures\a.png", png_bytes(60, 40));
-    fs.insert_dir(r"C:\Users\kf915\Plain", vec![file("a.png", 100)]);
-    fs.set_content(r"C:\Users\kf915\Plain\a.png", png_bytes(60, 40));
+    fs.insert_dir("C:/Users/kf915/Pictures", vec![file("a.png", 100)]);
+    fs.set_content("C:/Users/kf915/Pictures/a.png", png_bytes(60, 40));
+    fs.insert_dir("C:/Users/kf915/Plain", vec![file("a.png", 100)]);
+    fs.set_content("C:/Users/kf915/Plain/a.png", png_bytes(60, 40));
     fs.set_content(
-        r"C:\Users\kf915\Music\desktop.ini",
+        "C:/Users/kf915/Music/desktop.ini",
         utf16("[.ShellClassInfo]\r\nIconResource=note.ico,0\r\n"),
     );
     fs.insert_dir(r"D:\", vec![folder("Other", 0x10), folder("文档", 0x10)]);
     let shell = shell_with(&[
-        (r"C:\Users\kf915\Downloads", KnownFolder::Downloads),
-        (r"C:\Users\kf915\Music", KnownFolder::Music),
-        (r"C:\Users\kf915\Pictures", KnownFolder::Pictures),
+        ("C:/Users/kf915/Downloads", KnownFolder::Downloads),
+        ("C:/Users/kf915/Music", KnownFolder::Music),
+        ("C:/Users/kf915/Pictures", KnownFolder::Pictures),
         (r"D:\文档", KnownFolder::Documents),
     ]);
-    let (view, cx) = setup(cx, Arc::clone(&fs), shell, r"C:\Users\kf915");
-    wait_until(cx, &view, "load", loaded(r"C:\Users\kf915"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), shell, "C:/Users/kf915");
+    wait_until(cx, &view, "load", loaded("C:/Users/kf915"));
     wait_until(cx, &view, "places", |v| v.places.len() > 1);
 
     // Details.
@@ -112,7 +112,7 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
     // The icon the user picked for their Music folder wins.
     let deadline = Instant::now() + Duration::from_secs(20);
     while !loaded_media(&view, cx).contains(&(
-        PathBuf::from(r"C:\Users\kf915\Music"),
+        PathBuf::from("C:/Users/kf915/Music"),
         MediaKind::FolderIcon,
     )) {
         assert!(Instant::now() < deadline, "{:?}", loaded_media(&view, cx));
@@ -126,7 +126,7 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
     let deadline = Instant::now() + Duration::from_secs(20);
     while !crate::media::FOLDER_PICTURE_READS
         .lock()
-        .contains(&PathBuf::from(r"C:\Users\kf915\Plain"))
+        .contains(&PathBuf::from("C:/Users/kf915/Plain"))
     {
         assert!(Instant::now() < deadline, "the plain folder's pictures");
         draw(cx);
@@ -142,7 +142,7 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
     assert!(
         !crate::media::FOLDER_PICTURE_READS
             .lock()
-            .contains(&PathBuf::from(r"C:\Users\kf915\Pictures")),
+            .contains(&PathBuf::from("C:/Users/kf915/Pictures")),
         "a known folder's pictures aren't read"
     );
     let icon = cx
@@ -170,7 +170,7 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
 #[gpui::test]
 fn desktop_ini_tells_windows_own_folders_apart(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir = r"C:\old915\Users\bob";
+    let dir = "C:/old915/Users/bob";
     fs.insert_dir(
         dir,
         vec![
@@ -239,7 +239,7 @@ fn desktop_ini_tells_windows_own_folders_apart(cx: &mut TestAppContext) {
     assert!(
         asked
             .iter()
-            .all(|(file, ..)| !file.starts_with(r"C:\Windows")),
+            .all(|(file, ..)| !file.starts_with("C:/Windows")),
         "Windows' own icons aren't loaded: {asked:?}"
     );
 

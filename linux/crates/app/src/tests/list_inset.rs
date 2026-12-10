@@ -34,10 +34,10 @@ fn near(a: Pixels, b: f32) -> bool {
 /// A workspace showing a folder of a few files, wide enough for the Details columns.
 fn open_list(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\i", 6);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), r"C:\i");
+    fs.insert_many("C:/i", 6);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::default(), "C:/i");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\i"));
+    wait_until(cx, &view, "load", loaded("C:/i"));
     cx.simulate_resize(gpui::size(px(1400.), px(800.)));
     cx.run_until_parked();
     (view, cx)

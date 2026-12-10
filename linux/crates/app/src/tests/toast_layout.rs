@@ -17,9 +17,9 @@ fn bounds(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> 
 #[gpui::test]
 fn a_long_error_gets_the_whole_width_and_a_short_notice_stays_on_one_line(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\tl", vec![file("wavpack.zip", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\tl");
-    wait_until(cx, &view, "load", loaded(r"C:\tl"));
+    fs.insert_dir("C:/tl", vec![file("wavpack.zip", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/tl");
+    wait_until(cx, &view, "load", loaded("C:/tl"));
     view.update(cx, |v, cx| {
         v.notice.text = Some("Copied".to_owned());
         v.error = Some(
@@ -27,7 +27,7 @@ fn a_long_error_gets_the_whole_width_and_a_short_notice_stays_on_one_line(cx: &m
                 .to_owned(),
         );
         v.error_action = Some(crate::explorer::ErrorAction::OpenDefault(PathBuf::from(
-            r"C:\tl\wavpack.zip",
+            "C:/tl/wavpack.zip",
         )));
         cx.notify();
     });

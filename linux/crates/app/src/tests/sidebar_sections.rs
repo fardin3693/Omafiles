@@ -11,7 +11,7 @@ use super::*;
 use crate::settings::{Settings, SettingsStore, SidebarSection};
 
 fn p(name: &str) -> PathBuf {
-    PathBuf::from(r"C:\w").join(name)
+    PathBuf::from("C:/w").join(name)
 }
 
 fn change(cx: &mut VisualTestContext, f: impl FnOnce(&mut Settings) + 'static) {
@@ -68,13 +68,13 @@ fn window(cx: &mut TestAppContext) -> (Entity<Workspace>, &mut VisualTestContext
     let fs = FakeFs::new();
     let mut names: Vec<String> = ["a", "b", "c"].iter().map(|n| (*n).to_owned()).collect();
     names.extend((0..30).map(|i| format!("p{i:02}")));
-    fs.insert_dir(r"C:\w", names.iter().map(|n| dir(n)).collect());
+    fs.insert_dir("C:/w", names.iter().map(|n| dir(n)).collect());
     for name in &names {
         fs.insert_dir(p(name), Vec::new());
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     refresh(cx);
     (ws, cx)
@@ -206,7 +206,7 @@ fn the_favorites_heading_sits_above_its_tiles(cx: &mut TestAppContext) {
 #[gpui::test]
 fn network_collapses_to_its_heading(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
-    change(cx, |st| st.net_places = vec![PathBuf::from(r"\\nas\docs")]);
+    change(cx, |st| st.net_places = vec![PathBuf::from("//nas/docs")]);
     refresh(cx);
     let share = format!(
         "sidebar {}",
@@ -267,19 +267,19 @@ fn sections_collapse_independently(cx: &mut TestAppContext) {
 fn a_click_during_the_drop_in_still_lands(cx: &mut TestAppContext) {
     crate::motion::force_for_test(true);
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\w", 1);
+    fs.insert_many("C:/w", 1);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(crate::shell::Place {
         label: "Local Disk (C:)".into(),
-        path: PathBuf::from(r"C:\"),
+        path: PathBuf::from("C:/"),
         kind: crate::shell::PlaceKind::Drive {
             remote: false,
             space: None,
         },
     });
-    let (ws, cx) = setup_workspace_with(cx, fs, shell, r"C:\w");
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     change(cx, |st| st.toggle_collapsed(SidebarSection::ThisPc));
     refresh(cx);
@@ -317,7 +317,7 @@ fn a_click_during_the_drop_in_still_lands(cx: &mut TestAppContext) {
         click_count: 1,
     });
     cx.run_until_parked();
-    wait_until(cx, &view, "the drive opens", loaded(r"C:\"));
+    wait_until(cx, &view, "the drive opens", loaded("C:/"));
     crate::motion::force_for_test(false);
 }
 
@@ -359,7 +359,7 @@ fn the_home_row_casts_a_shadow_only_when_scrolled(cx: &mut TestAppContext) {
 /// Opens a tab for each of `p00` on, `count` of them, the last one active.
 fn open_tabs(ws: &Entity<Workspace>, cx: &mut VisualTestContext, count: usize) {
     for i in 0..count {
-        let path = format!(r"C:\w\p{i:02}");
+        let path = format!("C:/w/p{i:02}");
         ws.update_in(cx, |ws, window, cx| {
             let at = ws.tab_views().count();
             ws.open_tab(PathBuf::from(&path), at, true, window, cx);

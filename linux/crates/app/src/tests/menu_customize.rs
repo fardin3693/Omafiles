@@ -72,9 +72,9 @@ fn labels_at(view: &Entity<Explorer>, cx: &mut VisualTestContext, level: usize) 
 #[gpui::test]
 fn the_new_entries_are_grouped_and_move_to_new_folder_can_be_hidden(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("docs"), file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![dir("docs"), file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     let new = format!("{} ›", t!("menu.new"));
     let move_to = t!("menu.move_to_new_folder").into_owned();
     let icons = |first: Option<String>| {
@@ -132,8 +132,8 @@ fn the_new_entries_are_grouped_and_move_to_new_folder_can_be_hidden(cx: &mut Tes
 #[gpui::test]
 fn menu_entries_reorder_by_drag_in_settings(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(size(px(1400.), px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -204,8 +204,8 @@ fn menu_entries_reorder_by_drag_in_settings(cx: &mut TestAppContext) {
 #[gpui::test]
 fn menu_rows_reorder_live_with_the_shared_drag(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(size(px(1400.), px(3000.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -244,9 +244,9 @@ fn menu_rows_reorder_live_with_the_shared_drag(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_menu_follows_the_order_set_in_settings(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("docs"), file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![dir("docs"), file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     let properties = t!("menu.properties").into_owned();
     let open = t!("menu.open").into_owned();
     change(cx, |st| st.menu_order = first("properties"));
@@ -329,10 +329,10 @@ fn wait_level(view: &Entity<Explorer>, cx: &mut VisualTestContext, level: usize,
 #[gpui::test]
 fn a_whole_windows_submenu_can_be_pinned(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let more = format!("{} ›", t!("menu.more_options"));
 
     right_click(&view, cx, Some(0));
@@ -386,7 +386,7 @@ fn a_whole_windows_submenu_can_be_pinned(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_pinned_submenu_filled_on_opening_fills_once(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.lazy_submenus.lock() = vec![(
         "Give access to".into(),
@@ -403,8 +403,8 @@ fn a_pinned_submenu_filled_on_opening_fills_once(cx: &mut TestAppContext) {
     )];
     let (open_gate, gate) = flume::unbounded();
     *shell.fill_gate.lock() = Some(gate);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     change(cx, |st| st.menu_pinned = vec!["Give access to".into()]);
     let more = format!("{} ›", t!("menu.more_options"));
 
@@ -456,8 +456,8 @@ fn menu_rows_page<'a>(
     programs: &[&str],
 ) -> &'a mut VisualTestContext {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(size(px(1400.), px(3000.)));
     screen::connect(cx);
     cx.dispatch_action(crate::workspace::OpenSettings);
@@ -535,7 +535,7 @@ fn shift_alt_arrows_move_a_pinned_command(cx: &mut TestAppContext) {
 /// page once none is left (#836).
 #[gpui::test]
 fn delete_removes_the_row_the_keyboard_is_on(cx: &mut TestAppContext) {
-    let (one, two) = (r"C:\tools\one.exe", r"C:\tools\two.exe");
+    let (one, two) = ("C:/tools/one.exe", "C:/tools/two.exe");
     let cx = menu_rows_page(cx, &["Alpha", "Beta", "Gamma"], &[one, two]);
     on_row(cx, "menu-pinned Alpha");
     cx.simulate_keystrokes("delete");

@@ -35,9 +35,9 @@ fn pane(
     height: f32,
 ) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\o");
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/o");
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.simulate_resize(gpui::size(px(width), px(height)));
     (view, cx)
 }

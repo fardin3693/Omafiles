@@ -151,7 +151,7 @@ pub(super) fn filter_name(facet: arke_core::index_query::Facet) -> String {
 fn live_filter_small_and_large_directories(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\f",
+        "C:/f",
         vec![
             dir("docs"),
             file("alpha.txt", 1),
@@ -159,10 +159,10 @@ fn live_filter_small_and_large_directories(cx: &mut TestAppContext) {
             file("bravo.txt", 1),
         ],
     );
-    fs.insert_many(r"C:\big", 100_000);
+    fs.insert_many("C:/big", 100_000);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\f");
-    wait_until(cx, &view, "load", loaded(r"C:\f"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/f");
+    wait_until(cx, &view, "load", loaded("C:/f"));
 
     cx.dispatch_action(FocusFilter);
     cx.simulate_input("bra");
@@ -176,7 +176,7 @@ fn live_filter_small_and_large_directories(cx: &mut TestAppContext) {
     }
     assert_eq!(
         shell.opened.lock().as_slice(),
-        [PathBuf::from(r"C:\f\bravo.txt")]
+        [PathBuf::from("C:/f/bravo.txt")]
     );
     // Esc clears the filter and restores the full list.
     cx.simulate_keystrokes("escape");
@@ -184,9 +184,9 @@ fn live_filter_small_and_large_directories(cx: &mut TestAppContext) {
 
     // 100k items: filtering runs in the background and the UI returns immediately.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\big"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/big"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "load 100k items", loaded(r"C:\big"));
+    wait_until(cx, &view, "load 100k items", loaded("C:/big"));
     cx.dispatch_action(FocusFilter);
     let t = Instant::now();
     cx.simulate_input("099999");
@@ -207,12 +207,12 @@ fn live_filter_small_and_large_directories(cx: &mut TestAppContext) {
 fn live_filter_ignores_case(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\f",
+        "C:/f",
         vec![file("heronite#2.0.0#abc.zip", 1), file("other.zip", 1)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, shell, r"C:\f");
-    wait_until(cx, &view, "load", loaded(r"C:\f"));
+    let (view, cx) = setup(cx, fs, shell, "C:/f");
+    wait_until(cx, &view, "load", loaded("C:/f"));
 
     cx.dispatch_action(FocusFilter);
     cx.simulate_input("Heronite");
@@ -226,14 +226,14 @@ fn live_filter_ignores_case(cx: &mut TestAppContext) {
 fn search_subfolders_and_open_location(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\proj",
+        "C:/proj",
         vec![dir("docs"), dir("src"), file("notes.txt", 1)],
     );
-    fs.insert_dir(r"C:\proj\docs", vec![file("inner_report.md", 1)]);
-    fs.insert_dir(r"C:\proj\src", vec![file("main.rs", 1), dir("deep")]);
-    fs.insert_dir(r"C:\proj\src\deep", vec![file("report_gen.rs", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\proj");
-    wait_until(cx, &view, "load", loaded(r"C:\proj"));
+    fs.insert_dir("C:/proj/docs", vec![file("inner_report.md", 1)]);
+    fs.insert_dir("C:/proj/src", vec![file("main.rs", 1), dir("deep")]);
+    fs.insert_dir("C:/proj/src/deep", vec![file("report_gen.rs", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/proj");
+    wait_until(cx, &view, "load", loaded("C:/proj"));
 
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("report");
@@ -260,7 +260,7 @@ fn search_subfolders_and_open_location(cx: &mut TestAppContext) {
         cx,
         &view,
         "open containing folder",
-        loaded(r"C:\proj\src\deep"),
+        loaded("C:/proj/src/deep"),
     );
     view.update(cx, |v, _| {
         assert!(!v.search.mode, "changing folders should leave search");
@@ -274,11 +274,11 @@ fn search_subfolders_and_open_location(cx: &mut TestAppContext) {
 #[gpui::test]
 fn search_with_hung_subfolder_streams_partial_results(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\h", vec![dir("mnt"), file("target_here.txt", 1)]);
-    fs.insert_dir(r"C:\h\mnt", vec![file("target_never.txt", 1)]);
-    fs.hang(r"C:\h\mnt");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\h");
-    wait_until(cx, &view, "load", loaded(r"C:\h"));
+    fs.insert_dir("C:/h", vec![dir("mnt"), file("target_here.txt", 1)]);
+    fs.insert_dir("C:/h/mnt", vec![file("target_never.txt", 1)]);
+    fs.hang("C:/h/mnt");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/h");
+    wait_until(cx, &view, "load", loaded("C:/h"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("target");
     wait_until(cx, &view, "partial results", |v| {
@@ -303,7 +303,7 @@ fn filter_chips_and_content_search(cx: &mut TestAppContext) {
     use arke_core::index_query::Facet;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\c",
+        "C:/c",
         vec![
             dir("sub"),
             file("a.jpg", 1),
@@ -311,12 +311,12 @@ fn filter_chips_and_content_search(cx: &mut TestAppContext) {
             file("todo.txt", 1),
         ],
     );
-    fs.insert_dir(r"C:\c\sub", vec![file("deep.md", 1)]);
-    fs.set_content(r"C:\c\memo.txt", b"pay the Invoice\n".to_vec());
-    fs.set_content(r"C:\c\todo.txt", b"nothing\n".to_vec());
-    fs.set_content(r"C:\c\sub\deep.md", b"# notes\nold invoice 7\n".to_vec());
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\c");
-    wait_until(cx, &view, "load", loaded(r"C:\c"));
+    fs.insert_dir("C:/c/sub", vec![file("deep.md", 1)]);
+    fs.set_content("C:/c/memo.txt", b"pay the Invoice\n".to_vec());
+    fs.set_content("C:/c/todo.txt", b"nothing\n".to_vec());
+    fs.set_content("C:/c/sub/deep.md", b"# notes\nold invoice 7\n".to_vec());
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/c");
+    wait_until(cx, &view, "load", loaded("C:/c"));
     cx.dispatch_action(FocusFilter);
     let chip = |cx: &mut VisualTestContext, facet: Facet, term: Option<&str>| {
         cx.update(|window, cx| {
@@ -372,15 +372,15 @@ fn network_content_search_reads_files_at_once(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let names = ["a.txt", "b.txt", "c.txt", "d.txt"];
     fs.insert_dir(
-        r"\\nas\share",
+        "//nas/share",
         names.iter().map(|n| file(n, 1)).collect::<Vec<_>>(),
     );
     for name in names {
-        fs.set_content(format!(r"\\nas\share\{name}"), b"the invoice\n".to_vec());
+        fs.set_content(format!("//nas/share/{name}"), b"the invoice\n".to_vec());
     }
-    fs.hang(r"\\nas\share\a.txt");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"\\nas\share");
-    wait_until(cx, &view, "load", loaded(r"\\nas\share"));
+    fs.hang("//nas/share/a.txt");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "//nas/share");
+    wait_until(cx, &view, "load", loaded("//nas/share"));
     cx.dispatch_action(FocusFilter);
     cx.simulate_input("invoice");
     cx.update(|window, cx| view.update(cx, |v, cx| v.toggle_contents(window, cx)));
@@ -399,7 +399,7 @@ fn network_content_search_reads_files_at_once(cx: &mut TestAppContext) {
 fn content_search_finds_text_inside_documents(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\c",
+        "C:/c",
         vec![
             dir("sub"),
             file("letter.docx", 1),
@@ -407,19 +407,19 @@ fn content_search_finds_text_inside_documents(cx: &mut TestAppContext) {
             file("notes.txt", 1),
         ],
     );
-    fs.insert_dir(r"C:\c\sub", vec![file("scan.pdf", 1)]);
+    fs.insert_dir("C:/c/sub", vec![file("scan.pdf", 1)]);
     let docx = |text: &str| {
         arke_core::office::fixtures::docx(&format!("<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"))
     };
-    fs.set_content(r"C:\c\letter.docx", docx("Please pay Invoice 12"));
-    fs.set_content(r"C:\c\other.docx", docx("nothing to see"));
-    fs.set_content(r"C:\c\notes.txt", b"nothing".to_vec());
+    fs.set_content("C:/c/letter.docx", docx("Please pay Invoice 12"));
+    fs.set_content("C:/c/other.docx", docx("nothing to see"));
+    fs.set_content("C:/c/notes.txt", b"nothing".to_vec());
     fs.set_content(
-        r"C:\c\sub\scan.pdf",
+        "C:/c/sub/scan.pdf",
         arke_core::pdf_text::fixtures::pdf(&[&["cover page"], &["發票 invoice 13"]], true),
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\c");
-    wait_until(cx, &view, "load", loaded(r"C:\c"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/c");
+    wait_until(cx, &view, "load", loaded("C:/c"));
     cx.dispatch_action(FocusFilter);
     cx.simulate_input("invoice");
     cx.update(|window, cx| view.update(cx, |v, cx| v.toggle_contents(window, cx)));
@@ -467,10 +467,10 @@ fn content_search_finds_text_inside_documents(cx: &mut TestAppContext) {
 fn ctrl_k_searches_the_whole_computer(cx: &mut TestAppContext) {
     use crate::explorer::scope::Scope;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:	", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:	");
+    fs.insert_dir("C:	", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:	");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:	"));
+    wait_until(cx, &view, "load", loaded("C:	"));
     let in_box = in_search_box;
     assert!(!in_box(cx));
     cx.simulate_keystrokes("ctrl-k");
@@ -500,10 +500,10 @@ fn ctrl_k_searches_the_whole_computer(cx: &mut TestAppContext) {
 fn ctrl_f_in_the_box_returns_to_this_folder(cx: &mut TestAppContext) {
     use crate::explorer::scope::Scope;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     let in_box = in_search_box;
     cx.simulate_keystrokes("ctrl-f");
     view.update(cx, |v, _| assert_eq!(v.scope(), Scope::Here));
@@ -541,23 +541,23 @@ fn ctrl_f_in_the_box_returns_to_this_folder(cx: &mut TestAppContext) {
 fn content_search_on_an_indexed_share_uses_the_index(cx: &mut TestAppContext) {
     use crate::global_search::{GlobalSearch, Roots};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![]);
-    fs.insert_dir(r"\\nas\share", vec![dir("team")]);
+    fs.insert_dir("C:/", vec![]);
+    fs.insert_dir("//nas/share", vec![dir("team")]);
     fs.insert_dir(
-        r"\\nas\share\team",
+        "//nas/share/team",
         vec![file("memo.txt", 1), file("todo.txt", 1)],
     );
-    fs.set_content(r"\\nas\share\team\memo.txt", b"pay the invoice\n".to_vec());
-    fs.set_content(r"\\nas\share\team\todo.txt", b"nothing\n".to_vec());
+    fs.set_content("//nas/share/team/memo.txt", b"pay the invoice\n".to_vec());
+    fs.set_content("//nas/share/team/todo.txt", b"nothing\n".to_vec());
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"\\nas\share");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "//nas/share");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"\\nas\share"));
+    wait_until(cx, &view, "load", loaded("//nas/share"));
     let global = cx.update(|_, cx| {
         GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
-            Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         )
@@ -567,7 +567,7 @@ fn content_search_on_an_indexed_share_uses_the_index(cx: &mut TestAppContext) {
             s.update(
                 |st| {
                     st.global_search = true;
-                    st.search_network = vec![PathBuf::from(r"\\nas\share")];
+                    st.search_network = vec![PathBuf::from("//nas/share")];
                 },
                 cx,
             );
@@ -604,19 +604,19 @@ fn whole_computer_search_includes_chosen_network_locations(cx: &mut TestAppConte
     use crate::explorer::scope::Scope;
     use crate::global_search::{GlobalSearch, Roots};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![]);
-    fs.insert_dir(r"C:\docs", vec![file("report-local.txt", 1)]);
-    fs.insert_dir(r"\nas\share", vec![dir("team")]);
-    fs.insert_dir(r"\nas\share\team", vec![file("report-nas.txt", 1)]);
+    fs.insert_dir("C:/t", vec![]);
+    fs.insert_dir("C:/docs", vec![file("report-local.txt", 1)]);
+    fs.insert_dir("/nas/share", vec![dir("team")]);
+    fs.insert_dir("/nas/share/team", vec![file("report-nas.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     let global = cx.update(|_, cx| {
         GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
-            Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         )
@@ -626,7 +626,7 @@ fn whole_computer_search_includes_chosen_network_locations(cx: &mut TestAppConte
             s.update(
                 |st| {
                     st.global_search = true;
-                    st.search_network = vec![PathBuf::from(r"\nas\share")];
+                    st.search_network = vec![PathBuf::from("/nas/share")];
                 },
                 cx,
             );
@@ -645,8 +645,8 @@ fn whole_computer_search_includes_chosen_network_locations(cx: &mut TestAppConte
         hits.sort();
         if hits
             == [
-                r"C:\docs\report-local.txt",
-                r"\nas\share\team\report-nas.txt",
+                "C:/docs/report-local.txt",
+                "/nas/share/team/report-nas.txt",
             ]
         {
             break;
@@ -666,7 +666,7 @@ fn whole_computer_search_includes_chosen_network_locations(cx: &mut TestAppConte
     loop {
         cx.run_until_parked();
         let hits = view.update(cx, |v, _| final_hits(v));
-        if hits == [r"C:\docs\report-local.txt"] {
+        if hits == ["C:/docs/report-local.txt"] {
             break;
         }
         assert!(
@@ -686,24 +686,24 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
     use crate::explorer::scope::Scope;
     use crate::global_search::{GlobalSearch, Roots};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![Entry::new("one", EntryKind::Dir, 0, None, 0)]);
-    fs.insert_dir(r"C:\t\one", vec![]);
+    fs.insert_dir("C:/t", vec![Entry::new("one", EntryKind::Dir, 0, None, 0)]);
+    fs.insert_dir("C:/t/one", vec![]);
     fs.insert_dir(
-        r"C:\deep\reports",
+        "C:/deep/reports",
         vec![
             Entry::new("quarterly-report-2026.pdf", EntryKind::File, 1, None, 0),
             Entry::new("other.txt", EntryKind::File, 1, None, 0),
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     let global = cx.update(|_, cx| {
         GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
-            Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         )
@@ -739,7 +739,7 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
     loop {
         cx.run_until_parked();
         let hits = view.update(cx, |v, _| final_hits(v));
-        if hits == [r"C:\deep\reports\quarterly-report-2026.pdf"] {
+        if hits == ["C:/deep/reports/quarterly-report-2026.pdf"] {
             break;
         }
         let status = global.update(cx, |g, _| g.status);
@@ -749,13 +749,13 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
 
     // Enter opens with the default app.
     cx.simulate_keystrokes("enter");
-    let file = PathBuf::from(r"C:\deep\reports\quarterly-report-2026.pdf");
+    let file = PathBuf::from("C:/deep/reports/quarterly-report-2026.pdf");
     wait_shell("open file", || shell.opened.lock().contains(&file));
 
     // Down into the list, Shift+Enter: open the containing folder and select the item.
     cx.simulate_keystrokes("down shift-enter");
     wait_until(cx, &view, "file selected", |v| {
-        loaded(r"C:\deep\reports")(v) && selected_names(v) == ["quarterly-report-2026.pdf"]
+        loaded("C:/deep/reports")(v) && selected_names(v) == ["quarterly-report-2026.pdf"]
     });
     view.update(cx, |v, _| {
         assert_eq!(
@@ -788,9 +788,9 @@ fn search_panel_keyboard(cx: &mut TestAppContext) {
     use crate::explorer::scope::{PanelItem, Scope};
     use arke_core::index_query::Facet;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\k", vec![file("a.jpg", 1), file("memo.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    fs.insert_dir("C:/k", vec![file("a.jpg", 1), file("memo.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     cx.dispatch_action(FocusFilter);
     cx.run_until_parked();
     let state = panel_read;
@@ -856,25 +856,25 @@ fn whole_pc_results_put_what_you_open_first(cx: &mut TestAppContext) {
     use crate::global_search::{GlobalSearch, Roots};
     use crate::search_history::SearchHistory;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![]);
-    for dir in [r"C:\a", r"C:\b", r"C:\c\deep\er"] {
+    fs.insert_dir("C:/t", vec![]);
+    for dir in ["C:/a", "C:/b", "C:/c/deep/er"] {
         fs.insert_dir(dir, vec![file("README.md", 1)]);
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.update(|_, cx| {
         GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
-            Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         );
         GlobalSearch::enable(cx);
     });
-    let deep = r"C:\c\deep\er\README.md";
+    let deep = "C:/c/deep/er/README.md";
     let search = |cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
             view.update(cx, |v, cx| {
@@ -935,24 +935,24 @@ fn whole_pc_results_say_when_the_index_is_still_being_built(cx: &mut TestAppCont
     use crate::explorer::scope::Scope;
     use crate::global_search::{GlobalSearch, Roots};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![]);
-    fs.insert_dir(r"C:\a", vec![file("found.txt", 1)]);
+    fs.insert_dir("C:/t", vec![]);
+    fs.insert_dir("C:/a", vec![file("found.txt", 1)]);
     // The walk hands searches a copy of what it has after a folder is listed, at most every 2 s
     // (outside arke-core's own tests): C:\b, listed after 2.5 s, publishes C:\a's file. Listed in
     // this order (even with one walker thread), the hung C:\slow comes last.
-    fs.insert_dir(r"C:\b", vec![file("other.txt", 1)]);
-    fs.set_delay(r"C:\b", Duration::from_millis(2500));
-    fs.insert_dir(r"C:\slow", vec![file("late.txt", 1)]);
-    fs.hang(r"C:\slow");
+    fs.insert_dir("C:/b", vec![file("other.txt", 1)]);
+    fs.set_delay("C:/b", Duration::from_millis(2500));
+    fs.insert_dir("C:/slow", vec![file("late.txt", 1)]);
+    fs.hang("C:/slow");
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.update(|_, cx| {
         GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
-            Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         );
@@ -979,7 +979,7 @@ fn whole_pc_results_say_when_the_index_is_still_being_built(cx: &mut TestAppCont
     loop {
         search(cx);
         cx.run_until_parked();
-        if view.update(cx, |v, _| final_hits(v)) == [r"C:\a\found.txt"] {
+        if view.update(cx, |v, _| final_hits(v)) == ["C:/a/found.txt"] {
             break;
         }
         assert!(
@@ -1012,7 +1012,7 @@ fn whole_pc_results_say_when_the_index_is_still_being_built(cx: &mut TestAppCont
     loop {
         search(cx);
         cx.run_until_parked();
-        if view.update(cx, |v, _| final_hits(v)) == [r"C:\slow\late.txt"]
+        if view.update(cx, |v, _| final_hits(v)) == ["C:/slow/late.txt"]
             && !state(cx).1
             && !state(cx).0.contains(&incomplete)
         {
@@ -1031,10 +1031,10 @@ fn whole_pc_results_say_when_the_index_is_still_being_built(cx: &mut TestAppCont
 fn no_filter_match_offers_wider_scopes(cx: &mut TestAppContext) {
     use crate::explorer::scope::Scope;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\w\sub", vec![file("needle.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\w");
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    fs.insert_dir("C:/w", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/w/sub", vec![file("needle.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/w");
+    wait_until(cx, &view, "load", loaded("C:/w"));
     cx.dispatch_action(FocusFilter);
     cx.simulate_input("needle");
     wait_until(cx, &view, "no filter match", |v| view_names(v).is_empty());
@@ -1056,9 +1056,9 @@ fn filter_menu_closes_on_a_press_outside(cx: &mut TestAppContext) {
     use arke_core::index_query::Facet;
     use gpui::{Modifiers, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\k", vec![file("a.jpg", 1), file("memo.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    fs.insert_dir("C:/k", vec![file("a.jpg", 1), file("memo.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     cx.dispatch_action(FocusFilter);
     cx.run_until_parked();
     let menu = |cx: &mut VisualTestContext| panel_read(cx).2.map(|(name, _)| name);
@@ -1107,9 +1107,9 @@ fn filter_menu_closes_on_a_press_outside(cx: &mut TestAppContext) {
 fn tab_passes_the_search_panel_by(cx: &mut TestAppContext) {
     use crate::explorer::scope::{PanelItem, Scope};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\k", vec![file("a.txt", 1), file("b.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    fs.insert_dir("C:/k", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     let on = (true, Some(panel_name(PanelItem::Scope(Scope::Here))), None);
 
     cx.dispatch_action(FocusFilter);

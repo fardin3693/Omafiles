@@ -5,7 +5,7 @@ use super::*;
 use crate::settings::{Settings, SettingsStore};
 
 fn p(name: &str) -> PathBuf {
-    PathBuf::from(r"C:\w").join(name)
+    PathBuf::from("C:/w").join(name)
 }
 
 fn change(cx: &mut VisualTestContext, f: impl FnOnce(&mut Settings) + 'static) {
@@ -55,13 +55,13 @@ fn listed(_ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Vec<(PathBuf, 
 fn home_lists_the_sidebar_favorites(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let names = ["a", "b", "c"];
-    fs.insert_dir(r"C:\w", names.iter().map(|n| dir(n)).collect());
+    fs.insert_dir("C:/w", names.iter().map(|n| dir(n)).collect());
     for name in names {
         fs.insert_dir(p(name), Vec::new());
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     change(cx, |st| {
         st.favorites = Some(vec![p("c"), p("a")]);
         st.favorite_names
@@ -91,13 +91,13 @@ fn home_favorites_reorder_by_drag(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
     let names = ["a", "b", "c"];
-    fs.insert_dir(r"C:\w", names.iter().map(|n| dir(n)).collect());
+    fs.insert_dir("C:/w", names.iter().map(|n| dir(n)).collect());
     for name in names {
         fs.insert_dir(p(name), Vec::new());
     }
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     change(cx, |st| st.favorites = Some(vec![p("a"), p("b"), p("c")]));
     open_home(cx, false);
     refresh(cx);
@@ -136,11 +136,11 @@ fn home_favorites_reorder_by_drag(cx: &mut TestAppContext) {
 fn home_cards_follow_the_single_click_setting(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![dir("a")]);
+    fs.insert_dir("C:/w", vec![dir("a")]);
     fs.insert_dir(p("a"), Vec::new());
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     change(cx, |st| st.favorites = Some(vec![p("a")]));
     let click = |cx: &mut VisualTestContext, click_count: usize| {
         let at = cx
@@ -185,7 +185,7 @@ fn home_cards_follow_the_single_click_setting(cx: &mut TestAppContext) {
         !home_open(&ws, cx),
         "double-click mode: a double click opens"
     );
-    wait_until(cx, &view, "folder", loaded(r"C:\w\a"));
+    wait_until(cx, &view, "folder", loaded("C:/w/a"));
 
     cx.update(|_, cx| {
         crate::prefs::apply(
@@ -199,7 +199,7 @@ fn home_cards_follow_the_single_click_setting(cx: &mut TestAppContext) {
     open_home(&ws, cx);
     click(cx, 1);
     assert!(!home_open(&ws, cx), "single-click mode: one click opens");
-    wait_until(cx, &view, "folder", loaded(r"C:\w\a"));
+    wait_until(cx, &view, "folder", loaded("C:/w/a"));
     cx.update(|_, cx| crate::prefs::apply(&Settings::default(), cx));
 }
 
@@ -209,11 +209,11 @@ fn home_cards_follow_the_single_click_setting(cx: &mut TestAppContext) {
 fn home_follows_hidden_favorites(cx: &mut TestAppContext) {
     use crate::settings::SidebarSection;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![dir("a")]);
+    fs.insert_dir("C:/w", vec![dir("a")]);
     fs.insert_dir(p("a"), Vec::new());
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     change(cx, |st| st.favorites = Some(vec![p("a")]));
     open_home(cx, false);
     refresh(cx);
@@ -241,12 +241,12 @@ fn home_cards_reorder_like_the_tiles(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     crate::motion::force_for_test(true);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![dir("a"), dir("b")]);
+    fs.insert_dir("C:/w", vec![dir("a"), dir("b")]);
     fs.insert_dir(p("a"), Vec::new());
     fs.insert_dir(p("b"), Vec::new());
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\w");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     change(cx, |st| st.favorites = Some(vec![p("a"), p("b")]));
     open_home(cx, false);
     refresh(cx);
@@ -300,7 +300,7 @@ fn home_cards_reorder_like_the_tiles(cx: &mut TestAppContext) {
 fn home_cards_show_a_favorites_custom_icon(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\w",
+        "C:/w",
         vec![Entry::new("a", EntryKind::Dir, 0, None, 0x11), dir("b")],
     );
     fs.insert_dir(p("a"), Vec::new());
@@ -312,17 +312,17 @@ fn home_cards_show_a_favorites_custom_icon(cx: &mut TestAppContext) {
             .encode_utf16()
             .flat_map(u16::to_le_bytes),
     );
-    fs.set_content(r"C:\w\a\desktop.ini", ini);
+    fs.set_content("C:/w/a/desktop.ini", ini);
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\w");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     change(cx, |st| st.favorites = Some(vec![p("a"), p("b")]));
     open_home(cx, true);
     refresh(cx);
     let scale = cx.update(|window, _| window.scale_factor());
     let card = crate::media::icon_source_px(f32::from(crate::home::card_icon()), scale);
-    let cover = PathBuf::from(r"C:\w\a\cover.ico");
+    let cover = PathBuf::from("C:/w/a/cover.ico");
     let deadline = Instant::now() + Duration::from_secs(20);
     while !shell
         .resource_icons
@@ -354,7 +354,7 @@ fn home_cards_show_a_favorites_custom_icon(cx: &mut TestAppContext) {
 fn the_collapsed_sidebar_shows_a_favorites_custom_icon(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\w",
+        "C:/w",
         vec![Entry::new("a", EntryKind::Dir, 0, None, 0x11), dir("b")],
     );
     fs.insert_dir(p("a"), Vec::new());
@@ -365,12 +365,12 @@ fn the_collapsed_sidebar_shows_a_favorites_custom_icon(cx: &mut TestAppContext) 
             .encode_utf16()
             .flat_map(u16::to_le_bytes),
     );
-    fs.set_content(r"C:\w\a\desktop.ini", ini);
+    fs.set_content("C:/w/a/desktop.ini", ini);
     let shell = Arc::new(FakeShell::default());
     // On another folder: the list showing `a` would ask for its icon at this size itself.
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\w\b");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/w/b");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w\b"));
+    wait_until(cx, &view, "load", loaded("C:/w/b"));
     change(cx, |st| {
         st.favorites = Some(vec![p("a"), p("b")]);
         st.sidebar_collapsed = true;
@@ -378,7 +378,7 @@ fn the_collapsed_sidebar_shows_a_favorites_custom_icon(cx: &mut TestAppContext) 
     refresh(cx);
     let scale = cx.update(|window, _| window.scale_factor());
     let rail = crate::media::icon_source_px(f32::from(crate::theme::icon()), scale);
-    let cover = PathBuf::from(r"C:\w\a\cover.ico");
+    let cover = PathBuf::from("C:/w/a/cover.ico");
     let asked = |shell: &FakeShell| {
         shell
             .resource_icons
@@ -405,7 +405,7 @@ fn the_collapsed_sidebar_shows_a_favorites_custom_icon(cx: &mut TestAppContext) 
 #[gpui::test]
 fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![dir("a")]);
+    fs.insert_dir("C:/w", vec![dir("a")]);
     fs.insert_dir(r"E:\", Vec::new());
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(Place {
@@ -417,10 +417,10 @@ fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
         },
     });
     shell.ejectable.lock().push(PathBuf::from(r"E:\"));
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\w");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\w")(v) && v.places.len() > 1
+        loaded("C:/w")(v) && v.places.len() > 1
     });
     open_home(cx, false);
     refresh(cx);

@@ -65,20 +65,20 @@ fn two_windows(
     &mut VisualTestContext,
 ) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\a", 3);
-    fs.insert_many(r"C:\b", 3);
+    fs.insert_many("C:/a", 3);
+    fs.insert_many("C:/b", 3);
     let services = Services {
         fs: Arc::clone(&fs) as Arc<dyn arke_core::fs::Fs>,
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     };
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\a");
+    let (ws, cx) = setup_workspace(cx, fs, "C:/a");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "first window loads", loaded(r"C:\a"));
+    wait_until(cx, &first, "first window loads", loaded("C:/a"));
     let second = cx.add_window(move |window, cx| {
         Workspace::new(
             services,
-            PathBuf::from(r"C:\b"),
+            PathBuf::from("C:/b"),
             false,
             None,
             None,
@@ -90,7 +90,7 @@ fn two_windows(
     let other = second
         .update(cx, |ws, _, _| ws.active_view().clone())
         .unwrap();
-    wait_until(cx, &other, "second window loads", loaded(r"C:\b"));
+    wait_until(cx, &other, "second window loads", loaded("C:/b"));
     (ws, second, cx)
 }
 
@@ -190,7 +190,7 @@ fn changing_the_shelf_redraws_every_window(cx: &mut TestAppContext) {
     let views = watch_both(&ws, second, false, cx);
     cx.update(|_, cx| {
         ShelfStore::global(cx).update(cx, |s, cx| {
-            s.add([(PathBuf::from(r"C:\a\shelved.txt"), false)], cx);
+            s.add([(PathBuf::from("C:/a/shelved.txt"), false)], cx);
         });
     });
     cx.run_until_parked();
@@ -206,7 +206,7 @@ fn saving_a_workspace_redraws_every_window(cx: &mut TestAppContext) {
         WorkspaceStore::global(cx).update(cx, |s, cx| {
             s.update(
                 |w| {
-                    let _ = w.save("Redraw", vec![saved_tab(r"C:\a", false)], 0);
+                    let _ = w.save("Redraw", vec![saved_tab("C:/a", false)], 0);
                 },
                 cx,
             );

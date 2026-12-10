@@ -33,9 +33,9 @@ fn wall_fs() -> Arc<FakeFs> {
         let name = format!("2026-12-{:02}.png", i + 1);
         let (entry, bytes) = picture(i, i + 1, &name);
         entries.push(entry);
-        fs.set_content(format!(r"C:\wall\{name}"), bytes);
+        fs.set_content(format!("C:/wall/{name}"), bytes);
     }
-    fs.insert_dir(r"C:\wall", entries);
+    fs.insert_dir("C:/wall", entries);
     fs
 }
 
@@ -58,8 +58,8 @@ fn picture(shape: usize, day: usize, name: &str) -> (Entry, Vec<u8>) {
 /// Adds picture `name` (as [`picture`]) to `C:\wall`.
 fn add_picture(fs: &FakeFs, shape: usize, day: usize, name: &str) {
     let (entry, bytes) = picture(shape, day, name);
-    fs.set_content(format!(r"C:\wall\{name}"), bytes);
-    fs.add_entry(std::path::Path::new(r"C:\wall"), entry);
+    fs.set_content(format!("C:/wall/{name}"), bytes);
+    fs.add_entry(std::path::Path::new("C:/wall"), entry);
 }
 
 /// Every item's cell, by name.
@@ -86,8 +86,8 @@ fn refresh_to(view: &Entity<Explorer>, cx: &mut VisualTestContext, len: usize, k
 
 /// The wall shown and every picture's header read, drawn once more with them.
 fn open_wall(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
-    let (view, cx) = setup(cx, wall_fs(), Arc::new(FakeShell::default()), r"C:\wall");
-    wait_until(cx, &view, "load", loaded(r"C:\wall"));
+    let (view, cx) = setup(cx, wall_fs(), Arc::new(FakeShell::default()), "C:/wall");
+    wait_until(cx, &view, "load", loaded("C:/wall"));
     cx.simulate_keystrokes("ctrl-shift-9");
     assert_eq!(view.update(cx, |v, _| v.view_mode), ViewMode::Photos);
     wait_until(cx, &view, "headers", |v| {
@@ -192,8 +192,8 @@ fn the_keyboard_and_clicks_select_on_the_wall(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_picture_dragged_onto_the_folder_moves_in(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, wall_fs(), Arc::clone(&shell), r"C:\wall");
-    wait_until(cx, &view, "load", loaded(r"C:\wall"));
+    let (view, cx) = setup(cx, wall_fs(), Arc::clone(&shell), "C:/wall");
+    wait_until(cx, &view, "load", loaded("C:/wall"));
     cx.simulate_keystrokes("ctrl-shift-9");
     wait_until(cx, &view, "headers", |v| {
         v.photo_headers_known_for_test() == SHAPES.len()
@@ -216,8 +216,8 @@ fn a_picture_dragged_onto_the_folder_moves_in(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops()[0],
         FileOp::Move {
-            sources: vec![std::path::PathBuf::from(r"C:\wall\2026-12-01.png")],
-            dest: std::path::PathBuf::from(r"C:\wall\albums"),
+            sources: vec![std::path::PathBuf::from("C:/wall/2026-12-01.png")],
+            dest: std::path::PathBuf::from("C:/wall/albums"),
         }
     );
 }
@@ -258,15 +258,15 @@ fn only_the_column_that_changed_moves(cx: &mut TestAppContext) {
         cx,
         Arc::clone(&fs),
         Arc::new(FakeShell::default()),
-        r"C:\wall",
+        "C:/wall",
     );
-    wait_until(cx, &view, "load", loaded(r"C:\wall"));
+    wait_until(cx, &view, "load", loaded("C:/wall"));
     cx.simulate_keystrokes("ctrl-shift-9");
     wait_until(cx, &view, "headers", |v| {
         v.photo_headers_known_for_test() == SHAPES.len()
     });
     redraw(cx);
-    let dir = std::path::Path::new(r"C:\wall");
+    let dir = std::path::Path::new("C:/wall");
     let start = cells_by_name(&view, cx);
     let full = SHAPES.len() + 1;
     // Others stay unless they are in `column` (by its x) under `y`.
@@ -317,14 +317,14 @@ fn only_the_column_that_changed_moves(cx: &mut TestAppContext) {
 #[gpui::test]
 fn many_pictures_at_the_end_leave_the_wall_alone(cx: &mut TestAppContext) {
     let fs = wall_fs();
-    fs.add_entry(std::path::Path::new(r"C:\wall"), file("zz notes.txt", 1));
+    fs.add_entry(std::path::Path::new("C:/wall"), file("zz notes.txt", 1));
     let (view, cx) = setup(
         cx,
         Arc::clone(&fs),
         Arc::new(FakeShell::default()),
-        r"C:\wall",
+        "C:/wall",
     );
-    wait_until(cx, &view, "load", loaded(r"C:\wall"));
+    wait_until(cx, &view, "load", loaded("C:/wall"));
     cx.simulate_keystrokes("ctrl-shift-9");
     wait_until(cx, &view, "headers", |v| {
         v.photo_headers_known_for_test() == SHAPES.len()
@@ -353,12 +353,12 @@ fn pictures_out_of_time_order_offer_to_sort_by_date(cx: &mut TestAppContext) {
         let name = format!("{}.png", char::from(b'a' + u8::try_from(i).unwrap()));
         // Days 1, 2, 3, 1, 2, 3...: the names go back and forth in time.
         let (entry, bytes) = picture(i, i % 3 + 1, &name);
-        fs.set_content(format!(r"C:\mixed\{name}"), bytes);
+        fs.set_content(format!("C:/mixed/{name}"), bytes);
         entries.push(entry);
     }
-    fs.insert_dir(r"C:\mixed", entries);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\mixed");
-    wait_until(cx, &view, "load", loaded(r"C:\mixed"));
+    fs.insert_dir("C:/mixed", entries);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/mixed");
+    wait_until(cx, &view, "load", loaded("C:/mixed"));
     cx.simulate_keystrokes("ctrl-shift-9");
     wait_until(cx, &view, "headers", |v| {
         v.photo_headers_known_for_test() == 12
@@ -396,10 +396,10 @@ fn a_wide_picture_is_shown_whole(cx: &mut TestAppContext) {
 fn picture_fills_its_tile(cx: &mut TestAppContext, w: u32, h: u32) {
     let fs = FakeFs::new();
     let bytes = png_bytes(w, h);
-    fs.set_content(r"C:\strip\strip.png", bytes.clone());
-    fs.insert_dir(r"C:\strip", vec![file("strip.png", bytes.len() as u64)]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\strip");
-    wait_until(cx, &view, "load", loaded(r"C:\strip"));
+    fs.set_content("C:/strip/strip.png", bytes.clone());
+    fs.insert_dir("C:/strip", vec![file("strip.png", bytes.len() as u64)]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/strip");
+    wait_until(cx, &view, "load", loaded("C:/strip"));
     cx.simulate_keystrokes("ctrl-shift-9");
     wait_until(cx, &view, "header", |v| {
         v.photo_headers_known_for_test() == 1
@@ -473,9 +473,9 @@ fn the_pictures_slide_when_one_goes(cx: &mut TestAppContext) {
         cx,
         Arc::clone(&fs),
         Arc::new(FakeShell::default()),
-        r"C:\wall",
+        "C:/wall",
     );
-    wait_until(cx, &view, "load", loaded(r"C:\wall"));
+    wait_until(cx, &view, "load", loaded("C:/wall"));
     cx.simulate_keystrokes("ctrl-shift-9");
     wait_until(cx, &view, "headers", |v| {
         v.photo_headers_known_for_test() == SHAPES.len()
@@ -483,7 +483,7 @@ fn the_pictures_slide_when_one_goes(cx: &mut TestAppContext) {
     redraw(cx);
     assert_eq!(view.update(cx, |v, _| v.photo_moves_for_test()), (0, 0));
 
-    fs.remove(std::path::Path::new(r"C:\wall"), "2026-12-02.png");
+    fs.remove(std::path::Path::new("C:/wall"), "2026-12-02.png");
     cx.simulate_keystrokes("f5");
     wait_until(cx, &view, "one gone", |v| {
         v.view().is_some_and(|l| l.len() == SHAPES.len())

@@ -34,8 +34,8 @@ fn search<'a>(
             crate::prefs::set_width(col, None, cx);
         }
     });
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\s");
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/s");
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input(query);
     wait_until(cx, &view, "search results", |v| {
@@ -47,10 +47,10 @@ fn search<'a>(
 
 fn deep_fs() -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    let a = format!(r"C:\s\{LONG_A}");
+    let a = format!("C:/s/{LONG_A}");
     let b = format!(r"{a}\{LONG_B}");
     let c = format!(r"{b}\{LONG_C}");
-    fs.insert_dir(r"C:\s", vec![dir(LONG_A)]);
+    fs.insert_dir("C:/s", vec![dir(LONG_A)]);
     fs.insert_dir(&a, vec![dir(LONG_B)]);
     fs.insert_dir(&b, vec![dir(LONG_C)]);
     fs.insert_dir(

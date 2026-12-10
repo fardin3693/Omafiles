@@ -14,12 +14,12 @@ fn open_folder(
     have: Vec<Entry>,
 ) -> (Arc<FakeShell>, Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", have);
+    fs.insert_dir("C:/p", have);
     let shell = Arc::new(FakeShell::default());
     *shell.clock.lock() = Some(NOW);
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     (shell, view, cx)
 }
 
@@ -42,14 +42,14 @@ fn a_picture_is_pasted_as_a_png_and_selected(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::NewFile {
-            parent: PathBuf::from(r"C:\p"),
+            parent: PathBuf::from("C:/p"),
             name: "Pasted 2026-12-06 153012.png".into(),
         }]
     );
     assert_eq!(
         filled(&shell),
         [(
-            PathBuf::from(r"C:\p\Pasted 2026-12-06 153012.png"),
+            PathBuf::from("C:/p/Pasted 2026-12-06 153012.png"),
             NewFill::Data(png)
         )]
     );
@@ -100,7 +100,7 @@ fn text_is_pasted_as_a_utf8_txt(cx: &mut TestAppContext) {
     assert_eq!(
         filled(&shell),
         [(
-            PathBuf::from(r"C:\p\Pasted 2026-12-06 153012.txt"),
+            PathBuf::from("C:/p/Pasted 2026-12-06 153012.txt"),
             NewFill::Data("héllo 世界".as_bytes().to_vec())
         )]
     );
@@ -127,7 +127,7 @@ fn a_taken_name_is_numbered(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::NewFile {
-            parent: PathBuf::from(r"C:\p"),
+            parent: PathBuf::from("C:/p"),
             name: "Pasted 2026-12-06 153012 (3).txt".into(),
         }]
     );
@@ -140,7 +140,7 @@ fn files_on_the_clipboard_still_paste_files(cx: &mut TestAppContext) {
     *shell.data_clipboard.lock() = Some(ClipboardData::Text("a path".into()));
     *shell.clipboard.lock() = Some((
         ClipboardFiles {
-            paths: vec![PathBuf::from(r"C:\other\x.txt")],
+            paths: vec![PathBuf::from("C:/other/x.txt")],
             cut: false,
         },
         1,
@@ -151,8 +151,8 @@ fn files_on_the_clipboard_still_paste_files(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\other\x.txt")],
-            dest: PathBuf::from(r"C:\p"),
+            sources: vec![PathBuf::from("C:/other/x.txt")],
+            dest: PathBuf::from("C:/p"),
         }]
     );
     assert!(filled(&shell).is_empty(), "no pasted file was made");
@@ -191,7 +191,7 @@ fn undo_removes_the_pasted_file(cx: &mut TestAppContext) {
     assert_eq!(
         shell.undone.lock().as_slice(),
         [crate::shell::Undo::Remove(vec![PathBuf::from(
-            r"C:\p\Pasted 2026-12-06 153012.txt"
+            "C:/p/Pasted 2026-12-06 153012.txt"
         )])]
     );
 }

@@ -6,9 +6,9 @@ use super::*;
 fn restores_last_session_tabs(cx: &mut TestAppContext) {
     use crate::settings::{Session, SessionTab};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("one"), dir("two")]);
-    fs.insert_many(r"C:\t\one", 1);
-    fs.insert_many(r"C:\t\two", 2);
+    fs.insert_dir("C:/t", vec![dir("one"), dir("two")]);
+    fs.insert_many("C:/t/one", 1);
+    fs.insert_many("C:/t/two", 2);
     arke_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
@@ -21,7 +21,7 @@ fn restores_last_session_tabs(cx: &mut TestAppContext) {
         workspace: None,
         tabs: vec![
             SessionTab {
-                panes: vec![PathBuf::from(r"C:\t")],
+                panes: vec![PathBuf::from("C:/t")],
                 active_pane: 0,
                 ratio: 0.5,
                 pinned: true,
@@ -33,7 +33,7 @@ fn restores_last_session_tabs(cx: &mut TestAppContext) {
                 other: serde_json::Map::new(),
             },
             SessionTab {
-                panes: vec![PathBuf::from(r"C:\t\one"), PathBuf::from(r"C:\t\two")],
+                panes: vec![PathBuf::from("C:/t/one"), PathBuf::from("C:/t/two")],
                 active_pane: 0,
                 ratio: 0.3,
                 pinned: false,
@@ -57,7 +57,7 @@ fn restores_last_session_tabs(cx: &mut TestAppContext) {
     let (ws, cx) = cx.add_window_view(move |window, cx| {
         Workspace::new(
             services,
-            PathBuf::from(r"C:\t"),
+            PathBuf::from("C:/t"),
             false,
             Some(restore),
             None,
@@ -82,8 +82,8 @@ fn restores_last_session_tabs(cx: &mut TestAppContext) {
         assert_eq!(
             panes,
             [
-                Some(PathBuf::from(r"C:\t\one")),
-                Some(PathBuf::from(r"C:\t\two"))
+                Some(PathBuf::from("C:/t/one")),
+                Some(PathBuf::from("C:/t/two"))
             ]
         );
         assert_eq!(
@@ -99,7 +99,7 @@ fn restores_last_session_tabs(cx: &mut TestAppContext) {
 fn restores_home_from_the_last_session(cx: &mut TestAppContext) {
     use crate::settings::{Session, SessionTab};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("one")]);
+    fs.insert_dir("C:/t", vec![dir("one")]);
     arke_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
@@ -111,7 +111,7 @@ fn restores_home_from_the_last_session(cx: &mut TestAppContext) {
     let session = Session {
         workspace: None,
         tabs: vec![SessionTab {
-            panes: vec![PathBuf::from(r"C:\t")],
+            panes: vec![PathBuf::from("C:/t")],
             active_pane: 0,
             ratio: 0.5,
             pinned: false,
@@ -134,7 +134,7 @@ fn restores_home_from_the_last_session(cx: &mut TestAppContext) {
     let (ws, cx) = cx.add_window_view(move |window, cx| {
         Workspace::new(
             services,
-            PathBuf::from(r"C:\t"),
+            PathBuf::from("C:/t"),
             false,
             Some(restore),
             None,
@@ -169,11 +169,11 @@ fn restores_home_from_the_last_session(cx: &mut TestAppContext) {
 fn only_the_process_start_window_is_a_cold_start(cx: &mut TestAppContext) {
     use crate::explorer::claim_cold_start;
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 3);
+    fs.insert_many("C:/home", 3);
     let process_start = Instant::now().checked_sub(Duration::from_secs(5)).unwrap();
     crate::explorer::mark_process_start(process_start);
-    let (later, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\home");
-    wait_until(cx, &later, "load C:\\home", loaded(r"C:\home"));
+    let (later, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/home");
+    wait_until(cx, &later, "load C:\\home", loaded("C:/home"));
     assert_eq!(
         later.update(cx, |v, _| v.metrics.clock),
         StartClock::Untimed
@@ -188,11 +188,11 @@ fn only_the_process_start_window_is_a_cold_start(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_cold_start_is_timed_on_the_tab_shown(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\a", 3);
-    fs.insert_many(r"C:\b", 4);
+    fs.insert_many("C:/a", 3);
+    fs.insert_many("C:/b", 4);
     let session = crate::settings::Session {
         workspace: None,
-        tabs: vec![saved_tab(r"C:\a", false), saved_tab(r"C:\b", false)],
+        tabs: vec![saved_tab("C:/a", false), saved_tab("C:/b", false)],
         active: 1,
         other: serde_json::Map::new(),
     };
@@ -218,10 +218,10 @@ fn the_cold_start_is_timed_on_the_tab_shown(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_folder_under_home_is_not_a_cold_start(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\a", 3);
+    fs.insert_many("C:/a", 3);
     let session = crate::settings::Session {
         workspace: None,
-        tabs: vec![saved_tab(r"C:\a", true)],
+        tabs: vec![saved_tab("C:/a", true)],
         active: 0,
         other: serde_json::Map::new(),
     };
@@ -238,12 +238,12 @@ fn a_folder_under_home_is_not_a_cold_start(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_later_folder_is_not_the_cold_starts_listing(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\a", 3);
-    fs.insert_many(r"C:\b", 4);
-    fs.hang(r"C:\a");
+    fs.insert_many("C:/a", 3);
+    fs.insert_many("C:/b", 4);
+    fs.hang("C:/a");
     let session = crate::settings::Session {
         workspace: None,
-        tabs: vec![saved_tab(r"C:\a", false)],
+        tabs: vec![saved_tab("C:/a", false)],
         active: 0,
         other: serde_json::Map::new(),
     };
@@ -256,9 +256,9 @@ fn a_later_folder_is_not_the_cold_starts_listing(cx: &mut TestAppContext) {
         StartClock::Cold(process_start)
     );
     pane.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\b"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/b"), NavKind::New, cx);
     });
-    wait_until(cx, &pane, "b listed", loaded(r"C:\b"));
+    wait_until(cx, &pane, "b listed", loaded("C:/b"));
     cx.run_until_parked();
     let (clock, first) = pane.update(cx, |v, _| (v.metrics.clock, v.metrics.first_listing));
     fs.release_all();
@@ -271,10 +271,10 @@ fn a_later_folder_is_not_the_cold_starts_listing(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_window_opened_on_request_is_timed_from_the_request(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\a", 3);
+    fs.insert_many("C:/a", 3);
     let session = crate::settings::Session {
         workspace: None,
-        tabs: vec![saved_tab(r"C:\a", false)],
+        tabs: vec![saved_tab("C:/a", false)],
         active: 0,
         other: serde_json::Map::new(),
     };

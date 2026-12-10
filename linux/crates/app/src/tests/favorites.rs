@@ -13,7 +13,7 @@ use crate::settings::{Settings, SettingsStore};
 const LONG: &str = "Quarterly reports for the board";
 
 fn p(name: &str) -> PathBuf {
-    PathBuf::from(r"C:\w").join(name)
+    PathBuf::from("C:/w").join(name)
 }
 
 fn change(cx: &mut VisualTestContext, f: impl FnOnce(&mut Settings) + 'static) {
@@ -44,14 +44,14 @@ fn window_and_shell(
 ) -> (Entity<Workspace>, Arc<FakeShell>, &mut VisualTestContext) {
     let fs = FakeFs::new();
     let names = ["a", "b", "c", "d", LONG];
-    fs.insert_dir(r"C:\w", names.iter().map(|n| dir(n)).collect());
+    fs.insert_dir("C:/w", names.iter().map(|n| dir(n)).collect());
     for name in names {
         fs.insert_dir(p(name), Vec::new());
     }
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\w");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    wait_until(cx, &view, "load", loaded("C:/w"));
     cx.simulate_resize(gpui::size(px(1200.), px(900.)));
     refresh(cx);
     (ws, shell, cx)
@@ -466,9 +466,9 @@ fn f2_after_clicking_a_favorite_renames_it(cx: &mut TestAppContext) {
     // An item selected in the list: F2 renames it, not the favorite.
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\w"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/w"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "the folder", loaded(r"C:\w"));
+    wait_until(cx, &view, "the folder", loaded("C:/w"));
     cx.simulate_keystrokes("down");
     cx.run_until_parked();
     cx.simulate_keystrokes("f2");
@@ -527,7 +527,7 @@ fn a_favorite_is_renamed_where_it_shows(cx: &mut TestAppContext) {
     let settings = current(cx);
     assert_eq!(
         settings.favorite_names.into_iter().collect::<Vec<_>>(),
-        vec![(r"c:\w\a".to_owned(), "Alpha".to_owned())]
+        vec![("c:/w/a".to_owned(), "Alpha".to_owned())]
     );
     assert!(
         settings.place_names.is_empty(),
@@ -539,7 +539,7 @@ fn a_favorite_is_renamed_where_it_shows(cx: &mut TestAppContext) {
     // The folder's own tab still says `a`.
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     view.update(cx, |v, cx| v.navigate(p("a"), NavKind::New, cx));
-    wait_until(cx, &view, "a", loaded(r"C:\w\a"));
+    wait_until(cx, &view, "a", loaded("C:/w/a"));
     assert_eq!(view.read_with(cx, |v, _| v.tab_title().to_string()), "a");
 
     // A list entry too.
@@ -1158,7 +1158,7 @@ fn folder_menus_match_wherever_the_folder_is(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     change(cx, |st| {
         st.favorites = Some(vec![p("a"), p("b")]);
-        st.pinned = vec![p("c"), PathBuf::from(r"C:\w")];
+        st.pinned = vec![p("c"), PathBuf::from("C:/w")];
     });
     refresh(cx);
     // `C:\w` opened in the list, so its folder `d` has a row in the tree. Before any menu is

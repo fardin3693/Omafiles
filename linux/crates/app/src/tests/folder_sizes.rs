@@ -6,12 +6,12 @@ use super::*;
 fn folder_sizes_are_computed_in_the_background(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\z", vec![dir("big"), dir("empty"), file("f.txt", 7)]);
-    fs.insert_dir(r"C:\z\big", vec![dir("deep"), file("a", 1000)]);
-    fs.insert_dir(r"C:\z\big\deep", vec![file("b", 24)]);
-    fs.insert_dir(r"C:\z\empty", vec![]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\z");
-    wait_until(cx, &view, "load", loaded(r"C:\z"));
+    fs.insert_dir("C:/z", vec![dir("big"), dir("empty"), file("f.txt", 7)]);
+    fs.insert_dir("C:/z/big", vec![dir("deep"), file("a", 1000)]);
+    fs.insert_dir("C:/z/big/deep", vec![file("b", 24)]);
+    fs.insert_dir("C:/z/empty", vec![]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/z");
+    wait_until(cx, &view, "load", loaded("C:/z"));
     wait_until(cx, &view, "folder sizes", |v| {
         matches!(v.folder_size("big"), FolderSize::Known { fresh: true, .. })
             && matches!(
@@ -44,14 +44,14 @@ fn folder_sizes_are_computed_in_the_background(cx: &mut TestAppContext) {
 fn only_folders_on_screen_are_measured_until_needed(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
-    let root = Path::new(r"C:\dirs");
+    let root = Path::new("C:/dirs");
     let subs: Vec<String> = (0..300).map(|i| format!("d{i:03}")).collect();
     fs.insert_dir(root, subs.iter().map(|n| dir(n)).collect());
     for name in &subs {
         fs.insert_dir(root.join(name), vec![file("x", 10)]);
     }
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\dirs");
-    wait_until(cx, &view, "load", loaded(r"C:\dirs"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/dirs");
+    wait_until(cx, &view, "load", loaded("C:/dirs"));
     let known = |name: &'static str| {
         move |v: &Explorer| {
             v.folder_size(name)
@@ -97,12 +97,12 @@ fn only_folders_on_screen_are_measured_until_needed(cx: &mut TestAppContext) {
 fn recent_folder_sizes_are_reused_instead_of_walking_again(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\z", vec![dir("big"), file("f.txt", 7)]);
-    fs.insert_dir(r"C:\z\big", vec![dir("deep"), file("a", 1000)]);
-    fs.insert_dir(r"C:\z\big\deep", vec![dir("deeper"), file("b", 24)]);
-    fs.insert_dir(r"C:\z\big\deep\deeper", vec![file("c", 1)]);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\z");
-    wait_until(cx, &view, "load", loaded(r"C:\z"));
+    fs.insert_dir("C:/z", vec![dir("big"), file("f.txt", 7)]);
+    fs.insert_dir("C:/z/big", vec![dir("deep"), file("a", 1000)]);
+    fs.insert_dir("C:/z/big/deep", vec![dir("deeper"), file("b", 24)]);
+    fs.insert_dir("C:/z/big/deep/deeper", vec![file("c", 1)]);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/z");
+    wait_until(cx, &view, "load", loaded("C:/z"));
     let known = |name: &'static str, bytes: u64| {
         move |v: &Explorer| v.folder_size(name) == FolderSize::Known { bytes, fresh: true }
     };
@@ -111,27 +111,27 @@ fn recent_folder_sizes_are_reused_instead_of_walking_again(cx: &mut TestAppConte
     // Into the subfolder: its own subfolder was measured on the way.
     let reads = fs.read_dir_calls();
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\z\big"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/z/big"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "big", loaded(r"C:\z\big"));
+    wait_until(cx, &view, "big", loaded("C:/z/big"));
     wait_until(cx, &view, "deep known", known("deep", 25));
     assert_eq!(fs.read_dir_calls() - reads, 1, "only the listing, no walk");
 
     // Back up: the size from a moment ago is used as it is.
     let reads = fs.read_dir_calls();
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\z"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/z"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "back in z", loaded(r"C:\z"));
+    wait_until(cx, &view, "back in z", loaded("C:/z"));
     wait_until(cx, &view, "big reused", known("big", 1025));
     assert_eq!(fs.read_dir_calls() - reads, 1, "only the listing, no walk");
 
     // Something changes inside big while it is shown: going back up computes it again.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\z\big"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/z/big"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "big again", loaded(r"C:\z\big"));
-    let big = Path::new(r"C:\z\big");
+    wait_until(cx, &view, "big again", loaded("C:/z/big"));
+    let big = Path::new("C:/z/big");
     let deadline = Instant::now() + Duration::from_secs(20);
     while fs.watcher_count(big) == 0 {
         assert!(Instant::now() < deadline, "watcher did not start");
@@ -143,9 +143,9 @@ fn recent_folder_sizes_are_reused_instead_of_walking_again(cx: &mut TestAppConte
         names(v).contains(&"more".to_owned())
     });
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\z"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/z"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "z after the change", loaded(r"C:\z"));
+    wait_until(cx, &view, "z after the change", loaded("C:/z"));
     wait_until(cx, &view, "big recomputed", known("big", 6025));
 
     // F5 walks again even when the sizes are recent.
@@ -163,8 +163,8 @@ fn recent_folder_sizes_are_reused_instead_of_walking_again(cx: &mut TestAppConte
 fn going_up_in_a_size_sorted_folder_keeps_the_folder_on_screen(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
-    let root = r"C:\s";
-    let inside = Path::new(r"C:\s\f40");
+    let root = "C:/s";
+    let inside = Path::new("C:/s/f40");
     // Size order is the reverse of name order.
     let names_in: Vec<String> = (0..80).map(|i| format!("f{i:02}")).collect();
     fs.insert_dir(root, names_in.iter().map(|n| dir(n)).collect());
@@ -194,7 +194,7 @@ fn going_up_in_a_size_sorted_folder_keeps_the_folder_on_screen(cx: &mut TestAppC
     view.update(cx, |v, cx| {
         v.navigate(inside.to_path_buf(), NavKind::New, cx);
     });
-    wait_until(cx, &view, "inside", loaded(r"C:\s\f40"));
+    wait_until(cx, &view, "inside", loaded("C:/s/f40"));
     let deadline = Instant::now() + Duration::from_secs(20);
     while fs.watcher_count(inside) == 0 {
         assert!(Instant::now() < deadline, "watcher did not start");
@@ -230,21 +230,21 @@ fn going_up_in_a_size_sorted_folder_keeps_the_folder_on_screen(cx: &mut TestAppC
 fn sorting_by_size_reorders_once_when_sizes_are_done(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
-    let root = Path::new(r"C:\q");
+    let root = Path::new("C:/q");
     fs.insert_dir(
         root,
         vec![dir("a-small"), dir("b-big"), dir("c-tiny"), dir("d-mid")],
     );
-    fs.insert_dir(r"C:\q\a-small", vec![file("x", 10)]);
-    fs.insert_dir(r"C:\q\b-big", vec![file("x", 900)]);
-    fs.insert_dir(r"C:\q\c-tiny", vec![file("x", 1)]);
-    fs.insert_dir(r"C:\q\d-mid", vec![file("x", 300)]);
+    fs.insert_dir("C:/q/a-small", vec![file("x", 10)]);
+    fs.insert_dir("C:/q/b-big", vec![file("x", 900)]);
+    fs.insert_dir("C:/q/c-tiny", vec![file("x", 1)]);
+    fs.insert_dir("C:/q/d-mid", vec![file("x", 300)]);
     // No size is known when the sort starts; the last folder stays slow after the others.
     for name in ["a-small", "b-big", "c-tiny", "d-mid"] {
-        fs.hang(format!(r"C:\q\{name}"));
+        fs.hang(format!("C:/q/{name}"));
     }
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     // The worker reads the folders one at a time, in the order they were asked for, which is the
     // list's order at that moment. Sorted by size with no size known, the list is in reverse name
     // order (a tie falls back to the name, flipped for a descending sort), so asking after the sort
@@ -260,7 +260,7 @@ fn sorting_by_size_reorders_once_when_sizes_are_done(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let before = view.update(cx, |v, _| names(v));
     for name in ["a-small", "b-big", "c-tiny"] {
-        fs.release(Path::new(&format!(r"C:\q\{name}")));
+        fs.release(Path::new(&format!("C:/q/{name}")));
     }
     let sized = |v: &Explorer, n: &str| matches!(v.folder_size(n), FolderSize::Known { .. });
     // Once in a dozen full runs this timed out on a busy machine; the state then says why.
@@ -301,7 +301,7 @@ fn sorting_by_size_reorders_once_when_sizes_are_done(cx: &mut TestAppContext) {
 fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
-    let root = Path::new(r"C:\q");
+    let root = Path::new("C:/q");
     fs.insert_dir(
         root,
         vec![
@@ -311,12 +311,12 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
             file("f.bin", 500),
         ],
     );
-    fs.insert_dir(r"C:\q\a-small", vec![file("x", 10)]);
-    fs.insert_dir(r"C:\q\b-big", vec![dir("deep"), file("x", 900)]);
-    fs.insert_dir(r"C:\q\b-big\deep", vec![file("y", 100)]);
-    fs.insert_dir(r"C:\q\c-mid", vec![file("x", 300)]);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.insert_dir("C:/q/a-small", vec![file("x", 10)]);
+    fs.insert_dir("C:/q/b-big", vec![dir("deep"), file("x", 900)]);
+    fs.insert_dir("C:/q/b-big/deep", vec![file("y", 100)]);
+    fs.insert_dir("C:/q/c-mid", vec![file("x", 300)]);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     let all_sized = |v: &Explorer| {
         ["a-small", "b-big", "c-mid"]
             .iter()
@@ -375,7 +375,7 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
         assert!(Instant::now() < deadline, "watcher did not start");
         std::thread::sleep(Duration::from_millis(5));
     }
-    fs.insert_dir(r"C:\q\d-new", vec![]);
+    fs.insert_dir("C:/q/d-new", vec![]);
     fs.add_entry(root, dir("d-new"));
     fs.emit_changed(root, &["d-new"]);
     wait_until(
@@ -394,7 +394,7 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
     });
     // Something was added directly in a subfolder (mtime changed): only that one is recomputed.
     let later = std::time::SystemTime::now();
-    fs.add_file(Path::new(r"C:\q\a-small"), "more", 5000);
+    fs.add_file(Path::new("C:/q/a-small"), "more", 5000);
     fs.add_entry(
         root,
         Entry::new("a-small", EntryKind::Dir, 0, Some(later), 0),
@@ -425,11 +425,11 @@ fn sorting_by_size_uses_folder_sizes(cx: &mut TestAppContext) {
 fn size_order_follows_the_folder_being_shown(cx: &mut TestAppContext) {
     use crate::explorer::FolderSize;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![dir("a-small"), dir("b-big")]);
-    fs.insert_dir(r"C:\q\a-small", vec![file("x", 10)]);
-    fs.insert_dir(r"C:\q\b-big", vec![file("x", 1000)]);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.insert_dir("C:/q", vec![dir("a-small"), dir("b-big")]);
+    fs.insert_dir("C:/q/a-small", vec![file("x", 10)]);
+    fs.insert_dir("C:/q/b-big", vec![file("x", 1000)]);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     // The sort has to travel with the tab into the next folders (per-tab views)
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
@@ -443,13 +443,13 @@ fn size_order_follows_the_folder_being_shown(cx: &mut TestAppContext) {
     });
 
     // Another folder: sizes from the previous folder don't leak onto same-named subfolders.
-    fs.insert_dir(r"C:\r", vec![dir("b-big"), dir("z")]);
-    fs.insert_dir(r"C:\r\b-big", vec![file("x", 1)]);
-    fs.insert_dir(r"C:\r\z", vec![file("x", 50)]);
+    fs.insert_dir("C:/r", vec![dir("b-big"), dir("z")]);
+    fs.insert_dir("C:/r/b-big", vec![file("x", 1)]);
+    fs.insert_dir("C:/r/z", vec![file("x", 50)]);
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\r"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/r"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "changed folder", loaded(r"C:\r"));
+    wait_until(cx, &view, "changed folder", loaded("C:/r"));
     wait_until(cx, &view, "sizes in the new folder", |v| {
         v.folder_size("b-big")
             == FolderSize::Known {
@@ -460,16 +460,16 @@ fn size_order_follows_the_folder_being_shown(cx: &mut TestAppContext) {
     });
 
     // Same for large lists (sorted in the background).
-    let many = Path::new(r"C:\many");
+    let many = Path::new("C:/many");
     fs.insert_many(many, 1500);
     fs.add_entry(many, dir("zz-small"));
     fs.add_entry(many, dir("zz-large"));
-    fs.insert_dir(r"C:\many\zz-small", vec![file("x", 1)]);
-    fs.insert_dir(r"C:\many\zz-large", vec![file("x", 9)]);
+    fs.insert_dir("C:/many/zz-small", vec![file("x", 1)]);
+    fs.insert_dir("C:/many/zz-large", vec![file("x", 9)]);
     view.update(cx, |v, cx| {
         v.navigate(many.to_path_buf(), NavKind::New, cx);
     });
-    wait_until(cx, &view, "large list", loaded(r"C:\many"));
+    wait_until(cx, &view, "large list", loaded("C:/many"));
     wait_until(cx, &view, "large list sorted by size", |v| {
         names(v)[..2] == ["zz-small", "zz-large"]
     });
@@ -481,9 +481,9 @@ fn size_order_follows_the_folder_being_shown(cx: &mut TestAppContext) {
 fn type_order_follows_names_that_arrive_later(cx: &mut TestAppContext) {
     rust_i18n::set_locale("en");
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("b.bak", 1), file("a.dwg", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    fs.insert_dir("C:/t", vec![file("b.bak", 1), file("a.dwg", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
     view.update(cx, |v, cx| {
         v.set_sort(SortSpec::by(SortColumn::Type, true, false), cx);
     });
@@ -507,13 +507,13 @@ fn type_order_does_not_wait_for_folder_sizes(cx: &mut TestAppContext) {
     rust_i18n::set_locale("en");
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\t6",
+        "C:/t6",
         vec![dir("slow"), file("b.bak", 1), file("a.zqw6", 1)],
     );
-    fs.insert_dir(r"C:\t6\slow", vec![file("x", 1)]);
-    fs.hang(r"C:\t6\slow");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\t6");
-    wait_until(cx, &view, "load", loaded(r"C:\t6"));
+    fs.insert_dir("C:/t6/slow", vec![file("x", 1)]);
+    fs.hang("C:/t6/slow");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/t6");
+    wait_until(cx, &view, "load", loaded("C:/t6"));
     view.update(cx, |v, cx| {
         v.set_sort(SortSpec::by(SortColumn::Type, true, false), cx);
     });
@@ -547,15 +547,15 @@ fn type_order_does_not_wait_for_folder_sizes(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_relisting_while_sizes_compute_keeps_the_size_order(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let root = Path::new(r"C:\s6");
+    let root = Path::new("C:/s6");
     // Size order is neither name order nor its reverse.
     fs.insert_dir(root, vec![dir("f0"), dir("f1"), dir("f2"), dir("f3")]);
     for (name, size) in [("f0", 200), ("f1", 400), ("f2", 100), ("f3", 300)] {
         fs.insert_dir(root.join(name), vec![file("x", size)]);
     }
     let by_size = ["f1", "f3", "f0", "f2"];
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\s6");
-    wait_until(cx, &view, "load", loaded(r"C:\s6"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/s6");
+    wait_until(cx, &view, "load", loaded("C:/s6"));
     view.update(cx, |v, cx| {
         v.set_sort(SortSpec::by(SortColumn::Size, false, false), cx);
     });
@@ -595,13 +595,13 @@ fn a_relisting_while_sizes_compute_keeps_the_size_order(cx: &mut TestAppContext)
 #[gpui::test]
 fn a_folder_size_walk_that_panics_still_lets_the_list_sort(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q6", vec![dir("a-crash"), dir("b-small"), dir("c-big")]);
-    fs.insert_dir(r"C:\q6\a-crash", vec![file("x", 50)]);
-    fs.insert_dir(r"C:\q6\b-small", vec![file("x", 10)]);
-    fs.insert_dir(r"C:\q6\c-big", vec![file("x", 900)]);
-    fs.crash(r"C:\q6\a-crash");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\q6");
-    wait_until(cx, &view, "load", loaded(r"C:\q6"));
+    fs.insert_dir("C:/q6", vec![dir("a-crash"), dir("b-small"), dir("c-big")]);
+    fs.insert_dir("C:/q6/a-crash", vec![file("x", 50)]);
+    fs.insert_dir("C:/q6/b-small", vec![file("x", 10)]);
+    fs.insert_dir("C:/q6/c-big", vec![file("x", 900)]);
+    fs.crash("C:/q6/a-crash");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/q6");
+    wait_until(cx, &view, "load", loaded("C:/q6"));
     view.update(cx, |v, cx| {
         v.set_sort(SortSpec::by(SortColumn::Size, false, false), cx);
     });

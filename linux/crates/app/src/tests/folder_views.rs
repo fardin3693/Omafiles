@@ -42,8 +42,8 @@ fn by_size_descending() -> SortSpec {
 
 fn two_folders() -> Arc<FakeFs> {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![file("small.txt", 1), file("big.txt", 9)]);
-    fs.insert_dir(r"C:\b", vec![file("one.txt", 1)]);
+    fs.insert_dir("C:/a", vec![file("small.txt", 1), file("big.txt", 9)]);
+    fs.insert_dir("C:/b", vec![file("one.txt", 1)]);
     fs
 }
 
@@ -51,14 +51,14 @@ fn two_folders() -> Arc<FakeFs> {
 /// (still defaults: leaving A recorded nothing for B).
 #[gpui::test]
 fn view_and_sort_are_remembered_per_folder(cx: &mut TestAppContext) {
-    let (view, cx) = setup(cx, two_folders(), Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, two_folders(), Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
 
     cx.simulate_keystrokes("ctrl-shift-2");
     view.update(cx, |v, cx| v.set_sort(by_size_descending(), cx));
     assert_eq!(
-        remembered(cx, r"C:\a"),
+        remembered(cx, "C:/a"),
         Some(FolderView {
             view: ViewMode::Icons,
             icons: crate::explorer::IconSize::LARGE,
@@ -68,13 +68,13 @@ fn view_and_sort_are_remembered_per_folder(cx: &mut TestAppContext) {
         })
     );
 
-    go(&view, cx, r"C:\b");
+    go(&view, cx, "C:/b");
     assert_eq!(view_mode(&view, cx), ViewMode::Details, "B has no view yet");
     assert_eq!(sort_of(&view, cx), (SortColumn::Name, true));
-    assert_eq!(remembered(cx, r"C:\b"), None, "leaving A records nothing");
+    assert_eq!(remembered(cx, "C:/b"), None, "leaving A records nothing");
 
     cx.simulate_keystrokes("alt-left");
-    wait_until(cx, &view, "back to a", loaded(r"C:\a"));
+    wait_until(cx, &view, "back to a", loaded("C:/a"));
     assert_eq!(view_mode(&view, cx), ViewMode::Icons);
     assert_eq!(sort_of(&view, cx), (SortColumn::Size, false));
     wait_until(cx, &view, "listed by size", |v| {
@@ -82,7 +82,7 @@ fn view_and_sort_are_remembered_per_folder(cx: &mut TestAppContext) {
     });
 
     cx.simulate_keystrokes("alt-right");
-    wait_until(cx, &view, "forward to b", loaded(r"C:\b"));
+    wait_until(cx, &view, "forward to b", loaded("C:/b"));
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
     assert_eq!(remembered_count(cx), 1);
 }
@@ -91,12 +91,12 @@ fn view_and_sort_are_remembered_per_folder(cx: &mut TestAppContext) {
 #[gpui::test]
 fn remembered_view_follows_the_folder_into_new_tabs(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("one"), dir("two")]);
-    fs.insert_many(r"C:\t\one", 1);
-    fs.insert_many(r"C:\t\two", 2);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t", vec![dir("one"), dir("two")]);
+    fs.insert_many("C:/t/one", 1);
+    fs.insert_many("C:/t/two", 2);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &first, "load", loaded(r"C:\t"));
+    wait_until(cx, &first, "load", loaded("C:/t"));
     cx.simulate_keystrokes("ctrl-shift-2");
     assert_eq!(view_mode(&first, cx), ViewMode::Icons);
 
@@ -107,19 +107,19 @@ fn remembered_view_follows_the_folder_into_new_tabs(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let second = ws.update(cx, |ws, _| ws.active_view().clone());
     assert_ne!(second.entity_id(), first.entity_id());
-    wait_until(cx, &second, "new tab", loaded(r"C:\t"));
+    wait_until(cx, &second, "new tab", loaded("C:/t"));
     assert_eq!(view_mode(&second, cx), ViewMode::Icons);
 
     // Another folder in a new tab: the defaults
     first.update(cx, |_, cx| {
         cx.emit(ExplorerEvent::OpenInNewTab {
-            path: PathBuf::from(r"C:\t\two"),
+            path: PathBuf::from("C:/t/two"),
             activate: true,
         });
     });
     cx.run_until_parked();
     let third = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &third, "two in a new tab", loaded(r"C:\t\two"));
+    wait_until(cx, &third, "two in a new tab", loaded("C:/t/two"));
     assert_eq!(view_mode(&third, cx), ViewMode::Details);
 }
 
@@ -127,14 +127,14 @@ fn remembered_view_follows_the_folder_into_new_tabs(cx: &mut TestAppContext) {
 /// the defaults until changed by hand), nothing is recorded and remembered views aren't applied.
 #[gpui::test]
 fn setting_off_keeps_views_per_tab(cx: &mut TestAppContext) {
-    let (view, cx) = setup(cx, two_folders(), Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, two_folders(), Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     // Remembered while on
     cx.simulate_keystrokes("ctrl-shift-2");
-    assert!(remembered(cx, r"C:\a").is_some());
+    assert!(remembered(cx, "C:/a").is_some());
 
     change_settings(cx, |s| s.remember_folder_views = false);
-    go(&view, cx, r"C:\b");
+    go(&view, cx, "C:/b");
     assert_eq!(
         view_mode(&view, cx),
         ViewMode::Icons,
@@ -142,14 +142,14 @@ fn setting_off_keeps_views_per_tab(cx: &mut TestAppContext) {
     );
     cx.simulate_keystrokes("ctrl-shift-6");
     view.update(cx, |v, cx| v.set_sort(by_size_descending(), cx));
-    go(&view, cx, r"C:\a");
+    go(&view, cx, "C:/a");
     assert_eq!(
         view_mode(&view, cx),
         ViewMode::Details,
         "A's view isn't applied"
     );
     assert_eq!(sort_of(&view, cx), (SortColumn::Size, false));
-    assert_eq!(remembered(cx, r"C:\b"), None, "nothing recorded");
+    assert_eq!(remembered(cx, "C:/b"), None, "nothing recorded");
     assert_eq!(remembered_count(cx), 1);
 
     // Defaults: a tab changed by hand keeps its sort; the view it never changed from the
@@ -166,12 +166,12 @@ fn setting_off_keeps_views_per_tab(cx: &mut TestAppContext) {
 #[gpui::test]
 fn defaults_reach_folders_without_a_remembered_view(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![file("x.txt", 1)]);
-    fs.insert_dir(r"C:\deep\b", vec![file("y.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    fs.insert_dir("C:/a", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/deep/b", vec![file("y.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     cx.simulate_keystrokes("ctrl-shift-2");
-    go(&view, cx, r"C:\deep\b");
+    go(&view, cx, "C:/deep/b");
 
     change_settings(cx, |s| {
         s.default_view = ViewMode::Columns;
@@ -185,7 +185,7 @@ fn defaults_reach_folders_without_a_remembered_view(cx: &mut TestAppContext) {
     assert_eq!(sort_of(&view, cx), (SortColumn::Name, false));
 
     // Not a columns move (C:\a is neither parent, child nor sibling of C:\deep\b): A's own view
-    go(&view, cx, r"C:\a");
+    go(&view, cx, "C:/a");
     assert_eq!(view_mode(&view, cx), ViewMode::Icons);
     assert_eq!(sort_of(&view, cx), (SortColumn::Name, true));
     change_settings(cx, |s| {
@@ -203,10 +203,10 @@ fn defaults_reach_folders_without_a_remembered_view(cx: &mut TestAppContext) {
 fn the_default_icon_size_reaches_folders_without_a_remembered_view(cx: &mut TestAppContext) {
     use crate::explorer::IconSize;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![file("x.txt", 1)]);
-    fs.insert_dir(r"C:\deep\b", vec![file("y.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    fs.insert_dir("C:/a", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/deep/b", vec![file("y.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     let size =
         |view: &Entity<Explorer>, cx: &mut VisualTestContext| view.update(cx, |v, _| v.icons.size);
     assert_eq!(size(&view, cx), IconSize::LARGE, "as before the setting");
@@ -217,7 +217,7 @@ fn the_default_icon_size_reaches_folders_without_a_remembered_view(cx: &mut Test
     });
     assert_eq!(view_mode(&view, cx), ViewMode::Icons);
     assert_eq!(size(&view, cx), IconSize::SMALL, "A follows the default");
-    go(&view, cx, r"C:\deep\b");
+    go(&view, cx, "C:/deep/b");
     assert_eq!(
         size(&view, cx),
         IconSize::SMALL,
@@ -232,7 +232,7 @@ fn the_default_icon_size_reaches_folders_without_a_remembered_view(cx: &mut Test
         IconSize::EXTRA_LARGE,
         "B keeps the size picked there"
     );
-    go(&view, cx, r"C:\a");
+    go(&view, cx, "C:/a");
     assert_eq!(size(&view, cx), IconSize::MEDIUM, "A has none of its own");
 }
 
@@ -240,8 +240,8 @@ fn the_default_icon_size_reaches_folders_without_a_remembered_view(cx: &mut Test
 /// the defaults right away.
 #[gpui::test]
 fn reset_forgets_every_folder(cx: &mut TestAppContext) {
-    let (view, cx) = setup(cx, two_folders(), Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, two_folders(), Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     cx.simulate_keystrokes("ctrl-shift-2");
     view.update(cx, |v, cx| v.set_sort(by_size_descending(), cx));
     assert!(view.update(cx, |v, _| v.folder_view_applied()));
@@ -252,18 +252,18 @@ fn reset_forgets_every_folder(cx: &mut TestAppContext) {
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
     assert_eq!(sort_of(&view, cx), (SortColumn::Name, true));
 
-    go(&view, cx, r"C:\b");
-    go(&view, cx, r"C:\a");
+    go(&view, cx, "C:/b");
+    go(&view, cx, "C:/a");
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
 }
 
 /// Past the cap the least recently used folder is forgotten and opens with the defaults again.
 #[gpui::test]
 fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {
-    let (view, cx) = setup(cx, two_folders(), Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, two_folders(), Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     cx.simulate_keystrokes("ctrl-shift-2");
-    go(&view, cx, r"C:\b");
+    go(&view, cx, "C:/b");
     let icons = FolderView {
         view: ViewMode::Icons,
         icons: crate::explorer::IconSize::LARGE,
@@ -279,8 +279,8 @@ fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {
         });
     });
     assert_eq!(remembered_count(cx), MAX_FOLDERS);
-    assert_eq!(remembered(cx, r"C:\a"), None);
-    go(&view, cx, r"C:\a");
+    assert_eq!(remembered(cx, "C:/a"), None);
+    go(&view, cx, "C:/a");
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
 }
 
@@ -288,12 +288,12 @@ fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {
 #[gpui::test]
 fn folders_match_regardless_of_case_and_trailing_separators(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\Data", vec![file("x.txt", 1)]);
-    fs.insert_dir(r"C:\Other", vec![file("y.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\Data");
-    wait_until(cx, &view, "load", loaded(r"C:\Data"));
+    fs.insert_dir("C:/Data", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/Other", vec![file("y.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/Data");
+    wait_until(cx, &view, "load", loaded("C:/Data"));
     cx.simulate_keystrokes("ctrl-shift-2");
-    assert!(remembered(cx, r"c:\DATA\").is_some());
+    assert!(remembered(cx, "c:/DATA/").is_some());
 
     // Recorded under an odd spelling, applied to the real one
     let columns = FolderView {
@@ -307,7 +307,7 @@ fn folders_match_regardless_of_case_and_trailing_separators(cx: &mut TestAppCont
         FolderViewStore::global(cx)
             .update(cx, |s, cx| s.record(Path::new("c:/other//"), columns, cx));
     });
-    go(&view, cx, r"C:\Other");
+    go(&view, cx, "C:/Other");
     assert_eq!(view_mode(&view, cx), ViewMode::Columns);
     assert_eq!(sort_of(&view, cx), (SortColumn::Type, true));
     assert_eq!(remembered_count(cx), 2);
@@ -318,27 +318,27 @@ fn folders_match_regardless_of_case_and_trailing_separators(cx: &mut TestAppCont
 #[gpui::test]
 fn columns_view_keeps_columns_while_browsing(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![dir("one"), dir("two")]);
-    fs.insert_dir(r"C:\m\one", vec![dir("inner"), file("x.txt", 1)]);
-    fs.insert_many(r"C:\m\one\inner", 1);
-    fs.insert_many(r"C:\m\two", 1);
-    fs.insert_many(r"C:\elsewhere", 1);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m\one");
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    fs.insert_dir("C:/m", vec![dir("one"), dir("two")]);
+    fs.insert_dir("C:/m/one", vec![dir("inner"), file("x.txt", 1)]);
+    fs.insert_many("C:/m/one/inner", 1);
+    fs.insert_many("C:/m/two", 1);
+    fs.insert_many("C:/elsewhere", 1);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m/one");
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     cx.dispatch_action(crate::explorer::ViewColumns);
     cx.simulate_keystrokes("down right");
-    wait_until(cx, &view, "into inner", loaded(r"C:\m\one\inner"));
+    wait_until(cx, &view, "into inner", loaded("C:/m/one/inner"));
     assert_eq!(view_mode(&view, cx), ViewMode::Columns);
     cx.simulate_keystrokes("left");
-    wait_until(cx, &view, "back up", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "back up", loaded("C:/m/one"));
     // Sideways, as clicking a folder in the parent column does
-    go(&view, cx, r"C:\m\two");
+    go(&view, cx, "C:/m/two");
     assert_eq!(view_mode(&view, cx), ViewMode::Columns);
-    assert_eq!(remembered(cx, r"C:\m\one\inner"), None);
-    assert_eq!(remembered(cx, r"C:\m\two"), None);
+    assert_eq!(remembered(cx, "C:/m/one/inner"), None);
+    assert_eq!(remembered(cx, "C:/m/two"), None);
     assert_eq!(remembered_count(cx), 1);
 
-    go(&view, cx, r"C:\elsewhere");
+    go(&view, cx, "C:/elsewhere");
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
 }
 
@@ -346,10 +346,10 @@ fn columns_view_keeps_columns_while_browsing(cx: &mut TestAppContext) {
 #[gpui::test]
 fn search_results_record_nothing(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\proj", vec![dir("docs"), file("notes.txt", 1)]);
-    fs.insert_dir(r"C:\proj\docs", vec![file("report.md", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\proj");
-    wait_until(cx, &view, "load", loaded(r"C:\proj"));
+    fs.insert_dir("C:/proj", vec![dir("docs"), file("notes.txt", 1)]);
+    fs.insert_dir("C:/proj/docs", vec![file("report.md", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/proj");
+    wait_until(cx, &view, "load", loaded("C:/proj"));
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("report");
     wait_until(cx, &view, "search results", |v| final_hits(v).len() == 1);
@@ -363,13 +363,13 @@ fn search_results_record_nothing(cx: &mut TestAppContext) {
 #[gpui::test]
 fn picks_while_opening_and_failed_opens(cx: &mut TestAppContext) {
     let fs = two_folders();
-    fs.hang(r"C:\b");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    fs.hang("C:/b");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     view.update(cx, |v, cx| v.set_sort(by_size_descending(), cx));
 
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\b"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/b"), NavKind::New, cx);
     });
     cx.run_until_parked();
     assert_eq!(
@@ -379,24 +379,24 @@ fn picks_while_opening_and_failed_opens(cx: &mut TestAppContext) {
     );
     cx.simulate_keystrokes("ctrl-shift-2");
     fs.release_all();
-    wait_until(cx, &view, "b opened", loaded(r"C:\b"));
+    wait_until(cx, &view, "b opened", loaded("C:/b"));
     assert_eq!(
-        remembered(cx, r"C:\b").map(|v| v.view),
+        remembered(cx, "C:/b").map(|v| v.view),
         Some(ViewMode::Icons)
     );
     assert_eq!(
-        remembered(cx, r"C:\a").map(|v| v.view),
+        remembered(cx, "C:/a").map(|v| v.view),
         Some(ViewMode::Details),
         "A keeps what was picked there"
     );
 
     // Back in A (Details, by size), a folder that doesn't exist fails: A stays as it was
-    go(&view, cx, r"C:\a");
+    go(&view, cx, "C:/a");
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\missing"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/missing"), NavKind::New, cx);
     });
     wait_until(cx, &view, "error shown", |v| v.error.is_some());
-    wait_until(cx, &view, "a again", loaded(r"C:\a"));
+    wait_until(cx, &view, "a again", loaded("C:/a"));
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
     assert_eq!(sort_of(&view, cx), (SortColumn::Size, false));
 }
@@ -412,8 +412,8 @@ fn remembered_views_survive_a_restart(cx: &mut TestAppContext) {
     cx.update(|cx| {
         FolderViewStore::init(Some(file.clone()), cx);
     });
-    let (view, cx) = setup(cx, two_folders(), Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, two_folders(), Arc::default(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     cx.simulate_keystrokes("ctrl-shift-2");
     // Past the save delay; the writer thread then writes the file
     cx.executor().advance_clock(Duration::from_secs(1));
@@ -437,7 +437,7 @@ fn remembered_views_survive_a_restart(cx: &mut TestAppContext) {
         cx.new(|cx| {
             Explorer::new(
                 services,
-                PathBuf::from(r"C:\a"),
+                PathBuf::from("C:/a"),
                 None,
                 Instant::now(),
                 window,
@@ -445,7 +445,7 @@ fn remembered_views_survive_a_restart(cx: &mut TestAppContext) {
             )
         })
     });
-    wait_until(cx, &again, "load a after restart", loaded(r"C:\a"));
+    wait_until(cx, &again, "load a after restart", loaded("C:/a"));
     assert_eq!(view_mode(&again, cx), ViewMode::Icons);
 }
 
@@ -453,7 +453,7 @@ fn downloads_shell() -> Arc<FakeShell> {
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(Place {
         label: "Downloads".into(),
-        path: PathBuf::from(r"C:\Users\me\Downloads"),
+        path: PathBuf::from("C:/Users/me/Downloads"),
         kind: PlaceKind::Folder(KnownFolder::Downloads),
     });
     shell
@@ -461,8 +461,8 @@ fn downloads_shell() -> Arc<FakeShell> {
 
 fn downloads_fs() -> Arc<FakeFs> {
     let fs = two_folders();
-    fs.insert_dir(r"C:\Users\me\Downloads", vec![file("a.zip", 1)]);
-    fs.insert_dir(r"C:\Other\Downloads", vec![file("b.zip", 1)]);
+    fs.insert_dir("C:/Users/me/Downloads", vec![file("a.zip", 1)]);
+    fs.insert_dir("C:/Other/Downloads", vec![file("b.zip", 1)]);
     fs
 }
 
@@ -476,37 +476,37 @@ fn places_loaded(v: &Explorer) -> bool {
 /// folder, even one named Downloads, keeps the defaults.
 #[gpui::test]
 fn downloads_opens_by_date_modified_newest_first(cx: &mut TestAppContext) {
-    let (view, cx) = setup(cx, downloads_fs(), downloads_shell(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, downloads_fs(), downloads_shell(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     wait_until(cx, &view, "places", places_loaded);
 
-    go(&view, cx, r"C:\Users\me\Downloads");
+    go(&view, cx, "C:/Users/me/Downloads");
     assert_eq!(sort_of(&view, cx), (SortColumn::Modified, false));
-    assert_eq!(remembered(cx, r"C:\Users\me\Downloads"), None, "not saved");
-    go(&view, cx, r"C:\Other\Downloads");
+    assert_eq!(remembered(cx, "C:/Users/me/Downloads"), None, "not saved");
+    go(&view, cx, "C:/Other/Downloads");
     assert_eq!(
         sort_of(&view, cx),
         (SortColumn::Name, true),
         "not the known folder"
     );
-    go(&view, cx, r"C:\a");
+    go(&view, cx, "C:/a");
     assert_eq!(sort_of(&view, cx), (SortColumn::Name, true));
 }
 
 /// A view picked in Downloads is remembered and wins over its default.
 #[gpui::test]
 fn a_remembered_downloads_view_wins(cx: &mut TestAppContext) {
-    let (view, cx) = setup(cx, downloads_fs(), downloads_shell(), r"C:\a");
-    wait_until(cx, &view, "load a", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, downloads_fs(), downloads_shell(), "C:/a");
+    wait_until(cx, &view, "load a", loaded("C:/a"));
     wait_until(cx, &view, "places", places_loaded);
 
-    go(&view, cx, r"C:\Users\me\Downloads");
+    go(&view, cx, "C:/Users/me/Downloads");
     view.update(cx, |v, cx| {
         v.set_sort(SortSpec::by(SortColumn::Name, true, false), cx);
     });
-    assert!(remembered(cx, r"C:\Users\me\Downloads").is_some());
-    go(&view, cx, r"C:\a");
-    go(&view, cx, r"C:\Users\me\Downloads");
+    assert!(remembered(cx, "C:/Users/me/Downloads").is_some());
+    go(&view, cx, "C:/a");
+    go(&view, cx, "C:/Users/me/Downloads");
     assert_eq!(sort_of(&view, cx), (SortColumn::Name, true));
 }
 
@@ -517,9 +517,9 @@ fn downloads_default_applies_when_the_places_arrive(cx: &mut TestAppContext) {
         cx,
         downloads_fs(),
         downloads_shell(),
-        r"C:\Users\me\Downloads",
+        "C:/Users/me/Downloads",
     );
-    wait_until(cx, &view, "load", loaded(r"C:\Users\me\Downloads"));
+    wait_until(cx, &view, "load", loaded("C:/Users/me/Downloads"));
     wait_until(cx, &view, "places", places_loaded);
     wait_until(cx, &view, "newest first", |v| {
         v.sort.column == SortColumn::Modified && !v.sort.ascending

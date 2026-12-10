@@ -11,8 +11,8 @@ use gpui::{Bounds, Focusable as _, Modifiers, MouseButton, Pixels, Point, point,
 use super::*;
 use crate::theme;
 
-const DEEP: &str = r"C:\top1\projects\clients\acme\reports";
-const OTHER: &str = r"C:\other";
+const DEEP: &str = "C:/top1/projects/clients/acme/reports";
+const OTHER: &str = "C:/other";
 
 fn settle(cx: &mut VisualTestContext) {
     for _ in 0..4 {
@@ -25,8 +25,8 @@ fn settle(cx: &mut VisualTestContext) {
 #[gpui::test]
 fn the_title_row_marks_an_administrators_arke(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     settle(cx);
     assert!(cx.debug_bounds("admin-mark").is_none());
     cx.update(|_, cx| cx.set_global(crate::explorer::AdminAlone));
@@ -72,9 +72,9 @@ fn open_deep(
 }
 
 /// The folder of #528's report (`D:\Transfer\Programs\Word\Macros`), five levels deep.
-const ISSUE: &str = r"C:\Transfer\Programs\Word\Macros";
+const ISSUE: &str = "C:/Transfer/Programs/Word/Macros";
 /// A shallow folder holding the same files as [`ISSUE`], so the pane row has the same to show.
-const SHALLOW: &str = r"C:\shallow";
+const SHALLOW: &str = "C:/shallow";
 
 /// Like [`open_deep`], on [`ISSUE`], with [`SHALLOW`] and [`OTHER`] beside it.
 fn open_pair(
@@ -1328,7 +1328,7 @@ fn horizontal_tabs_go_under_the_title_row(cx: &mut TestAppContext) {
     );
 
     // More tabs than fit: the strip scrolls, and the active tab is scrolled into view.
-    let paths: Vec<String> = (0..14).map(|i| format!(r"C:\tabs\tab{i}")).collect();
+    let paths: Vec<String> = (0..14).map(|i| format!("C:/tabs/tab{i}")).collect();
     for path in &paths {
         ws.update_in(cx, |ws, window, cx| {
             let at = ws.tab_views().count();

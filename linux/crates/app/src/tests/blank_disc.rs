@@ -3,7 +3,7 @@
 
 use super::*;
 
-const HOME: &str = r"C:\bd";
+const HOME: &str = "C:/bd";
 const DISC: &str = r"E:\";
 const OTHER: &str = r"D:\";
 

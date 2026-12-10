@@ -16,12 +16,12 @@ fn long_text_folder() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     let mut entries = vec![file("a.txt", 4000)];
     entries.extend((0..200).map(|i| file(&format!("z{i:03}.bin"), 1)));
-    fs.insert_dir(r"C:\q", entries);
+    fs.insert_dir("C:/q", entries);
     let text = (0..400)
         .map(|i| format!("line {i}"))
         .collect::<Vec<_>>()
         .join("\n");
-    fs.set_content(Path::new(r"C:\q\a.txt"), text.into_bytes());
+    fs.set_content(Path::new("C:/q/a.txt"), text.into_bytes());
     fs
 }
 
@@ -31,9 +31,9 @@ fn long_text(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestConte
         cx,
         long_text_folder(),
         Arc::new(FakeShell::default()),
-        r"C:\q",
+        "C:/q",
     );
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    wait_until(cx, &view, "load", loaded("C:/q"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.simulate_keystrokes("down space");
     wait_until_app(cx, &view, "text previewed", previewed);
@@ -146,10 +146,10 @@ fn pdf_page(v: &Explorer, cx: &App) -> Option<u32> {
 #[gpui::test]
 fn wheel_turns_pdf_pages_after_scrolling_them(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.pdf", 100)]);
+    fs.insert_dir("C:/p", vec![file("a.pdf", 100)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.simulate_keystrokes("down space");
     wait_until_app(cx, &view, "page 0", |v, cx| pdf_page(v, cx) == Some(0));
@@ -241,10 +241,10 @@ fn wheel_turns_pdf_pages_after_scrolling_them(cx: &mut TestAppContext) {
 #[gpui::test]
 fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![dir("sub"), file("a.txt", 5)]);
-    fs.insert_dir(r"C:\q\sub", vec![file("one.txt", 1), file("two.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.insert_dir("C:/q", vec![dir("sub"), file("a.txt", 5)]);
+    fs.insert_dir("C:/q/sub", vec![file("one.txt", 1), file("two.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.simulate_keystrokes("down space");
     wait_until_app(cx, &view, "the folder's items", |v, cx| {
@@ -257,7 +257,7 @@ fn clicking_an_item_of_a_folder_in_quick_look_enters_it(cx: &mut TestAppContext)
         .debug_bounds("preview-row-1")
         .expect("the second item is drawn in Quick Look");
     cx.simulate_click(row.center(), Modifiers::none());
-    wait_until(cx, &view, "entered", loaded(r"C:\q\sub"));
+    wait_until(cx, &view, "entered", loaded("C:/q/sub"));
     assert!(
         !view.update(cx, |v, _| v.quick_look.open),
         "Quick Look closed"
@@ -275,23 +275,23 @@ fn the_picture_stays_while_the_next_one_loads(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let png = png_bytes(40, 30);
     fs.insert_dir(
-        r"C:\q",
+        "C:/q",
         vec![
             file("a.png", png.len() as u64),
             file("b.png", png.len() as u64),
         ],
     );
     for name in ["a", "b"] {
-        fs.set_content(Path::new(&format!(r"C:\q\{name}.png")), png.clone());
+        fs.set_content(Path::new(&format!("C:/q/{name}.png")), png.clone());
     }
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::new(FakeShell::default()), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.simulate_keystrokes("down space");
     wait_until_app(cx, &view, "a.png previewed", previewed);
     cx.run_until_parked();
     assert!(cx.debug_bounds("ql-image").is_some(), "a.png on the stage");
-    let b = Path::new(r"C:\q\b.png");
+    let b = Path::new("C:/q/b.png");
     fs.hang(b);
     cx.simulate_keystrokes("right");
     cx.run_until_parked();
@@ -319,7 +319,7 @@ fn the_picture_stays_while_the_next_one_loads(cx: &mut TestAppContext) {
 fn left_and_right_step_through_the_items_in_quick_look(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\q",
+        "C:/q",
         vec![
             file("a.txt", 1),
             file("b.txt", 1),
@@ -328,10 +328,10 @@ fn left_and_right_step_through_the_items_in_quick_look(cx: &mut TestAppContext) 
         ],
     );
     for name in ["a", "b", "c", "d"] {
-        fs.set_content(Path::new(&format!(r"C:\q\{name}.txt")), b"x".to_vec());
+        fs.set_content(Path::new(&format!("C:/q/{name}.txt")), b"x".to_vec());
     }
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     let cursor = |cx: &mut VisualTestContext| view.update(cx, |v, _| selected_name(v));
 

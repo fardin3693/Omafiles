@@ -8,10 +8,10 @@ use crate::explorer::{PreviewBody, PreviewData};
 #[gpui::test]
 fn preview_pane_empties_when_the_selection_is_cleared(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 5), file("b.txt", 5)]);
-    fs.set_content(Path::new(r"C:\p\a.txt"), b"hello".to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![file("a.txt", 5), file("b.txt", 5)]);
+    fs.set_content(Path::new("C:/p/a.txt"), b"hello".to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
         cx.notify();
@@ -44,14 +44,14 @@ fn preview_pane_empties_when_the_selection_is_cleared(cx: &mut TestAppContext) {
 fn quick_look_buttons_move_and_open(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\q",
+        "C:/q",
         vec![dir("sub"), file("a.txt", 5), file("b.bin", 4)],
     );
-    fs.insert_dir(r"C:\q\sub", vec![file("inner.txt", 1)]);
-    fs.set_content(Path::new(r"C:\q\a.txt"), b"hello".to_vec());
-    fs.set_content(Path::new(r"C:\q\b.bin"), vec![0, 1, 2, 3]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.insert_dir("C:/q/sub", vec![file("inner.txt", 1)]);
+    fs.set_content(Path::new("C:/q/a.txt"), b"hello".to_vec());
+    fs.set_content(Path::new("C:/q/b.bin"), vec![0, 1, 2, 3]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     cx.simulate_keystrokes("down space");
     let previewing = |name: &'static str| {
         move |v: &Explorer, cx: &App| {
@@ -90,7 +90,7 @@ fn quick_look_buttons_move_and_open(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("up up");
     wait_until_app(cx, &view, "back on the folder", previewing("sub"));
     click(cx, "ql-open");
-    wait_until(cx, &view, "entered", loaded(r"C:\q\sub"));
+    wait_until(cx, &view, "entered", loaded("C:/q/sub"));
     assert!(!view.update(cx, |v, _| v.quick_look.open));
 }
 
@@ -99,11 +99,11 @@ fn quick_look_buttons_move_and_open(cx: &mut TestAppContext) {
 #[gpui::test]
 fn ctrl_shift_enter_opens_with_in_quick_look(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![dir("sub"), file("a.txt", 5)]);
-    fs.set_content(Path::new(r"C:\q\a.txt"), b"hello".to_vec());
+    fs.insert_dir("C:/q", vec![dir("sub"), file("a.txt", 5)]);
+    fs.set_content(Path::new("C:/q/a.txt"), b"hello".to_vec());
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     let previewing = |name: &'static str| {
         move |v: &Explorer, cx: &App| {
             v.preview
@@ -127,7 +127,7 @@ fn ctrl_shift_enter_opens_with_in_quick_look(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(
         *shell.chose_app.lock(),
-        [PathBuf::from(r"C:\q\a.txt")],
+        [PathBuf::from("C:/q/a.txt")],
         "once, from the file in Quick Look"
     );
 }
@@ -136,14 +136,14 @@ fn ctrl_shift_enter_opens_with_in_quick_look(cx: &mut TestAppContext) {
 fn space_opens_quick_look_with_text_preview(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\q",
+        "C:/q",
         vec![file("a.txt", 11), file("b.bin", 4), file("c.md", 14)],
     );
-    fs.set_content(Path::new(r"C:\q\a.txt"), b"hello\nworld".to_vec());
-    fs.set_content(Path::new(r"C:\q\b.bin"), vec![0, 1, 2, 3]);
-    fs.set_content(Path::new(r"C:\q\c.md"), b"# Title\n- item".to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.set_content(Path::new("C:/q/a.txt"), b"hello\nworld".to_vec());
+    fs.set_content(Path::new("C:/q/b.bin"), vec![0, 1, 2, 3]);
+    fs.set_content(Path::new("C:/q/c.md"), b"# Title\n- item".to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     cx.simulate_keystrokes("down space");
     assert!(view.update(cx, |v, _| v.quick_look.open));
     wait_until_app(cx, &view, "text preview", |v, cx| {
@@ -199,14 +199,14 @@ fn markdown_preview_draws_pictures_from_its_own_folder_only(cx: &mut TestAppCont
         ![abs](C:\\abs.png)\n\n![net](//srv/share/n.png)\n\n![web](https://example.com/w.png)\n\n\
         ![gone](gone.png)\n\n<img src=\"b.png\" alt=\"html picture\">\n";
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q\docs", vec![file("a.md", 300)]);
-    fs.set_content(Path::new(r"C:\q\docs\a.md"), markdown.as_bytes().to_vec());
-    fs.set_content(Path::new(r"C:\q\docs\img\a.png"), png(8, 6));
-    fs.set_content(Path::new(r"C:\q\docs\b.png"), png(4, 4));
-    fs.set_content(Path::new(r"C:\q\up.png"), png(4, 4));
-    fs.set_content(Path::new(r"C:\abs.png"), png(4, 4));
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q\docs");
-    wait_until(cx, &view, "load", loaded(r"C:\q\docs"));
+    fs.insert_dir("C:/q/docs", vec![file("a.md", 300)]);
+    fs.set_content(Path::new("C:/q/docs/a.md"), markdown.as_bytes().to_vec());
+    fs.set_content(Path::new("C:/q/docs/img/a.png"), png(8, 6));
+    fs.set_content(Path::new("C:/q/docs/b.png"), png(4, 4));
+    fs.set_content(Path::new("C:/q/up.png"), png(4, 4));
+    fs.set_content(Path::new("C:/abs.png"), png(4, 4));
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/q/docs");
+    wait_until(cx, &view, "load", loaded("C:/q/docs"));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
         cx.notify();
@@ -242,10 +242,10 @@ fn markdown_preview_draws_pictures_from_its_own_folder_only(cx: &mut TestAppCont
 fn quick_look_owns_the_wheel_and_closes_for_good(cx: &mut TestAppContext) {
     use gpui::{Modifiers, ScrollDelta, ScrollEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\q", 200);
-    fs.insert_many(r"C:\other", 3);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.insert_many("C:/q", 200);
+    fs.insert_many("C:/other", 3);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     let list = view.update(cx, |v, _| v.list_bounds_for_test());
     let over_list = list.origin + point(px(80.), px(100.));
     let wheel = |cx: &mut VisualTestContext| {
@@ -287,9 +287,9 @@ fn quick_look_owns_the_wheel_and_closes_for_good(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("space");
     assert!(view.update(cx, |v, _| v.quick_look.open));
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\other"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/other"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "other folder", loaded(r"C:\other"));
+    wait_until(cx, &view, "other folder", loaded("C:/other"));
     assert!(!view.update(cx, |v, _| v.quick_look.open));
     cx.simulate_click(row(0.5), Modifiers::default());
     cx.run_until_parked();
@@ -312,10 +312,10 @@ fn quick_look_owns_the_wheel_and_closes_for_good(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_landing_preview_redraws_only_the_preview(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 5), file("b.txt", 5)]);
-    fs.set_content(Path::new(r"C:\p\a.txt"), b"hello".to_vec());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![file("a.txt", 5), file("b.txt", 5)]);
+    fs.set_content(Path::new("C:/p/a.txt"), b"hello".to_vec());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
         cx.notify();

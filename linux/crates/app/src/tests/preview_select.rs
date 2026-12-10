@@ -17,7 +17,7 @@ fn previewed<'a>(
     body: &str,
     ready: fn(&PreviewBody) -> bool,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
-    let dir = r"C:\sel";
+    let dir = "C:/sel";
     let fs = FakeFs::new();
     fs.insert_dir(dir, vec![file(name, body.len() as u64)]);
     fs.set_content(Path::new(dir).join(name), body.as_bytes().to_vec());

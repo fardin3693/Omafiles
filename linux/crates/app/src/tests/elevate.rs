@@ -37,7 +37,7 @@ fn refusing_folder<'a>(
     names: &[&str],
 ) -> (Entity<Explorer>, &'a mut VisualTestContext, Arc<FakeShell>) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\pf");
+    let dir_path = Path::new("C:/pf");
     let mut entries: Vec<Entry> = names.iter().map(|n| file(n, 1)).collect();
     entries.push(file("locked.dll", 1));
     fs.insert_dir(dir_path, entries);
@@ -45,19 +45,19 @@ fn refusing_folder<'a>(
     apply_to_fake_fs(&fs, &shell);
     shell.elevation.store(true, Ordering::Relaxed);
     shell.fail_delete.lock().push((
-        PathBuf::from(r"C:\pf\locked.dll"),
+        PathBuf::from("C:/pf/locked.dll"),
         FailReason::AccessDenied,
         Vec::new(),
     ));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\pf");
-    wait_until(cx, &view, "load", loaded(r"C:\pf"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/pf");
+    wait_until(cx, &view, "load", loaded("C:/pf"));
     wait_watcher(&fs, dir_path);
     (view, cx, shell)
 }
 
 fn locked() -> FileOp {
     FileOp::Delete {
-        paths: vec![PathBuf::from(r"C:\pf\locked.dll")],
+        paths: vec![PathBuf::from("C:/pf/locked.dll")],
         recycle: true,
     }
 }
@@ -251,7 +251,7 @@ fn skip_and_cancel_leave_the_refused_item(cx: &mut TestAppContext) {
 #[gpui::test]
 fn other_failures_beside_a_refused_item_are_still_reported(cx: &mut TestAppContext) {
     let (view, cx, shell) = refusing_folder(cx, &["busy.txt", "free.txt"]);
-    let busy = PathBuf::from(r"C:\pf\busy.txt");
+    let busy = PathBuf::from("C:/pf/busy.txt");
     shell
         .fail_delete
         .lock()
@@ -287,13 +287,13 @@ fn other_failures_beside_a_refused_item_are_still_reported(cx: &mut TestAppConte
 #[gpui::test]
 fn other_failures_offer_no_administrator(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\pf");
+    let dir_path = Path::new("C:/pf");
     fs.insert_dir(dir_path, vec![file("busy.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let busy = PathBuf::from(r"C:\pf\busy.txt");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\pf");
-    wait_until(cx, &view, "load", loaded(r"C:\pf"));
+    let busy = PathBuf::from("C:/pf/busy.txt");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/pf");
+    wait_until(cx, &view, "load", loaded("C:/pf"));
     let retry = FileOp::Delete {
         paths: vec![busy.clone()],
         recycle: true,
@@ -377,7 +377,7 @@ fn a_refused_rename_asks_in_a_dialog(cx: &mut TestAppContext) {
         matches!(
             ran.as_slice(),
             [SettledOp { op: FileOp::Rename { path, new_name }, .. }]
-                if path == Path::new(r"C:\pf\locked.dll") && new_name.starts_with("unlocked")
+                if path == Path::new("C:/pf/locked.dll") && new_name.starts_with("unlocked")
         ),
         "{ran:?}"
     );
@@ -414,20 +414,20 @@ fn the_rename_dialog_ignores_a_click_outside(cx: &mut TestAppContext) {
 fn name_conflicts_are_settled_before_running_as_administrator(cx: &mut TestAppContext) {
     let at = Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\src", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/src", vec![file("a.txt", 1), file("b.txt", 1)]);
     fs.insert_dir(
-        r"C:\pf",
+        "C:/pf",
         vec![Entry::new("A.txt", EntryKind::File, 7, at, 0)],
     );
     let shell = Arc::new(FakeShell::default());
     shell.elevation.store(true, Ordering::Relaxed);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\src");
-    wait_until(cx, &view, "load", loaded(r"C:\src"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/src");
+    wait_until(cx, &view, "load", loaded("C:/src"));
     let (a, b) = (
-        PathBuf::from(r"C:\src\a.txt"),
-        PathBuf::from(r"C:\src\b.txt"),
+        PathBuf::from("C:/src/a.txt"),
+        PathBuf::from("C:/src/b.txt"),
     );
-    let pf = PathBuf::from(r"C:\pf");
+    let pf = PathBuf::from("C:/pf");
     let op = FileOp::Copy {
         sources: vec![a.clone(), b.clone()],
         dest: pf.clone(),
@@ -522,20 +522,20 @@ fn name_conflicts_are_settled_before_running_as_administrator(cx: &mut TestAppCo
 fn a_failure_summary_offers_the_full_list(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton};
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\many");
+    let dir_path = Path::new("C:/many");
     let names = ["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"];
     fs.insert_dir(dir_path, names.iter().map(|n| file(n, 1)).collect());
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     for name in names {
         shell.fail_delete.lock().push((
-            PathBuf::from(format!(r"C:\many\{name}")),
+            PathBuf::from(format!("C:/many/{name}")),
             FailReason::InUse,
             Vec::new(),
         ));
     }
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\many");
-    wait_until(cx, &view, "load", loaded(r"C:\many"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/many");
+    wait_until(cx, &view, "load", loaded("C:/many"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("ctrl-a delete");
@@ -588,14 +588,14 @@ fn a_failure_summary_offers_the_full_list(cx: &mut TestAppContext) {
 fn names_settled_before_continue_are_not_asked_again(cx: &mut TestAppContext) {
     let at = Some(SystemTime::UNIX_EPOCH + Duration::from_secs(1_000));
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\src", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/src", vec![file("a.txt", 1)]);
     fs.insert_dir(
-        r"C:\pf",
+        "C:/pf",
         vec![Entry::new("a.txt", EntryKind::File, 7, at, 0)],
     );
     let shell = Arc::new(FakeShell::default());
     shell.elevation.store(true, Ordering::Relaxed);
-    let a = PathBuf::from(r"C:\src\a.txt");
+    let a = PathBuf::from("C:/src/a.txt");
     shell.deny_settled.lock().push(a.clone());
     *shell.clipboard.lock() = Some((
         ClipboardFiles {
@@ -604,8 +604,8 @@ fn names_settled_before_continue_are_not_asked_again(cx: &mut TestAppContext) {
         },
         1,
     ));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\pf");
-    wait_until(cx, &view, "load", loaded(r"C:\pf"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/pf");
+    wait_until(cx, &view, "load", loaded("C:/pf"));
     cx.simulate_keystrokes("ctrl-v");
     wait_until(cx, &view, "asks", |v| v.conflict_rows().is_some());
     // Replace (Right from Keep both), then go.
@@ -627,7 +627,7 @@ fn names_settled_before_continue_are_not_asked_again(cx: &mut TestAppContext) {
         ran[0].items,
         vec![Placed {
             source: a,
-            folder: PathBuf::from(r"C:\pf"),
+            folder: PathBuf::from("C:/pf"),
             landing: Landing::Replaces,
         }]
     );

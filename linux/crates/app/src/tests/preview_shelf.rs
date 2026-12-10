@@ -25,11 +25,11 @@ fn wait_page(cx: &mut VisualTestContext, view: &Entity<Explorer>, page: u32) {
 #[gpui::test]
 fn quick_look_turns_pdf_pages(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.pdf", 100), file("b.txt", 5)]);
-    fs.set_content(Path::new(r"C:\p\b.txt"), b"hello".to_vec());
+    fs.insert_dir("C:/p", vec![file("a.pdf", 100), file("b.txt", 5)]);
+    fs.set_content(Path::new("C:/p/b.txt"), b"hello".to_vec());
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_keystrokes("down space");
     assert!(view.update(cx, |v, _| v.quick_look.open));
     wait_page(cx, &view, 0);
@@ -57,7 +57,7 @@ fn quick_look_turns_pdf_pages(cx: &mut TestAppContext) {
     assert!(
         renders
             .iter()
-            .all(|(path, _, (w, h))| { path == Path::new(r"C:\p\a.pdf") && *w > 100 && *h > 100 })
+            .all(|(path, _, (w, h))| { path == Path::new("C:/p/a.pdf") && *w > 100 && *h > 100 })
     );
     // Up and Down still move between files.
     cx.simulate_keystrokes("down");
@@ -84,7 +84,7 @@ fn online_only_pdfs_are_not_rendered(cx: &mut TestAppContext) {
     const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\p",
+        "C:/p",
         vec![Entry::new(
             "cloud.pdf",
             EntryKind::File,
@@ -94,8 +94,8 @@ fn online_only_pdfs_are_not_rendered(cx: &mut TestAppContext) {
         )],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_keystrokes("down space");
     wait_until_app(cx, &view, "cloud body", |v, cx| {
         matches!(
@@ -115,7 +115,7 @@ fn cloud_states_come_from_the_scan(cx: &mut TestAppContext) {
     const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\sync",
+        "C:/sync",
         vec![
             Entry::new("busy.txt", EntryKind::File, 1, None, REPARSE),
             Entry::new("done.txt", EntryKind::File, 1, None, REPARSE),
@@ -129,15 +129,15 @@ fn cloud_states_come_from_the_scan(cx: &mut TestAppContext) {
             Entry::new("fresh.txt", EntryKind::File, 1, None, 0),
         ],
     );
-    fs.insert_dir(r"C:\plain", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/plain", vec![file("x.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.cloud.lock() = crate::shell::CloudScan {
         sync_root: true,
         syncing: vec![Arc::from("busy.txt")],
         not_synced: Vec::new(),
     };
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\sync");
-    wait_until(cx, &view, "load", loaded(r"C:\sync"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/sync");
+    wait_until(cx, &view, "load", loaded("C:/sync"));
     wait_until(cx, &view, "states", |v| {
         v.cloud.sync_of("busy.txt") == Some(CloudSync::Syncing)
     });
@@ -145,12 +145,12 @@ fn cloud_states_come_from_the_scan(cx: &mut TestAppContext) {
         assert_eq!(v.cloud.sync_of("fresh.txt"), Some(CloudSync::NotSynced));
         assert_eq!(v.cloud.sync_of("done.txt"), None);
         assert_eq!(v.cloud.sync_of("online.txt"), None);
-        assert!(v.in_cloud(Path::new(r"C:\sync\done.txt")));
-        assert!(!v.in_cloud(Path::new(r"C:\plain\x.txt")));
+        assert!(v.in_cloud(Path::new("C:/sync/done.txt")));
+        assert!(!v.in_cloud(Path::new("C:/plain/x.txt")));
     });
     // Only local placeholders were opened; the online-only one was left alone.
     let scans = shell.cloud_scans.lock().clone();
-    assert_eq!(scans[0].0, PathBuf::from(r"C:\sync"));
+    assert_eq!(scans[0].0, PathBuf::from("C:/sync"));
     let mut items: Vec<String> = scans[0].1.iter().map(ToString::to_string).collect();
     items.sort();
     assert_eq!(items, ["busy.txt", "done.txt"]);
@@ -158,9 +158,9 @@ fn cloud_states_come_from_the_scan(cx: &mut TestAppContext) {
     // Another folder outside any sync root: no states.
     *shell.cloud.lock() = crate::shell::CloudScan::default();
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\plain"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/plain"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "plain", loaded(r"C:\plain"));
+    wait_until(cx, &view, "plain", loaded("C:/plain"));
     wait_shell("second scan", || shell.cloud_scans.lock().len() == 2);
     cx.run_until_parked();
     assert_eq!(view.update(cx, |v, _| v.cloud.sync_of("x.txt")), None);
@@ -175,19 +175,19 @@ fn cloud_states_come_from_the_scan(cx: &mut TestAppContext) {
 fn cloud_folders_are_announced_and_rechecked(cx: &mut TestAppContext) {
     const ONLINE_ONLY: u32 = 0x400 | 0x40_0000;
     let fs = FakeFs::new();
-    let cloud = Path::new(r"C:\Cloud");
+    let cloud = Path::new("C:/Cloud");
     fs.insert_dir(cloud, vec![file("local.txt", 2)]);
-    fs.insert_dir(r"C:\plain", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/plain", vec![file("x.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.cloud.lock() = crate::shell::CloudScan {
         sync_root: true,
         ..Default::default()
     };
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\Cloud");
-    wait_until(cx, &view, "load", loaded(r"C:\Cloud"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/Cloud");
+    wait_until(cx, &view, "load", loaded("C:/Cloud"));
     wait_shell_in(cx, "announced", || !shell.folder_visits.lock().is_empty());
     let slot = view.entity_id().as_u64();
-    let announced = (slot, Some(PathBuf::from(r"C:\Cloud")));
+    let announced = (slot, Some(PathBuf::from("C:/Cloud")));
     assert_eq!(
         *shell.folder_visits.lock(),
         std::slice::from_ref(&announced)
@@ -214,7 +214,7 @@ fn cloud_folders_are_announced_and_rechecked(cx: &mut TestAppContext) {
     view.update_in(cx, |v, window, cx| {
         v.refresh(&crate::explorer::Refresh, window, cx);
     });
-    wait_until(cx, &view, "refreshed", loaded(r"C:\Cloud"));
+    wait_until(cx, &view, "refreshed", loaded("C:/Cloud"));
     cx.run_until_parked();
     assert_eq!(*shell.folder_revisits.lock(), [slot]);
     assert_eq!(
@@ -242,15 +242,15 @@ fn cloud_folders_are_announced_and_rechecked(cx: &mut TestAppContext) {
     // Leaving ends the visit; a folder outside a sync root isn't announced.
     *shell.cloud.lock() = crate::shell::CloudScan::default();
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\plain"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/plain"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "plain", loaded(r"C:\plain"));
+    wait_until(cx, &view, "plain", loaded("C:/plain"));
     wait_shell_in(cx, "plain scanned", || {
         shell
             .cloud_scans
             .lock()
             .iter()
-            .any(|(dir, _)| dir == Path::new(r"C:\plain"))
+            .any(|(dir, _)| dir == Path::new("C:/plain"))
     });
     cx.run_until_parked();
     assert_eq!(*shell.folder_visits.lock(), [announced, (slot, None)]);
@@ -262,7 +262,7 @@ fn cloud_folders_are_announced_and_rechecked(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_hint_that_changes_nothing_reads_only_the_uploads_again(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let cloud = Path::new(r"C:\Cloud");
+    let cloud = Path::new("C:/Cloud");
     fs.insert_dir(cloud, vec![file("a.txt", 1), file("up.bin", 2)]);
     let shell = Arc::new(FakeShell::default());
     *shell.cloud.lock() = crate::shell::CloudScan {
@@ -270,8 +270,8 @@ fn a_hint_that_changes_nothing_reads_only_the_uploads_again(cx: &mut TestAppCont
         ..Default::default()
     };
     *shell.uploading.lock() = vec![Arc::from("up.bin")];
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\Cloud");
-    wait_until(cx, &view, "load", loaded(r"C:\Cloud"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/Cloud");
+    wait_until(cx, &view, "load", loaded("C:/Cloud"));
     wait_shell_in(cx, "announced", || !shell.folder_visits.lock().is_empty());
     let read_a = |shell: &FakeShell, from: usize| {
         shell.provider_reads.lock()[from..]
@@ -320,15 +320,15 @@ fn a_hint_that_changes_nothing_reads_only_the_uploads_again(cx: &mut TestAppCont
 fn a_recheck_racing_a_watcher_delta_still_shows_the_items(cx: &mut TestAppContext) {
     const ONLINE_ONLY: u32 = 0x400 | 0x40_0000;
     let fs = FakeFs::new();
-    let cloud = Path::new(r"C:\Cloud");
+    let cloud = Path::new("C:/Cloud");
     fs.insert_dir(cloud, vec![file("local.txt", 2)]);
     let shell = Arc::new(FakeShell::default());
     *shell.cloud.lock() = crate::shell::CloudScan {
         sync_root: true,
         ..Default::default()
     };
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\Cloud");
-    wait_until(cx, &view, "load", loaded(r"C:\Cloud"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/Cloud");
+    wait_until(cx, &view, "load", loaded("C:/Cloud"));
     wait_shell_in(cx, "announced", || !shell.folder_visits.lock().is_empty());
 
     // The recheck's listing waits while the client fills the folder without a watcher event.
@@ -362,7 +362,7 @@ fn placeholders_listed_as_plain_items_are_not_marked_not_synced(cx: &mut TestApp
     const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\Cloud",
+        "C:/Cloud",
         vec![
             Entry::new(
                 "online.docx",
@@ -382,8 +382,8 @@ fn placeholders_listed_as_plain_items_are_not_marked_not_synced(cx: &mut TestApp
         ..Default::default()
     };
     *shell.cloud_placeholders.lock() = vec![Arc::from("sub1"), Arc::from("top.txt")];
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\Cloud");
-    wait_until(cx, &view, "load", loaded(r"C:\Cloud"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/Cloud");
+    wait_until(cx, &view, "load", loaded("C:/Cloud"));
     wait_until(cx, &view, "states", |v| {
         v.cloud.sync_of("fresh.txt") == Some(CloudSync::NotSynced)
     });
@@ -409,10 +409,10 @@ fn shelf_paths(cx: &mut VisualTestContext) -> Vec<(PathBuf, bool, bool)> {
 #[gpui::test]
 fn shelf_collects_items_and_copies_or_moves_them(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\one", vec![file("a.txt", 1), file("b.txt", 1)]);
-    fs.insert_dir(r"C:\two", vec![dir("sub"), file("c.txt", 1)]);
-    fs.insert_dir(r"C:\two\sub", vec![]);
-    fs.insert_dir(r"C:\dest", vec![]);
+    fs.insert_dir("C:/one", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/two", vec![dir("sub"), file("c.txt", 1)]);
+    fs.insert_dir("C:/two/sub", vec![]);
+    fs.insert_dir("C:/dest", vec![]);
     let shell = Arc::new(FakeShell::default());
     // A move takes the items away from their folders.
     let moved_fs = Arc::clone(&fs);
@@ -426,14 +426,14 @@ fn shelf_collects_items_and_copies_or_moves_them(cx: &mut TestAppContext) {
             }
         }
     }));
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\one");
-    wait_until(cx, &view, "load", loaded(r"C:\one"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/one");
+    wait_until(cx, &view, "load", loaded("C:/one"));
 
     // Ctrl+Shift+A adds the selection; adding again says it's already there.
     cx.simulate_keystrokes("down ctrl-shift-a");
     assert_eq!(
         shelf_paths(cx),
-        [(PathBuf::from(r"C:\one\a.txt"), false, false)]
+        [(PathBuf::from("C:/one/a.txt"), false, false)]
     );
     assert_eq!(
         view.update(cx, |v, _| v.notice.text.clone()),
@@ -447,35 +447,35 @@ fn shelf_collects_items_and_copies_or_moves_them(cx: &mut TestAppContext) {
 
     // Items from another folder join, folders included.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\two"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/two"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "two", loaded(r"C:\two"));
+    wait_until(cx, &view, "two", loaded("C:/two"));
     cx.simulate_keystrokes("ctrl-a ctrl-shift-a");
     assert_eq!(
         shelf_paths(cx),
         [
-            (PathBuf::from(r"C:\one\a.txt"), false, false),
-            (PathBuf::from(r"C:\two\sub"), true, false),
-            (PathBuf::from(r"C:\two\c.txt"), false, false),
+            (PathBuf::from("C:/one/a.txt"), false, false),
+            (PathBuf::from("C:/two/sub"), true, false),
+            (PathBuf::from("C:/two/c.txt"), false, false),
         ]
     );
 
     // "Copy here" copies them all into the current folder and keeps them on the shelf.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\dest"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/dest"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "dest", loaded(r"C:\dest"));
+    wait_until(cx, &view, "dest", loaded("C:/dest"));
     view.update(cx, |v, cx| v.shelf_to_here(false, cx));
     wait_shell("copy", || !shell.ops().is_empty());
     assert_eq!(
         shell.ops()[0],
         FileOp::Copy {
             sources: vec![
-                PathBuf::from(r"C:\one\a.txt"),
-                PathBuf::from(r"C:\two\sub"),
-                PathBuf::from(r"C:\two\c.txt"),
+                PathBuf::from("C:/one/a.txt"),
+                PathBuf::from("C:/two/sub"),
+                PathBuf::from("C:/two/c.txt"),
             ],
-            dest: PathBuf::from(r"C:\dest"),
+            dest: PathBuf::from("C:/dest"),
         }
     );
     cx.run_until_parked();
@@ -485,7 +485,7 @@ fn shelf_collects_items_and_copies_or_moves_them(cx: &mut TestAppContext) {
     let dragged = crate::explorer::DraggedFiles::from_shelf(
         view.downgrade(),
         ShelfDrag {
-            paths: Arc::new(vec![PathBuf::from(r"C:\one\a.txt")]),
+            paths: Arc::new(vec![PathBuf::from("C:/one/a.txt")]),
             kind: FileKind::Text,
         },
     );
@@ -493,7 +493,7 @@ fn shelf_collects_items_and_copies_or_moves_them(cx: &mut TestAppContext) {
         crate::explorer::drop_for_test(
             &dragged,
             Target::Folder(Role::ListRow),
-            Some(PathBuf::from(r"C:\two\sub")),
+            Some(PathBuf::from("C:/two/sub")),
             window,
             cx,
         );
@@ -502,8 +502,8 @@ fn shelf_collects_items_and_copies_or_moves_them(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops()[1],
         FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\one\a.txt")],
-            dest: PathBuf::from(r"C:\two\sub"),
+            sources: vec![PathBuf::from("C:/one/a.txt")],
+            dest: PathBuf::from("C:/two/sub"),
         }
     );
 
@@ -523,14 +523,14 @@ fn shelf_collects_items_and_copies_or_moves_them(cx: &mut TestAppContext) {
 #[gpui::test]
 fn missing_shelf_items_are_marked_and_skipped(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\one", vec![file("a.txt", 1), file("b.txt", 1)]);
-    fs.insert_dir(r"C:\dest", vec![]);
+    fs.insert_dir("C:/one", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("C:/dest", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\one");
-    wait_until(cx, &view, "load", loaded(r"C:\one"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/one");
+    wait_until(cx, &view, "load", loaded("C:/one"));
     cx.simulate_keystrokes("ctrl-a ctrl-shift-a");
     assert_eq!(shelf_paths(cx).len(), 2);
-    fs.remove(Path::new(r"C:\one"), "b.txt");
+    fs.remove(Path::new("C:/one"), "b.txt");
     view.update(cx, |v, cx| {
         let fs: Arc<dyn arke_core::Fs> = Arc::clone(&v.services.fs);
         ShelfStore::global(cx).update(cx, |s, cx| s.recheck(fs, cx));
@@ -544,21 +544,21 @@ fn missing_shelf_items_are_marked_and_skipped(cx: &mut TestAppContext) {
     assert_eq!(
         shelf_paths(cx),
         [
-            (PathBuf::from(r"C:\one\a.txt"), false, false),
-            (PathBuf::from(r"C:\one\b.txt"), false, true),
+            (PathBuf::from("C:/one/a.txt"), false, false),
+            (PathBuf::from("C:/one/b.txt"), false, true),
         ]
     );
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\dest"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/dest"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "dest", loaded(r"C:\dest"));
+    wait_until(cx, &view, "dest", loaded("C:/dest"));
     view.update(cx, |v, cx| v.shelf_to_here(false, cx));
     wait_shell("copy", || !shell.ops().is_empty());
     assert_eq!(
         shell.ops()[0],
         FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\one\a.txt")],
-            dest: PathBuf::from(r"C:\dest"),
+            sources: vec![PathBuf::from("C:/one/a.txt")],
+            dest: PathBuf::from("C:/dest"),
         }
     );
 }
@@ -569,10 +569,10 @@ fn missing_shelf_items_are_marked_and_skipped(cx: &mut TestAppContext) {
 fn dragging_the_preview_edge_resizes_and_saves_it(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.pdf", 100)]);
+    fs.insert_dir("C:/p", vec![file("a.pdf", 100)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_resize(gpui::size(px(1500.), px(800.)));
     // Through settings, like the toolbar button: saving the width writes settings too, which
     // would turn a preview switched on only in the view back off.
@@ -709,18 +709,18 @@ fn quick_look_previews_office_files(cx: &mut TestAppContext) {
         ("e.doc", b"old".to_vec()),
     ];
     fs.insert_dir(
-        r"C:\o",
+        "C:/o",
         files
             .iter()
             .map(|(name, bytes)| file(name, bytes.len() as u64))
             .collect(),
     );
     for (name, bytes) in files {
-        fs.set_content(Path::new(r"C:\o").join(name), bytes);
+        fs.set_content(Path::new("C:/o").join(name), bytes);
     }
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, shell, r"C:\o");
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    let (view, cx) = setup(cx, fs, shell, "C:/o");
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.simulate_keystrokes("down space");
     wait_until_app(cx, &view, "slides", |v, cx| slide(v, cx) == Some((0, 3)));
     cx.simulate_keystrokes("right");
@@ -795,10 +795,10 @@ fn show_preview_pane(cx: &mut VisualTestContext) {
 fn the_pane_scrolls_through_every_pdf_page(cx: &mut TestAppContext) {
     use gpui::{ScrollDelta, ScrollEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.pdf", 100)]);
+    fs.insert_dir("C:/p", vec![file("a.pdf", 100)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     show_preview_pane(cx);
     cx.simulate_keystrokes("down");
     wait_page(cx, &view, 0);
@@ -835,7 +835,7 @@ fn the_pane_scrolls_through_every_pdf_page(cx: &mut TestAppContext) {
     let renders = shell.pdf_renders.lock().clone();
     assert!(
         renders.iter().any(|(path, page, (w, _))| {
-            path == Path::new(r"C:\p\a.pdf") && *page == 4 && *w == pane_w
+            path == Path::new("C:/p/a.pdf") && *page == 4 && *w == pane_w
         }),
         "{renders:?}"
     );
@@ -874,17 +874,17 @@ fn the_pane_lists_every_slide(cx: &mut TestAppContext) {
     ];
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\o",
+        "C:/o",
         decks
             .iter()
             .map(|(name, bytes)| file(name, bytes.len() as u64))
             .collect(),
     );
     for (name, bytes) in decks {
-        fs.set_content(Path::new(r"C:\o").join(name), bytes);
+        fs.set_content(Path::new("C:/o").join(name), bytes);
     }
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\o");
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/o");
+    wait_until(cx, &view, "load", loaded("C:/o"));
     show_preview_pane(cx);
     cx.simulate_keystrokes("down");
     wait_until_app(cx, &view, "slides", |v, cx| slide(v, cx) == Some((0, 3)));
@@ -969,10 +969,10 @@ fn a_wide_spreadsheet_scrolls_sideways_in_the_pane(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, ScrollDelta, ScrollEvent, point, px};
     let fs = FakeFs::new();
     let book = arke_core::office::fixtures::xlsx(&[("Data", &wide_sheet(80, 30))], &[], "");
-    fs.insert_dir(r"C:\w", vec![file("wide.xlsx", book.len() as u64)]);
-    fs.set_content(Path::new(r"C:\w\wide.xlsx"), book);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\w");
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    fs.insert_dir("C:/w", vec![file("wide.xlsx", book.len() as u64)]);
+    fs.set_content(Path::new("C:/w/wide.xlsx"), book);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/w");
+    wait_until(cx, &view, "load", loaded("C:/w"));
     show_preview_pane(cx);
     cx.simulate_keystrokes("down");
     wait_until_app(cx, &view, "sheet", |v, cx| {
@@ -1044,16 +1044,16 @@ fn a_wide_csv_scrolls_sideways_while_code_still_wraps(cx: &mut TestAppContext) {
         .join(",");
     let body = vec![row; 100].join("\n");
     fs.insert_dir(
-        r"C:\c",
+        "C:/c",
         vec![
             file("a.csv", body.len() as u64),
             file("b.txt", body.len() as u64),
         ],
     );
-    fs.set_content(Path::new(r"C:\c\a.csv"), body.clone().into_bytes());
-    fs.set_content(Path::new(r"C:\c\b.txt"), body.into_bytes());
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\c");
-    wait_until(cx, &view, "load", loaded(r"C:\c"));
+    fs.set_content(Path::new("C:/c/a.csv"), body.clone().into_bytes());
+    fs.set_content(Path::new("C:/c/b.txt"), body.into_bytes());
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/c");
+    wait_until(cx, &view, "load", loaded("C:/c"));
     show_preview_pane(cx);
     cx.simulate_keystrokes("down");
     wait_until_app(cx, &view, "csv", |v, cx| {

@@ -23,8 +23,8 @@ fn start_with(
     shell: Arc<FakeShell>,
 ) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, shell, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/o");
     // Room for the whole page with its sections unfolded, so nothing in it scrolls.
     cx.simulate_resize(gpui::size(gpui::px(1400.), gpui::px(3000.)));
     cx.run_until_parked();
@@ -164,8 +164,8 @@ fn a_first_run_starts_on_the_welcome_page_and_enter_gets_started(cx: &mut TestAp
 /// Start menu shortcut and no start at sign-in unless ticked; Quick access pins are all ticked.
 #[gpui::test]
 fn the_recommended_values_leave_windows_alone(cx: &mut TestAppContext) {
-    let a = PathBuf::from(r"C:\w\a");
-    let b = PathBuf::from(r"C:\w\b");
+    let a = PathBuf::from("C:/w/a");
+    let b = PathBuf::from("C:/w/b");
     let shell = Arc::new(FakeShell::default());
     *shell.quick_access.lock() = Some(vec![a.clone(), b.clone()]);
     let (_ws, cx) = start_with(cx, shell);
@@ -372,8 +372,8 @@ fn keep_running_can_only_go_off_without_taking_over(cx: &mut TestAppContext) {
 /// A pin unticked isn't added.
 #[gpui::test]
 fn an_unticked_pin_is_left_out(cx: &mut TestAppContext) {
-    let a = PathBuf::from(r"C:\w\a");
-    let b = PathBuf::from(r"C:\w\b");
+    let a = PathBuf::from("C:/w/a");
+    let b = PathBuf::from("C:/w/b");
     let shell = Arc::new(FakeShell::default());
     *shell.quick_access.lock() = Some(vec![a.clone(), b.clone()]);
     let (_ws, cx) = start_with(cx, shell);
@@ -398,7 +398,7 @@ fn an_unticked_pin_is_left_out(cx: &mut TestAppContext) {
 /// Pins already in the favorites aren't offered again.
 #[gpui::test]
 fn favorites_already_pinned_are_not_offered(cx: &mut TestAppContext) {
-    let a = PathBuf::from(r"C:\w\a");
+    let a = PathBuf::from("C:/w/a");
     let shell = Arc::new(FakeShell::default());
     *shell.quick_access.lock() = Some(vec![a.clone()]);
     let (_ws, cx) = start_with(cx, shell);

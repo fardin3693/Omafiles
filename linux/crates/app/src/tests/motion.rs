@@ -44,9 +44,9 @@ fn menu_state(view: &Entity<Explorer>, cx: &mut VisualTestContext) -> (bool, boo
 #[gpui::test]
 fn the_menu_key_opens_the_context_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_keystrokes("home menu");
     assert!(menu_state(&view, cx).0, "the menu is open");
 }
@@ -57,9 +57,9 @@ fn the_menu_key_opens_the_context_menu(cx: &mut TestAppContext) {
 fn dismissed_menu_fades_out_and_a_command_closes_it_at_once(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\m", vec![file("a.txt", 1), file("b.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_dir("C:/m", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
 
     cx.simulate_keystrokes("home shift-f10");
     assert_eq!(menu_state(&view, cx), (true, false));
@@ -100,9 +100,9 @@ fn dismissed_menu_fades_out_and_a_command_closes_it_at_once(cx: &mut TestAppCont
 fn quick_look_fades_out_and_keeps_its_item_until_then(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\q", vec![file("a.txt", 1), file("b.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\q");
-    wait_until(cx, &view, "load", loaded(r"C:\q"));
+    fs.insert_dir("C:/q", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/q");
+    wait_until(cx, &view, "load", loaded("C:/q"));
     assert!(!view.update(cx, |v, _| v.display.preview_pane));
 
     cx.simulate_keystrokes("home space");
@@ -147,9 +147,9 @@ fn quick_look_fades_out_and_keeps_its_item_until_then(cx: &mut TestAppContext) {
 fn view_options_flyout_fades_out(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\v", 10);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\v");
-    wait_until(cx, &view, "load", loaded(r"C:\v"));
+    fs.insert_many("C:/v", 10);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/v");
+    wait_until(cx, &view, "load", loaded("C:/v"));
     let toggle = |cx: &mut VisualTestContext| {
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();
@@ -181,9 +181,9 @@ fn view_options_flyout_fades_out(cx: &mut TestAppContext) {
 fn op_center_list_fades_out(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\o");
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/o");
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.update(|_, cx| {
         let (id, _) = crate::op_center::OpCenter::begin(cx, "copy", None);
         crate::op_center::OpCenter::finish::<String>(
@@ -223,9 +223,9 @@ fn op_center_list_fades_out(cx: &mut TestAppContext) {
 fn notices_fade_out_when_they_go_away(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\n", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\n");
-    wait_until(cx, &view, "load", loaded(r"C:\n"));
+    fs.insert_dir("C:/n", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/n");
+    wait_until(cx, &view, "load", loaded("C:/n"));
     let set = |cx: &mut VisualTestContext, notice: Option<&str>| {
         view.update(cx, |v, cx| {
             v.notice.text = notice.map(str::to_owned);
@@ -255,9 +255,9 @@ fn notices_fade_out_when_they_go_away(cx: &mut TestAppContext) {
 fn only_a_chosen_layout_change_animates(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\l", 20);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\l");
-    wait_until(cx, &view, "load", loaded(r"C:\l"));
+    fs.insert_many("C:/l", 20);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/l");
+    wait_until(cx, &view, "load", loaded("C:/l"));
     let serial = |cx: &mut VisualTestContext| view.update(cx, |v, _| v.view_cue.serial());
     let before = serial(cx);
     cx.simulate_keystrokes("ctrl-shift-2");
@@ -275,9 +275,9 @@ fn only_a_chosen_layout_change_animates(cx: &mut TestAppContext) {
 fn cancelled_confirmation_fades_out(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\c", vec![file("a.txt", 1), file("b.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\c");
-    wait_until(cx, &view, "load", loaded(r"C:\c"));
+    fs.insert_dir("C:/c", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/c");
+    wait_until(cx, &view, "load", loaded("C:/c"));
     let state = |cx: &mut VisualTestContext| {
         view.update(cx, |v, _| {
             (
@@ -301,9 +301,9 @@ fn cancelled_confirmation_fades_out(cx: &mut TestAppContext) {
 #[gpui::test]
 fn reduced_motion_leaves_no_ghosts(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\r", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    fs.insert_dir("C:/r", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.simulate_keystrokes("home shift-f10 escape");
     assert_eq!(menu_state(&view, cx), (false, false));
     cx.simulate_keystrokes("space escape");
@@ -319,10 +319,10 @@ fn reduced_motion_leaves_no_ghosts(cx: &mut TestAppContext) {
 fn a_refresh_fades_the_list_in_when_it_lands(cx: &mut TestAppContext) {
     let _motion = Motion::on();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![dir("sub"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\f\sub", vec![file("b.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\f");
-    wait_until(cx, &view, "load", loaded(r"C:\f"));
+    fs.insert_dir("C:/f", vec![dir("sub"), file("a.txt", 1)]);
+    fs.insert_dir("C:/f/sub", vec![file("b.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/f");
+    wait_until(cx, &view, "load", loaded("C:/f"));
     let flash = |cx: &mut VisualTestContext| view.update(cx, |v, _| v.refresh_flash_for_test());
     assert_eq!(flash(cx), (0, false), "opening a folder shows no refresh");
 
@@ -336,9 +336,9 @@ fn a_refresh_fades_the_list_in_when_it_lands(cx: &mut TestAppContext) {
     );
 
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\f\sub"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/f/sub"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "sub", loaded(r"C:\f\sub"));
+    wait_until(cx, &view, "sub", loaded("C:/f/sub"));
     assert_eq!(flash(cx).0, 1, "another folder opening is no refresh");
 }
 
@@ -347,9 +347,9 @@ fn a_refresh_fades_the_list_in_when_it_lands(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_refresh_without_animations_tints_the_button_for_a_moment(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\t");
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/t");
+    wait_until(cx, &view, "load", loaded("C:/t"));
     assert!(!view.update(cx, |v, _| v.refresh_tinted()));
 
     cx.simulate_keystrokes("f5");

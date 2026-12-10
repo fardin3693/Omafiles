@@ -63,7 +63,7 @@ fn wait_level(view: &Entity<Explorer>, cx: &mut VisualTestContext, at: usize, wa
 #[gpui::test]
 fn a_submenu_filled_when_opened_lists_and_runs_its_items(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.lazy_submenus.lock() = vec![
         (
@@ -78,8 +78,8 @@ fn a_submenu_filled_when_opened_lists_and_runs_its_items(cx: &mut TestAppContext
     ];
     let (open_gate, gate) = flume::unbounded();
     *shell.fill_gate.lock() = Some(gate);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
 
     let session = into_more_options(&view, cx);
     // Empty space: Arke's menu has no Open or Copy, so Windows' stay.
@@ -154,13 +154,13 @@ fn a_submenu_filled_when_opened_lists_and_runs_its_items(cx: &mut TestAppContext
 #[gpui::test]
 fn a_submenu_filled_after_the_menu_closed_is_dropped(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.lazy_submenus.lock() = vec![("Give access to".into(), vec![item(30, "Remove access")])];
     let (open_gate, gate) = flume::unbounded();
     *shell.fill_gate.lock() = Some(gate);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let session = into_more_options(&view, cx);
     cx.simulate_keystrokes("up right");
     cx.simulate_keystrokes("escape escape escape");
@@ -227,10 +227,10 @@ fn wait_pinned(view: &Entity<Explorer>, cx: &mut VisualTestContext, label: &str)
 #[gpui::test]
 fn a_submenu_filled_on_opening_inside_another_fills_too(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = nested_shell();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let session = into_more_options(&view, cx);
     // Up twice from the top wraps to "Outer" (the last two rows are Outer, Inner).
     cx.simulate_keystrokes("up up right");
@@ -251,14 +251,14 @@ fn a_submenu_filled_on_opening_inside_another_fills_too(cx: &mut TestAppContext)
 fn hovering_fills_only_the_submenu_that_opens(cx: &mut TestAppContext) {
     use gpui::Modifiers;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.lazy_submenus.lock() = vec![
         ("Give access to".into(), vec![item(30, "Remove access")]),
         ("Nothing inside".into(), Vec::new()),
     ];
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let session = into_more_options(&view, cx);
     cx.run_until_parked();
     let rows = level(&view, cx, 1).1;
@@ -306,10 +306,10 @@ fn hovering_fills_only_the_submenu_that_opens(cx: &mut TestAppContext) {
 #[gpui::test]
 fn commands_pinned_inside_submenus_filled_on_opening_show_up_top(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = nested_shell();
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
 
     // Pinned from the filled submenu, as with the pin button.
     let session = into_more_options(&view, cx);
@@ -356,13 +356,13 @@ fn commands_pinned_inside_submenus_filled_on_opening_show_up_top(cx: &mut TestAp
 #[gpui::test]
 fn a_command_runs_while_a_submenu_is_still_filling(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/p", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     *shell.lazy_submenus.lock() = vec![("Give access to".into(), vec![item(30, "Remove access")])];
     let (open_gate, gate) = flume::unbounded();
     *shell.fill_gate.lock() = Some(gate);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let session = into_more_options(&view, cx);
     // "Give access to" opens and stays "Loading…" (its fill is held up).
     cx.simulate_keystrokes("up right");

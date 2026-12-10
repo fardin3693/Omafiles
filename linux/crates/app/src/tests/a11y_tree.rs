@@ -125,21 +125,21 @@ fn window_following(
             .update(cx, |s, cx| s.update(|st| st.sidebar_follow = follow, cx));
     });
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("w")]);
-    fs.insert_many(r"C:\w", 3);
+    fs.insert_dir("C:/", vec![dir("w")]);
+    fs.insert_many("C:/w", 3);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(crate::shell::Place {
         label: "Local Disk (C:)".to_owned(),
-        path: PathBuf::from(r"C:\"),
+        path: PathBuf::from("C:/"),
         kind: crate::shell::PlaceKind::Drive {
             remote: false,
             space: None,
         },
     });
-    let (ws, cx) = setup_workspace_with(cx, fs, shell, r"C:\w");
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/w");
     let first = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &first, "load", |v| {
-        loaded(r"C:\w")(v) && v.places.len() > 1
+        loaded("C:/w")(v) && v.places.len() > 1
     });
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     cx.simulate_a11y_activation();
@@ -540,7 +540,7 @@ fn a_pinned_drive_is_named_like_the_drive(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.pinned = vec![PathBuf::from(r"C:\")], cx);
+            s.update(|st| st.pinned = vec![PathBuf::from("C:/")], cx);
         });
     });
     let t = tree(cx);
@@ -548,7 +548,7 @@ fn a_pinned_drive_is_named_like_the_drive(cx: &mut TestAppContext) {
         .filter(|n| role(n) == "TreeItem")
         .map(label)
         .collect();
-    assert!(!rows.contains(&r"C:\"), "{rows:?}");
+    assert!(!rows.contains(&"C:/"), "{rows:?}");
     assert_eq!(
         rows.iter().filter(|l| **l == "Local Disk (C:)").count(),
         2,
@@ -651,7 +651,7 @@ fn sidebar_tree_rows_sit_under_their_parent(cx: &mut TestAppContext) {
 fn a_folder_shows_the_name_its_desktop_ini_gives(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\u",
+        "C:/u",
         vec![
             Entry::new("Documents", EntryKind::Dir, 0, None, 0x1),
             Entry::new("Plain", EntryKind::Dir, 0, None, 0),
@@ -663,11 +663,11 @@ fn a_folder_shows_the_name_its_desktop_ini_gives(cx: &mut TestAppContext) {
         bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
         bytes
     };
-    fs.set_content(r"C:\u\Documents\desktop.ini", ini("Dokumente"));
-    fs.set_content(r"C:\u\Plain\desktop.ini", ini("Not read"));
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\u");
+    fs.set_content("C:/u/Documents/desktop.ini", ini("Dokumente"));
+    fs.set_content("C:/u/Plain/desktop.ini", ini("Not read"));
+    let (ws, cx) = setup_workspace(cx, fs, "C:/u");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\u"));
+    wait_until(cx, &view, "load", loaded("C:/u"));
     cx.simulate_a11y_activation();
     let deadline = Instant::now() + Duration::from_secs(10);
     let rows = loop {
@@ -717,11 +717,11 @@ fn the_context_menu_tells_its_highlighted_row(cx: &mut TestAppContext) {
 fn the_similar_results_row_reads_as_the_focused_item(cx: &mut TestAppContext) {
     use crate::explorer::similar::SimilarRow;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\k", vec![dir("sub"), file("notes.txt", 1)]);
-    fs.insert_dir(r"C:\k\sub", vec![file("n_o_t_e_s.md", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), r"C:\k");
+    fs.insert_dir("C:/k", vec![dir("sub"), file("notes.txt", 1)]);
+    fs.insert_dir("C:/k/sub", vec![file("n_o_t_e_s.md", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), "C:/k");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    wait_until(cx, &view, "load", loaded("C:/k"));
     cx.simulate_a11y_activation();
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("notes");
@@ -1353,7 +1353,7 @@ fn a_favorite_that_is_the_current_folder_is_the_selected_row(cx: &mut TestAppCon
     let (_ws, cx) = window(cx);
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.pinned = vec![PathBuf::from(r"C:\w")], cx);
+            s.update(|st| st.pinned = vec![PathBuf::from("C:/w")], cx);
         });
     });
     cx.run_until_parked();
@@ -1405,7 +1405,7 @@ fn home_cards_are_named_and_read_as_the_keyboard_moves(cx: &mut TestAppContext) 
     let (_ws, cx) = window(cx);
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.favorites = Some(vec![PathBuf::from(r"C:\w")]), cx);
+            s.update(|st| st.favorites = Some(vec![PathBuf::from("C:/w")]), cx);
         });
     });
     open_home(cx, false);
@@ -1436,7 +1436,7 @@ fn tab_from_the_first_home_card_walks_on(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.favorites = Some(vec![PathBuf::from(r"C:\w")]), cx);
+            s.update(|st| st.favorites = Some(vec![PathBuf::from("C:/w")]), cx);
         });
     });
     open_home(cx, false);
@@ -1876,7 +1876,7 @@ fn the_view_options_flyout_works_from_the_keyboard(cx: &mut TestAppContext) {
 fn home_on_the_first_card(cx: &mut VisualTestContext) {
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.favorites = Some(vec![PathBuf::from(r"C:\w")]), cx);
+            s.update(|st| st.favorites = Some(vec![PathBuf::from("C:/w")]), cx);
         });
     });
     open_home(cx, false);
@@ -2010,7 +2010,7 @@ fn a_favorite_on_home_is_renamed_with_the_sidebar_collapsed(cx: &mut TestAppCont
         crate::settings::SettingsStore::global(cx)
             .read(cx)
             .settings
-            .favorite_name(Path::new(r"C:\w"))
+            .favorite_name(Path::new("C:/w"))
             .map(str::to_owned)
     });
     assert_eq!(name.as_deref(), Some("work"));
@@ -2052,7 +2052,7 @@ fn a_favorite_on_home_is_renamed_with_the_sidebar_collapsed(cx: &mut TestAppCont
     let (name, folded) = cx.update(|_, cx| {
         let st = &crate::settings::SettingsStore::global(cx).read(cx).settings;
         (
-            st.favorite_name(Path::new(r"C:\w")).map(str::to_owned),
+            st.favorite_name(Path::new("C:/w")).map(str::to_owned),
             st.is_collapsed(crate::settings::SidebarSection::Favorites),
         )
     });
@@ -2496,7 +2496,7 @@ fn the_sign_in_dialog_has_the_keyboard(cx: &mut TestAppContext) {
         ws.update(cx, |ws, cx| {
             ws.open_net_dialog(
                 NetDialogKind::Login {
-                    share: PathBuf::from(r"\\server\share"),
+                    share: PathBuf::from("//server/share"),
                 },
                 None,
                 window,
@@ -2518,10 +2518,10 @@ fn the_sign_in_dialog_has_the_keyboard(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_page_of_a_folder_that_cant_be_opened_has_the_keyboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("w")]);
-    fs.insert_dir(r"C:\w", Vec::new());
+    fs.insert_dir("C:/", vec![dir("w")]);
+    fs.insert_dir("C:/w", Vec::new());
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), shell, r"C:\w\gone");
+    let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), shell, "C:/w/gone");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "the failure", |v| v.failed.is_some());
     cx.simulate_a11y_activation();
@@ -2547,10 +2547,10 @@ fn the_page_of_a_folder_that_cant_be_opened_has_the_keyboard(cx: &mut TestAppCon
     assert_eq!(focused(&tree(cx)), ("Button".to_owned(), retry));
 
     // Retry once the folder is there: it opens and the list has the keyboard.
-    fs.insert_dir(r"C:\w", vec![dir("gone")]);
-    fs.insert_dir(r"C:\w\gone", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/w", vec![dir("gone")]);
+    fs.insert_dir("C:/w/gone", vec![file("a.txt", 1)]);
     cx.simulate_keystrokes("enter");
-    wait_until(cx, &view, "load", loaded(r"C:\w\gone"));
+    wait_until(cx, &view, "load", loaded("C:/w/gone"));
     cx.run_until_parked();
     let on = focused(&tree(cx));
     assert!(

@@ -38,10 +38,10 @@ fn single_click_without_pointing(cx: &TestAppContext) {
 fn closing_the_last_tab_can_open_home(cx: &mut TestAppContext) {
     assert_eq!(Settings::default().last_tab, LastTabAction::CloseWindow);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(|st| st.last_tab = LastTabAction::Home, cx);
@@ -67,11 +67,11 @@ fn closing_the_last_tab_can_open_home(cx: &mut TestAppContext) {
 fn resting_on_an_item_selects_it_in_single_click_mode(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\o",
+        "C:/o",
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\o");
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/o");
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let over = |n: f32| point(bounds.left() + px(60.), bounds.top() + row * (n + 0.5));
@@ -126,11 +126,11 @@ fn resting_on_an_item_selects_it_in_single_click_mode(cx: &mut TestAppContext) {
 fn an_open_menu_keeps_the_selection_it_was_opened_on(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\o",
+        "C:/o",
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\o");
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/o");
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.run_until_parked();
     single_click(true, cx);
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
@@ -176,16 +176,16 @@ fn an_open_menu_keeps_the_selection_it_was_opened_on(cx: &mut TestAppContext) {
 #[gpui::test]
 fn home_hides_recent_files_when_windows_does(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.recent.lock().push(crate::home::RecentFile {
-        path: PathBuf::from(r"C:\docs\x.txt"),
+        path: PathBuf::from("C:/docs/x.txt"),
         used: SystemTime::now(),
     });
     shell
         .recent_off
         .store(true, std::sync::atomic::Ordering::Relaxed);
-    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\t");
+    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/t");
     screen::connect(cx);
     open_home(cx, false);
     let heading = |screen: &screen::Screen, title: &str| {
@@ -219,10 +219,10 @@ fn ctrl_f_opens_the_search_box_in_the_default_scope(cx: &mut TestAppContext) {
     use crate::explorer::scope::Scope;
     assert_eq!(Settings::default().search_default, Scope::Here);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     let scope = |cx: &mut VisualTestContext| view.update(cx, |v, _| v.scope());
 
     cx.dispatch_action(FocusFilter);
@@ -263,10 +263,10 @@ fn set_search_default(wanted: crate::explorer::scope::Scope, cx: &mut VisualTest
 fn clicking_the_search_box_starts_on_the_default_scope(cx: &mut TestAppContext) {
     use crate::explorer::scope::Scope;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_dir("C:/t", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     cx.simulate_resize(gpui::size(px(1400.), px(800.)));
     cx.run_until_parked();
     let scope = |cx: &mut VisualTestContext| view.update(cx, |v, _| v.scope());

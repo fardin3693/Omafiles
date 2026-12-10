@@ -7,9 +7,9 @@ use gpui::{Bounds, Modifiers, MouseButton, Pixels, point, px, size};
 
 use super::*;
 
-const DIR: &str = r"C:\chip";
-const OTHER: &str = r"C:\other";
-const LONG: &str = r"C:\long";
+const DIR: &str = "C:/chip";
+const OTHER: &str = "C:/other";
+const LONG: &str = "C:/long";
 
 fn settle(cx: &mut VisualTestContext) {
     for _ in 0..4 {

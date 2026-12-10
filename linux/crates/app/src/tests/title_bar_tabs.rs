@@ -12,8 +12,8 @@ use crate::settings::{NavPlace, TabLayout, TabStripPlace};
 use crate::theme;
 use gpui::Focusable as _;
 
-const DEEP: &str = r"C:\top1\projects\clients\acme\reports";
-const OTHER: &str = r"C:\other";
+const DEEP: &str = "C:/top1/projects/clients/acme/reports";
+const OTHER: &str = "C:/other";
 
 fn settle(cx: &mut VisualTestContext) {
     for _ in 0..4 {
@@ -115,7 +115,7 @@ const TABS: usize = 8;
 
 /// The folder of the `i`th tab [`open_tabs`] opens.
 fn tab_folder(i: usize) -> String {
-    format!(r"C:\tabs\tab{i}")
+    format!("C:/tabs/tab{i}")
 }
 
 /// Opens tabs on `count` more folders (at most [`TABS`]).

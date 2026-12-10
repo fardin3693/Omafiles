@@ -129,7 +129,7 @@ fn assert_drawn_inside(cx: &mut VisualTestContext, ix: usize) -> gpui::Bounds<gp
 #[gpui::test]
 fn one_long_line_scrolls_to_its_end(cx: &mut TestAppContext) {
     let body = format!("[{}1]", r#"{"id":12,"name":"cat"},"#.repeat(2_600));
-    let (view, cx) = previewed(cx, r"C:\j", "cats.json", body.clone());
+    let (view, cx) = previewed(cx, "C:/j", "cats.json", body.clone());
     let frame = cx.debug_bounds("preview-text").expect("the text is drawn");
     let line = line_bounds(cx, 0).expect("the line is drawn");
     assert!(
@@ -154,7 +154,7 @@ fn a_byte_table_header_lays_out_only_the_rows_on_screen(cx: &mut TestAppContext)
         "0xFF,".repeat(42_800)
     );
     assert!(body.len() > 214_000);
-    let (view, cx) = previewed(cx, r"C:\h", "table.h", body);
+    let (view, cx) = previewed(cx, "C:/h", "table.h", body);
     let frame = cx.debug_bounds("preview-text").expect("the text is drawn");
     let line = line_bounds(cx, 3).expect("the long line is drawn");
     assert!(
@@ -173,7 +173,7 @@ fn a_byte_table_header_lays_out_only_the_rows_on_screen(cx: &mut TestAppContext)
 #[gpui::test]
 fn a_large_log_lays_out_only_the_lines_on_screen(cx: &mut TestAppContext) {
     const LINES: usize = 200_000;
-    let (view, cx) = previewed(cx, r"C:\big", "app.log", numbered(LINES));
+    let (view, cx) = previewed(cx, "C:/big", "app.log", numbered(LINES));
     // Only the head is read until the view comes near its end.
     let (head, indexed) = view.update(cx, |v, cx| text_state(v, cx)).expect("text");
     assert!(!indexed);
@@ -219,7 +219,7 @@ fn a_large_table_reaches_its_last_row_unwrapped(cx: &mut TestAppContext) {
     });
     let long = "x".repeat(2000);
     body.push_str(&long);
-    let (view, cx) = previewed(cx, r"C:\tab", "data.csv", body);
+    let (view, cx) = previewed(cx, "C:/tab", "data.csv", body);
     let built = rows_of_a_frame(cx, &view);
     assert!(built > 0 && built < ON_SCREEN_MAX, "{built} rows");
 
@@ -250,7 +250,7 @@ fn long_lines_wrap_in_a_large_text(cx: &mut TestAppContext) {
         })
         .collect::<Vec<_>>()
         .join("\n");
-    let (view, cx) = previewed(cx, r"C:\wrap", "notes.txt", body);
+    let (view, cx) = previewed(cx, "C:/wrap", "notes.txt", body);
     let short = line_bounds(cx, 0).expect("line 1 is drawn");
     let wrapped = line_bounds(cx, 1).expect("line 2 is drawn");
     assert!(

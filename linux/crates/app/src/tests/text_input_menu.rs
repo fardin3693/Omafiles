@@ -8,11 +8,11 @@ use crate::text_input::{EditCommand, TextInput};
 fn rename_setup(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        Path::new(r"C:\r"),
+        Path::new("C:/r"),
         vec![file("report.docx", 1), file("a.txt", 1)],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(700.)));
     cx.run_until_parked();
     (view, cx)
@@ -217,7 +217,7 @@ fn a_click_on_the_address_bar_then_ctrl_c_copies_it(cx: &mut TestAppContext) {
     assert!(super::path_bar::editing_path(cx));
     cx.simulate_keystrokes("ctrl-c");
     cx.run_until_parked();
-    assert_eq!(clipboard(cx).as_deref(), Some(r"C:\r"));
+    assert_eq!(clipboard(cx).as_deref(), Some("C:/r"));
 }
 
 /// The address bar: its own menu while showing the breadcrumbs, the edit menu while typing.
@@ -259,7 +259,7 @@ fn address_bar_edit_menu_only_while_editing(cx: &mut TestAppContext) {
     click_item(E::Undo, cx);
     assert_eq!(
         text(&input, cx),
-        r"C:\r",
+        "C:/r",
         "back to the address it started with"
     );
     assert!(super::path_bar::editing_path(cx), "still editing");
@@ -366,10 +366,10 @@ fn right_click_on_the_empty_search_box_gives_a_working_edit_menu(cx: &mut TestAp
 fn settings_field_edit_menu_from_the_keyboard(cx: &mut TestAppContext) {
     use EditCommand as E;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -639,19 +639,19 @@ fn the_search_box_holding_a_query_takes_clicks_like_a_text_box(cx: &mut TestAppC
 #[gpui::test]
 fn a_tab_completed_path_can_be_undone(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![dir("Docs"), dir("Downloads")]);
-    fs.insert_many(r"C:\p\Docs", 1);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_dir("C:/p", vec![dir("Docs"), dir("Downloads")]);
+    fs.insert_many("C:/p/Docs", 1);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_keystrokes("ctrl-l");
-    cx.simulate_input(r"C:\p\do");
+    cx.simulate_input("C:/p/do");
     wait_until(cx, &view, "suggestions", |v| {
         v.suggestion_names() == ["Docs", "Downloads"]
     });
     cx.simulate_keystrokes("down tab");
-    assert_eq!(view.update(cx, |v, cx| v.path_text(cx)), r"C:\p\Docs\");
+    assert_eq!(view.update(cx, |v, cx| v.path_text(cx)), "C:/p/Docs/");
     cx.simulate_keystrokes("ctrl-z");
-    assert_eq!(view.update(cx, |v, cx| v.path_text(cx)), r"C:\p\do");
+    assert_eq!(view.update(cx, |v, cx| v.path_text(cx)), "C:/p/do");
     assert!(super::path_bar::editing_path(cx));
 }
 
@@ -663,24 +663,24 @@ fn ctrl_moves_selects_and_erases_by_word(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("ctrl-l");
     let input = path_input(&view, cx);
     cx.simulate_keystrokes("ctrl-a");
-    cx.simulate_input(r"C:\Users\me\report.final.docx");
+    cx.simulate_input("C:/Users/me/report.final.docx");
     cx.run_until_parked();
 
     cx.simulate_keystrokes("ctrl-backspace");
-    assert_eq!(text(&input, cx), r"C:\Users\me\report.final.");
+    assert_eq!(text(&input, cx), "C:/Users/me/report.final.");
     cx.simulate_keystrokes("ctrl-backspace ctrl-backspace");
-    assert_eq!(text(&input, cx), r"C:\Users\me\");
+    assert_eq!(text(&input, cx), "C:/Users/me/");
 
     // Ctrl+Right goes to the start of the next word; with Shift it selects up to there.
     cx.simulate_keystrokes("home ctrl-right ctrl-shift-right");
     cx.simulate_input(r"Docs\");
     cx.run_until_parked();
-    assert_eq!(text(&input, cx), r"C:\Docs\me\");
+    assert_eq!(text(&input, cx), "C:/Docs/me/");
 
     cx.simulate_keystrokes("end ctrl-left ctrl-shift-left");
     cx.simulate_input("x");
     cx.run_until_parked();
-    assert_eq!(text(&input, cx), r"C:\xme\");
+    assert_eq!(text(&input, cx), "C:/xme/");
 
     cx.simulate_keystrokes("home ctrl-delete");
     assert_eq!(text(&input, cx), r"xme\");
@@ -696,7 +696,7 @@ fn double_click_selects_a_word(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("ctrl-l");
     let input = path_input(&view, cx);
     cx.simulate_keystrokes("ctrl-a");
-    cx.simulate_input(r"C:\Users\me\report.docx");
+    cx.simulate_input("C:/Users/me/report.docx");
     cx.run_until_parked();
     let bounds = input.read_with(cx, |i, _| i.bounds_for_test()).unwrap();
     // Past the end of the text: the last word.
@@ -729,7 +729,7 @@ fn double_click_selects_a_word(cx: &mut TestAppContext) {
     clicks(2, cx);
     assert_eq!(selected(cx), "docx");
     clicks(3, cx);
-    assert_eq!(selected(cx), r"C:\Users\me\report.docx");
+    assert_eq!(selected(cx), "C:/Users/me/report.docx");
 }
 
 #[test]

@@ -7,16 +7,16 @@ use super::*;
 #[gpui::test]
 fn hung_network_share_never_blocks_ui(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 3);
-    fs.insert_many(r"C:\other", 5);
-    fs.insert_many(r"\\dead\share", 10);
-    fs.hang(r"\\dead\share");
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\home");
-    wait_until(cx, &view, "load C:\\home", loaded(r"C:\home"));
+    fs.insert_many("C:/home", 3);
+    fs.insert_many("C:/other", 5);
+    fs.insert_many("//dead/share", 10);
+    fs.hang("//dead/share");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/home");
+    wait_until(cx, &view, "load C:\\home", loaded("C:/home"));
 
     let t = Instant::now();
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"\\dead\share"), NavKind::New, cx);
+        v.navigate(PathBuf::from("//dead/share"), NavKind::New, cx);
     });
     cx.run_until_parked();
     assert!(
@@ -33,9 +33,9 @@ fn hung_network_share_never_blocks_ui(cx: &mut TestAppContext) {
     cx.executor().advance_clock(Duration::from_millis(200));
     cx.run_until_parked();
     view.update(cx, |v, cx| {
-        assert_eq!(v.display_path(), Some(Path::new(r"\\dead\share")));
+        assert_eq!(v.display_path(), Some(Path::new("//dead/share")));
         assert!(v.show_loading, "loading state should show");
-        assert_eq!(v.current_path(), Some(Path::new(r"C:\home")));
+        assert_eq!(v.current_path(), Some(Path::new("C:/home")));
         // The bar doesn't give C:\home's item count as the share's.
         assert_eq!(v.info_parts(cx), [t!("info.loading").into_owned()]);
     });
@@ -44,9 +44,9 @@ fn hung_network_share_never_blocks_ui(cx: &mut TestAppContext) {
     cx.dispatch_action(FocusPathBar);
     cx.run_until_parked();
     assert!(super::path_bar::editing_path(cx));
-    cx.simulate_input(r"C:\other");
+    cx.simulate_input("C:/other");
     cx.simulate_keystrokes("enter");
-    wait_until(cx, &view, "load C:\\other", loaded(r"C:\other"));
+    wait_until(cx, &view, "load C:\\other", loaded("C:/other"));
     view.update(cx, |v, _| {
         assert_eq!(names(v).len(), 5);
         assert!(!v.show_loading);
@@ -58,12 +58,12 @@ fn hung_network_share_never_blocks_ui(cx: &mut TestAppContext) {
     std::thread::sleep(Duration::from_millis(50));
     cx.run_until_parked();
     view.update(cx, |v, _| {
-        assert_eq!(v.current_path(), Some(Path::new(r"C:\other")));
+        assert_eq!(v.current_path(), Some(Path::new("C:/other")));
         assert_eq!(
             v.history
                 .back_target()
                 .and_then(arke_core::Location::as_folder),
-            Some(Path::new(r"C:\home"))
+            Some(Path::new("C:/home"))
         );
     });
 }
@@ -72,7 +72,7 @@ fn hung_network_share_never_blocks_ui(cx: &mut TestAppContext) {
 fn keyboard_navigation_typeahead_and_history(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\root",
+        "C:/root",
         vec![
             dir("docs"),
             file("alpha.txt", 1),
@@ -80,9 +80,9 @@ fn keyboard_navigation_typeahead_and_history(cx: &mut TestAppContext) {
             file("bravo.txt", 1),
         ],
     );
-    fs.insert_dir(r"C:\root\docs", vec![file("inner.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\root");
-    wait_until(cx, &view, "load C:\\root", loaded(r"C:\root"));
+    fs.insert_dir("C:/root/docs", vec![file("inner.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/root");
+    wait_until(cx, &view, "load C:\\root", loaded("C:/root"));
     assert_eq!(
         view.update(cx, |v, _| names(v)),
         ["docs", "alpha.txt", "beta.txt", "bravo.txt"]
@@ -102,27 +102,27 @@ fn keyboard_navigation_typeahead_and_history(cx: &mut TestAppContext) {
     );
 
     cx.simulate_keystrokes("home enter");
-    wait_until(cx, &view, "enter docs", loaded(r"C:\root\docs"));
+    wait_until(cx, &view, "enter docs", loaded("C:/root/docs"));
 
     // Backspace goes up and selects the folder we came from.
     cx.simulate_keystrokes("backspace");
-    wait_until(cx, &view, "back to root", loaded(r"C:\root"));
+    wait_until(cx, &view, "back to root", loaded("C:/root"));
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
         Some("docs")
     );
 
     cx.simulate_keystrokes("alt-left");
-    wait_until(cx, &view, "back to docs", loaded(r"C:\root\docs"));
+    wait_until(cx, &view, "back to docs", loaded("C:/root/docs"));
     cx.simulate_keystrokes("alt-right");
-    wait_until(cx, &view, "forward to root", loaded(r"C:\root"));
+    wait_until(cx, &view, "forward to root", loaded("C:/root"));
 
     // The Browser Back and Forward keys (and what gesture software sends for them, which the
     // window delivers as the same keys) go back and forward too (#472).
     cx.simulate_keystrokes("back");
-    wait_until(cx, &view, "browser back to docs", loaded(r"C:\root\docs"));
+    wait_until(cx, &view, "browser back to docs", loaded("C:/root/docs"));
     cx.simulate_keystrokes("forward");
-    wait_until(cx, &view, "browser forward to root", loaded(r"C:\root"));
+    wait_until(cx, &view, "browser forward to root", loaded("C:/root"));
 }
 
 /// The list takes text input for input methods; a letter typed without one is still taken once,
@@ -132,15 +132,15 @@ fn keyboard_navigation_typeahead_and_history(cx: &mut TestAppContext) {
 fn a_typed_letter_counts_once(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\once",
+        "C:/once",
         vec![
             file("alpha.txt", 1),
             file("beta.txt", 1),
             file("bravo.txt", 1),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\once");
-    wait_until(cx, &view, "load", loaded(r"C:\once"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/once");
+    wait_until(cx, &view, "load", loaded("C:/once"));
     cx.simulate_keystrokes("b");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
@@ -155,11 +155,11 @@ fn a_space_typed_as_a_character_opens_quick_look(cx: &mut TestAppContext) {
     use gpui::EntityInputHandler as _;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\remote",
+        "C:/remote",
         vec![file("a b.txt", 1), file("a c.txt", 1), file("notes.txt", 1)],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\remote");
-    wait_until(cx, &view, "load", loaded(r"C:\remote"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/remote");
+    wait_until(cx, &view, "load", loaded("C:/remote"));
     cx.simulate_keystrokes("down");
     let space = |cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
@@ -193,7 +193,7 @@ fn an_input_method_selects_on_commit(cx: &mut TestAppContext) {
     use gpui::EntityInputHandler as _;
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\ime",
+        "C:/ime",
         vec![
             file("alpha.txt", 1),
             file("beta.txt", 1),
@@ -201,8 +201,8 @@ fn an_input_method_selects_on_commit(cx: &mut TestAppContext) {
             file("\u{7167}\u{7247}.jpg", 1),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\ime");
-    wait_until(cx, &view, "load", loaded(r"C:\ime"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/ime");
+    wait_until(cx, &view, "load", loaded("C:/ime"));
     cx.simulate_keystrokes("down");
     assert_eq!(view.update(cx, |v, _| v.cursor), Some(0));
     assert_eq!(
@@ -269,15 +269,15 @@ fn an_input_method_selects_on_commit(cx: &mut TestAppContext) {
 fn a_character_the_keys_leave_reaches_type_ahead(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\altgr",
+        "C:/altgr",
         vec![
             file("alpha.txt", 1),
             file("\u{142}\u{f3}d\u{17a}.txt", 1),
             file("zeta.txt", 1),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\altgr");
-    wait_until(cx, &view, "load", loaded(r"C:\altgr"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/altgr");
+    wait_until(cx, &view, "load", loaded("C:/altgr"));
     cx.simulate_keystrokes("ctrl-alt-l->\u{142}");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
@@ -289,11 +289,11 @@ fn a_character_the_keys_leave_reaches_type_ahead(cx: &mut TestAppContext) {
 fn sorting_happens_in_background_and_keeps_selection(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\s",
+        "C:/s",
         vec![file("a.txt", 30), file("b.txt", 10), file("c.txt", 20)],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\s");
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/s");
+    wait_until(cx, &view, "load", loaded("C:/s"));
     cx.simulate_keystrokes("a");
     assert_eq!(
         view.update(cx, |v, _| selected_name(v)).as_deref(),
@@ -314,10 +314,10 @@ fn sorting_happens_in_background_and_keeps_selection(cx: &mut TestAppContext) {
 #[gpui::test]
 fn watcher_changes_update_list_incrementally(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\w");
+    let dir_path = Path::new("C:/w");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("c.txt", 1)]);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\w");
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/w");
+    wait_until(cx, &view, "load", loaded("C:/w"));
     let deadline = Instant::now() + Duration::from_secs(20);
     while fs.watcher_count(dir_path) == 0 {
         assert!(Instant::now() < deadline, "watcher did not start");
@@ -343,10 +343,10 @@ fn watcher_changes_update_list_incrementally(cx: &mut TestAppContext) {
 #[gpui::test]
 fn lost_watch_changes_relist_the_folder(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\x");
+    let dir_path = Path::new("C:/x");
     fs.insert_many(dir_path, 3);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     let watching = |fs: &FakeFs| {
         let deadline = Instant::now() + Duration::from_secs(20);
         while fs.watcher_count(dir_path) == 0 {
@@ -373,10 +373,10 @@ fn lost_watch_changes_relist_the_folder(cx: &mut TestAppContext) {
 #[gpui::test]
 fn many_changes_in_a_large_folder_merge_without_relisting(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let big = Path::new(r"C:\big");
+    let big = Path::new("C:/big");
     fs.insert_many(big, 100_000);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\big");
-    wait_until(cx, &view, "load", loaded(r"C:\big"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/big");
+    wait_until(cx, &view, "load", loaded("C:/big"));
     let deadline = Instant::now() + Duration::from_secs(20);
     while fs.watcher_count(big) == 0 {
         assert!(Instant::now() < deadline, "watcher did not start");
@@ -424,15 +424,15 @@ fn many_changes_in_a_large_folder_merge_without_relisting(cx: &mut TestAppContex
 #[gpui::test]
 fn failed_navigation_keeps_current_directory(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 2);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\home");
-    wait_until(cx, &view, "load", loaded(r"C:\home"));
+    fs.insert_many("C:/home", 2);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/home");
+    wait_until(cx, &view, "load", loaded("C:/home"));
 
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\missing"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/missing"), NavKind::New, cx);
     });
     wait_until(cx, &view, "error shown", |v| v.error.is_some());
-    wait_until(cx, &view, "back in the original folder", loaded(r"C:\home"));
+    wait_until(cx, &view, "back in the original folder", loaded("C:/home"));
     view.update(cx, |v, _| {
         assert_eq!(names(v).len(), 2);
         assert!(
@@ -442,7 +442,7 @@ fn failed_navigation_keeps_current_directory(cx: &mut TestAppContext) {
     });
     // The watcher should restart.
     let deadline = Instant::now() + Duration::from_secs(20);
-    while fs.watcher_count(Path::new(r"C:\home")) == 0 {
+    while fs.watcher_count(Path::new("C:/home")) == 0 {
         assert!(Instant::now() < deadline, "watcher did not restart");
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -451,10 +451,10 @@ fn failed_navigation_keeps_current_directory(cx: &mut TestAppContext) {
 #[gpui::test]
 fn opening_files_and_loading_places_run_off_ui_thread(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\home", vec![file("readme.md", 1)]);
+    fs.insert_dir("C:/home", vec![file("readme.md", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\home");
-    wait_until(cx, &view, "load", loaded(r"C:\home"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/home");
+    wait_until(cx, &view, "load", loaded("C:/home"));
     wait_until(cx, &view, "sidebar", |v| !v.places.is_empty());
 
     cx.simulate_keystrokes("down enter");
@@ -465,7 +465,7 @@ fn opening_files_and_loading_places_run_off_ui_thread(cx: &mut TestAppContext) {
     }
     assert_eq!(
         shell.opened.lock().as_slice(),
-        [PathBuf::from(r"C:\home\readme.md")]
+        [PathBuf::from("C:/home/readme.md")]
     );
 }
 
@@ -473,10 +473,10 @@ fn opening_files_and_loading_places_run_off_ui_thread(cx: &mut TestAppContext) {
 #[gpui::test]
 fn opened_files_carry_the_view_sort(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\home", vec![file("a.png", 1), file("b.png", 2)]);
+    fs.insert_dir("C:/home", vec![file("a.png", 1), file("b.png", 2)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\home");
-    wait_until(cx, &view, "load", loaded(r"C:\home"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/home");
+    wait_until(cx, &view, "load", loaded("C:/home"));
     let spec = SortSpec::by(SortColumn::Size, false, false);
     view.update(cx, |v, cx| v.set_sort(spec, cx));
     wait_until(cx, &view, "sorted", |v| {
@@ -487,7 +487,7 @@ fn opened_files_carry_the_view_sort(cx: &mut TestAppContext) {
     wait_shell("file opened", || !shell.opened.lock().is_empty());
     assert_eq!(
         shell.opened.lock().as_slice(),
-        [PathBuf::from(r"C:\home\b.png")]
+        [PathBuf::from("C:/home/b.png")]
     );
     assert_eq!(shell.opened_sorts.lock().as_slice(), [Some(spec)]);
 }
@@ -496,9 +496,9 @@ fn opened_files_carry_the_view_sort(cx: &mut TestAppContext) {
 #[gpui::test]
 fn large_directory_loads(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\big", 100_000);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\big");
-    wait_until(cx, &view, "load 100k items", loaded(r"C:\big"));
+    fs.insert_many("C:/big", 100_000);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/big");
+    wait_until(cx, &view, "load 100k items", loaded("C:/big"));
     assert_eq!(view.update(cx, |v, _| names(v).len()), 100_000);
     cx.simulate_keystrokes("end");
     assert_eq!(
@@ -512,7 +512,7 @@ fn large_directory_loads(cx: &mut TestAppContext) {
 fn chinese_file_names_sort_without_panic(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\zh",
+        "C:/zh",
         vec![
             file("報表_10.xlsx", 1),
             file("報告_2.docx", 1),
@@ -521,8 +521,8 @@ fn chinese_file_names_sort_without_panic(cx: &mut TestAppContext) {
             dir("專案"),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\zh");
-    wait_until(cx, &view, "load", loaded(r"C:\zh"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/zh");
+    wait_until(cx, &view, "load", loaded("C:/zh"));
     assert_eq!(
         view.update(cx, |v, _| names(v)),
         [
@@ -538,7 +538,7 @@ fn chinese_file_names_sort_without_panic(cx: &mut TestAppContext) {
 #[gpui::test]
 fn multi_select_survives_sort_and_watcher(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\m");
+    let dir_path = Path::new("C:/m");
     fs.insert_dir(
         dir_path,
         vec![
@@ -548,8 +548,8 @@ fn multi_select_survives_sort_and_watcher(cx: &mut TestAppContext) {
             file("d.txt", 10),
         ],
     );
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
 
     cx.simulate_keystrokes("down shift-down shift-down");
     assert_eq!(
@@ -605,7 +605,7 @@ fn multi_select_survives_sort_and_watcher(cx: &mut TestAppContext) {
 fn ctrl_arrows_move_the_cursor_without_selecting(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        Path::new(r"C:\c"),
+        Path::new("C:/c"),
         vec![
             file("a.txt", 1),
             file("b.txt", 1),
@@ -614,8 +614,8 @@ fn ctrl_arrows_move_the_cursor_without_selecting(cx: &mut TestAppContext) {
             file("e.txt", 1),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\c");
-    wait_until(cx, &view, "load", loaded(r"C:\c"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/c");
+    wait_until(cx, &view, "load", loaded("C:/c"));
 
     cx.simulate_keystrokes("down");
     assert_eq!(view.update(cx, |v, _| selected_names(v)), ["a.txt"]);
@@ -651,11 +651,11 @@ fn ctrl_arrows_move_the_cursor_without_selecting(cx: &mut TestAppContext) {
 #[test]
 fn profile_folder_is_named_after_the_account() {
     assert_eq!(
-        crate::platform::sys::profile_label(Path::new(r"C:\Users\alex.CONTOSO")),
+        crate::platform::sys::profile_label(Path::new("C:/Users/alex.CONTOSO")),
         "alex.CONTOSO"
     );
     assert_eq!(
-        crate::platform::sys::profile_label(Path::new(r"C:\")),
+        crate::platform::sys::profile_label(Path::new("C:/")),
         t!("place.profile")
     );
 }
@@ -665,19 +665,19 @@ fn profile_folder_is_named_after_the_account() {
 #[gpui::test]
 fn missing_start_folder_shows_error_state(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 1);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\home\missing");
+    fs.insert_many("C:/home", 1);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/home/missing");
     wait_until(cx, &view, "error page", |v| v.failed.is_some());
     view.update(cx, |v, _| {
         assert!(
             v.error.is_none(),
             "no toast when there is no folder to fall back to"
         );
-        assert_eq!(v.display_path(), Some(Path::new(r"C:\home\missing")));
+        assert_eq!(v.display_path(), Some(Path::new("C:/home/missing")));
         assert_eq!(v.tab_title().as_ref(), "missing");
     });
     cx.simulate_keystrokes("alt-up");
-    wait_until(cx, &view, "up one level", loaded(r"C:\home"));
+    wait_until(cx, &view, "up one level", loaded("C:/home"));
     assert!(view.update(cx, |v, _| v.failed.is_none()));
 }
 
@@ -686,10 +686,10 @@ fn missing_start_folder_shows_error_state(cx: &mut TestAppContext) {
 fn double_click_on_empty_space_goes_up_when_enabled(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![dir("child")]);
-    fs.insert_many(r"C:\p\child", 2);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p\child");
-    wait_until(cx, &view, "load", loaded(r"C:\p\child"));
+    fs.insert_dir("C:/p", vec![dir("child")]);
+    fs.insert_many("C:/p/child", 2);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/p/child");
+    wait_until(cx, &view, "load", loaded("C:/p/child"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     let blank = point(bounds.left() + px(200.), bounds.top() + row * 6.);
@@ -713,7 +713,7 @@ fn double_click_on_empty_space_goes_up_when_enabled(cx: &mut TestAppContext) {
     };
     double_click(cx);
     assert!(
-        view.update(cx, |v, _| loaded(r"C:\p\child")(v)),
+        view.update(cx, |v, _| loaded("C:/p/child")(v)),
         "off by default: should stay"
     );
     cx.update(|_, cx| {
@@ -721,16 +721,16 @@ fn double_click_on_empty_space_goes_up_when_enabled(cx: &mut TestAppContext) {
             .update(cx, |s, cx| s.update(|st| st.double_click_up = true, cx));
     });
     double_click(cx);
-    wait_until(cx, &view, "back up one level", loaded(r"C:\p"));
+    wait_until(cx, &view, "back up one level", loaded("C:/p"));
 }
 
 #[gpui::test]
 fn marquee_selects_rows(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\m", 6);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_many("C:/m", 6);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.run_until_parked();
     let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
     assert!(
@@ -758,9 +758,9 @@ fn marquee_selects_rows(cx: &mut TestAppContext) {
 fn details_rows_end_with_their_columns(cx: &mut TestAppContext) {
     use gpui::{Modifiers, MouseButton, point, px};
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\m", 6);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    fs.insert_many("C:/m", 6);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     cx.simulate_resize(gpui::size(px(1600.), px(800.)));
     cx.run_until_parked();
     let (bounds, row, width) = view.update(cx, |v, _| {
@@ -812,7 +812,7 @@ fn details_rows_end_with_their_columns(cx: &mut TestAppContext) {
 fn column_view_moves_with_arrows_and_lists_the_parent(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\m",
+        "C:/m",
         vec![
             dir("one"),
             dir("two"),
@@ -820,11 +820,11 @@ fn column_view_moves_with_arrows_and_lists_the_parent(cx: &mut TestAppContext) {
             file("Zeta.txt", 1),
         ],
     );
-    fs.insert_dir(r"C:\m\one", vec![dir("inner"), file("x.txt", 1)]);
-    fs.insert_many(r"C:\m\one\inner", 1);
-    fs.insert_many(r"C:\m\two", 1);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\m\one");
-    wait_until(cx, &view, "load", loaded(r"C:\m\one"));
+    fs.insert_dir("C:/m/one", vec![dir("inner"), file("x.txt", 1)]);
+    fs.insert_many("C:/m/one/inner", 1);
+    fs.insert_many("C:/m/two", 1);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/m/one");
+    wait_until(cx, &view, "load", loaded("C:/m/one"));
     // The last column is the preview, shown while the preview is on (#649).
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx)
@@ -847,9 +847,9 @@ fn column_view_moves_with_arrows_and_lists_the_parent(cx: &mut TestAppContext) {
     });
     // Right enters the folder; Left goes back up and selects it.
     cx.simulate_keystrokes("right");
-    wait_until(cx, &view, "enter", loaded(r"C:\m\one\inner"));
+    wait_until(cx, &view, "enter", loaded("C:/m/one/inner"));
     cx.simulate_keystrokes("left");
-    wait_until(cx, &view, "back up one level", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "back up one level", loaded("C:/m/one"));
     wait_until(cx, &view, "previous folder selected", |v| {
         selected_names(v) == ["inner"]
     });
@@ -862,9 +862,9 @@ fn item_checkboxes_add_to_the_selection(cx: &mut TestAppContext) {
     use crate::settings::SettingsStore;
     use gpui::{Modifiers, point, px};
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\k", 5);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    fs.insert_many("C:/k", 5);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.show_checkboxes = true, cx));
     });
@@ -908,9 +908,9 @@ fn a_marquee_in_grouped_icons_takes_the_tiles_under_it(cx: &mut TestAppContext) 
     let names: Vec<String> = (b'a'..=b'z')
         .flat_map(|c| (0..20).map(move |i| format!("{}{i:02}.txt", c as char)))
         .collect();
-    fs.insert_dir(r"C:\g", names.iter().map(|n| file(n, 1)).collect());
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\g");
-    wait_until(cx, &view, "load", loaded(r"C:\g"));
+    fs.insert_dir("C:/g", names.iter().map(|n| file(n, 1)).collect());
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/g");
+    wait_until(cx, &view, "load", loaded("C:/g"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.group_rows = true, cx));
     });
@@ -966,7 +966,7 @@ fn grouped_details_have_clickable_headers(cx: &mut TestAppContext) {
     use gpui::{Modifiers, point, px};
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\g",
+        "C:/g",
         vec![
             dir("docs"),
             file("apple.txt", 1),
@@ -974,8 +974,8 @@ fn grouped_details_have_clickable_headers(cx: &mut TestAppContext) {
             file("banana.txt", 1),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\g");
-    wait_until(cx, &view, "load", loaded(r"C:\g"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/g");
+    wait_until(cx, &view, "load", loaded("C:/g"));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.group_rows = true, cx));
     });
@@ -1004,8 +1004,8 @@ fn grouped_details_have_clickable_headers(cx: &mut TestAppContext) {
 #[gpui::test]
 fn column_chips_wrap_in_a_narrow_window(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     // Narrow, and tall enough for the Browsing page's last group.
     cx.simulate_resize(gpui::size(gpui::px(820.), gpui::px(2400.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
@@ -1039,9 +1039,9 @@ fn column_chips_wrap_in_a_narrow_window(cx: &mut TestAppContext) {
 fn narrow_window_scrolls_columns_and_squeezes_the_preview(cx: &mut TestAppContext) {
     use gpui::{ScrollDelta, ScrollEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\n", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\n");
-    wait_until(cx, &view, "load", loaded(r"C:\n"));
+    fs.insert_dir("C:/n", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/n");
+    wait_until(cx, &view, "load", loaded("C:/n"));
     view.update(cx, |v, cx| {
         v.display.preview_pane = true;
         cx.notify();
@@ -1112,19 +1112,19 @@ fn narrow_window_scrolls_columns_and_squeezes_the_preview(cx: &mut TestAppContex
 #[gpui::test]
 fn a_name_in_another_case_is_still_selected_after_navigating(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![dir("Child"), dir("other")]);
-    fs.insert_many(r"C:\p\Child", 1);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p\Child");
-    wait_until(cx, &view, "load", loaded(r"C:\p\Child"));
+    fs.insert_dir("C:/p", vec![dir("Child"), dir("other")]);
+    fs.insert_many("C:/p/Child", 1);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/p/Child");
+    wait_until(cx, &view, "load", loaded("C:/p/Child"));
     view.update(cx, |e, cx| {
         e.navigate_selecting(
-            PathBuf::from(r"C:\p"),
+            PathBuf::from("C:/p"),
             NavKind::New,
             Some("child".into()),
             cx,
         );
     });
-    wait_until(cx, &view, "up", loaded(r"C:\p"));
+    wait_until(cx, &view, "up", loaded("C:/p"));
     cx.run_until_parked();
     assert_eq!(view.update(cx, |e, _| selected_names(e)), vec!["Child"]);
     assert!(
@@ -1138,19 +1138,19 @@ fn a_name_in_another_case_is_still_selected_after_navigating(cx: &mut TestAppCon
 #[gpui::test]
 fn going_back_to_an_ancestor_selects_the_folder_on_the_way(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("b"), dir("x")]);
-    fs.insert_dir(r"C:\a\b", vec![dir("c")]);
-    fs.insert_many(r"C:\a\b\c", 1);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\a");
-    wait_until(cx, &view, "a", loaded(r"C:\a"));
+    fs.insert_dir("C:/a", vec![dir("b"), dir("x")]);
+    fs.insert_dir("C:/a/b", vec![dir("c")]);
+    fs.insert_many("C:/a/b/c", 1);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/a");
+    wait_until(cx, &view, "a", loaded("C:/a"));
     view.update(cx, |e, cx| {
-        e.navigate(PathBuf::from(r"C:\a\b\c"), NavKind::New, cx);
+        e.navigate(PathBuf::from("C:/a/b/c"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "c", loaded(r"C:\a\b\c"));
+    wait_until(cx, &view, "c", loaded("C:/a/b/c"));
     view.update_in(cx, |e, window, cx| {
         e.go_back(&crate::explorer::GoBack, window, cx);
     });
-    wait_until(cx, &view, "back", loaded(r"C:\a"));
+    wait_until(cx, &view, "back", loaded("C:/a"));
     cx.run_until_parked();
     assert_eq!(view.update(cx, |e, _| selected_names(e)), vec!["b"]);
 }
@@ -1161,7 +1161,7 @@ fn going_back_to_an_ancestor_selects_the_folder_on_the_way(cx: &mut TestAppConte
 fn a_localized_folder_sorts_jumps_and_renames_by_its_shown_name(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\u",
+        "C:/u",
         vec![
             Entry::new("Alpha", EntryKind::Dir, 0, None, 0),
             Entry::new("Beta", EntryKind::Dir, 0, None, 0),
@@ -1171,10 +1171,10 @@ fn a_localized_folder_sorts_jumps_and_renames_by_its_shown_name(cx: &mut TestApp
     let text = "[.ShellClassInfo]\r\nLocalizedResourceName=Aardvark\r\n";
     let mut ini = vec![0xFF, 0xFE];
     ini.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
-    fs.set_content(r"C:\u\Documents\desktop.ini", ini);
-    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), r"C:\u");
+    fs.set_content("C:/u/Documents/desktop.ini", ini);
+    let (view, cx) = setup(cx, fs, Arc::new(FakeShell::default()), "C:/u");
     wait_until(cx, &view, "sorted by the shown name", |v| {
-        loaded(r"C:\u")(v) && names(v) == ["Documents", "Alpha", "Beta"]
+        loaded("C:/u")(v) && names(v) == ["Documents", "Alpha", "Beta"]
     });
 
     // Typing jumps by the shown name.

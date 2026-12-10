@@ -86,7 +86,7 @@ pub(super) fn header_names(cols: &[Col]) -> Vec<String> {
 fn shift_click_adds_sort_keys(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\m",
+        "C:/m",
         vec![
             file("a.txt", 5),
             file("b.txt", 9),
@@ -94,8 +94,8 @@ fn shift_click_adds_sort_keys(cx: &mut TestAppContext) {
             file("d.jpg", 9),
         ],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     apply_prefs(cx);
 
     click_header(&view, cx, Col::Type, Modifiers::none());
@@ -111,7 +111,7 @@ fn shift_click_adds_sort_keys(cx: &mut TestAppContext) {
     let remembered = cx.update(|_, cx| {
         FolderViewStore::global(cx)
             .read(cx)
-            .peek(Path::new(r"C:\m"))
+            .peek(Path::new("C:/m"))
     });
     assert_eq!(
         remembered.and_then(|v| v.then[0]).map(|k| k.column),
@@ -135,9 +135,9 @@ fn shift_click_adds_sort_keys(cx: &mut TestAppContext) {
 #[gpui::test]
 fn dragging_a_header_reorders_columns(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\r", vec![file("a.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    fs.insert_dir("C:/r", vec![file("a.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     apply_prefs(cx);
     assert_eq!(
         header_read(cx),
@@ -180,11 +180,11 @@ fn dragging_a_header_reorders_columns(cx: &mut TestAppContext) {
 fn header_menu_toggles_columns(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\h",
+        "C:/h",
         vec![Entry::new("a.TXT", EntryKind::File, 1, None, 0x21)],
     );
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\h");
-    wait_until(cx, &view, "load", loaded(r"C:\h"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/h");
+    wait_until(cx, &view, "load", loaded("C:/h"));
     apply_prefs(cx);
     cx.update(|window, cx| {
         view.update(cx, |v, cx| {
@@ -263,9 +263,9 @@ fn saved_width(cx: &mut VisualTestContext, col: Col) -> Option<u16> {
 #[gpui::test]
 fn a_right_edge_divider_sizes_its_own_column(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\w", vec![file("a.txt", 1), file("b.txt", 2)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\w");
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    fs.insert_dir("C:/w", vec![file("a.txt", 1), file("b.txt", 2)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/w");
+    wait_until(cx, &view, "load", loaded("C:/w"));
     cx.simulate_resize(gpui::size(px(1600.), px(800.)));
     apply_prefs(cx);
     let before = columns(&view, cx);
@@ -312,9 +312,9 @@ fn a_right_edge_divider_sizes_its_own_column(cx: &mut TestAppContext) {
 fn double_clicking_a_divider_fits_the_column(cx: &mut TestAppContext) {
     let long = "a-rather-long-file-name-to-fit-the-column-to.txt";
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\f", vec![file(long, 1), file("b.txt", 2)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\f");
-    wait_until(cx, &view, "load", loaded(r"C:\f"));
+    fs.insert_dir("C:/f", vec![file(long, 1), file("b.txt", 2)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/f");
+    wait_until(cx, &view, "load", loaded("C:/f"));
     cx.simulate_resize(gpui::size(px(1600.), px(800.)));
     apply_prefs(cx);
     let double_click = |view: &Entity<Explorer>, cx: &mut VisualTestContext, col: Col| {
@@ -384,11 +384,11 @@ fn drag_preview_edge(cx: &mut VisualTestContext, dx: Pixels) {
 #[gpui::test]
 fn columns_fit_beside_the_preview_pane(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![file("a.txt", 1), file("b.txt", 2)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\p");
+    fs.insert_dir("C:/p", vec![file("a.txt", 1), file("b.txt", 2)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/p");
     cx.simulate_resize(gpui::size(px(1600.), px(900.)));
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    wait_until(cx, &view, "load", loaded("C:/p"));
     change_settings(cx, |st| {
         st.preview_pane = true;
         st.preview_width = Some(336);
@@ -460,7 +460,7 @@ fn columns_fit_beside_the_preview_pane(cx: &mut TestAppContext) {
 fn link_target_column_and_go_to_target(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\l",
+        "C:/l",
         vec![
             Entry::new("proj", EntryKind::Link { is_dir: true }, 0, None, 0x410),
             Entry::new(
@@ -473,10 +473,10 @@ fn link_target_column_and_go_to_target(cx: &mut TestAppContext) {
             file("plain.txt", 1),
         ],
     );
-    fs.insert_link(r"C:\l\proj", r"D:\code\proj");
+    fs.insert_link("C:/l/proj", r"D:\code\proj");
     fs.insert_dir(r"D:\code", vec![dir("proj"), file("other.txt", 1)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\l");
-    wait_until(cx, &view, "load", loaded(r"C:\l"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/l");
+    wait_until(cx, &view, "load", loaded("C:/l"));
     change_settings(cx, |st| st.show_link_target = true);
     // The column's text is read with its row, as a screen reader reads the other columns.
     let row_read = |cx: &mut VisualTestContext, name: &str| -> Option<String> {
@@ -541,7 +541,7 @@ fn dimensions_fs(dir: &str, shapes: &[(u32, u32)]) -> Arc<FakeFs> {
 /// off again, the column goes.
 #[gpui::test]
 fn dimensions_column_shows_picture_sizes_once_read(cx: &mut TestAppContext) {
-    let dir = r"C:\dim151a";
+    let dir = "C:/dim151a";
     let (view, cx) = setup(
         cx,
         dimensions_fs(dir, &[(400, 300), (50, 20)]),
@@ -591,7 +591,7 @@ fn dimensions_column_shows_picture_sizes_once_read(cx: &mut TestAppContext) {
 /// by file size), once every picture's header is read.
 #[gpui::test]
 fn dimensions_column_sorts_by_pixel_count(cx: &mut TestAppContext) {
-    let dir = r"C:\dim151b";
+    let dir = "C:/dim151b";
     // 90 000, 40 000 and 100 000 pixels: by width b comes first, by pixels c does.
     let (view, cx) = setup(
         cx,
@@ -617,10 +617,10 @@ fn dimensions_column_sorts_by_pixel_count(cx: &mut TestAppContext) {
 #[gpui::test]
 fn widening_a_column_past_the_pane_scrolls_the_columns(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\h", vec![file("a.txt", 1), file("b.txt", 2)]);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\h");
+    fs.insert_dir("C:/h", vec![file("a.txt", 1), file("b.txt", 2)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/h");
     cx.simulate_resize(gpui::size(px(900.), px(600.)));
-    wait_until(cx, &view, "load", loaded(r"C:\h"));
+    wait_until(cx, &view, "load", loaded("C:/h"));
     apply_prefs(cx);
     let scroll_max =
         |cx: &mut VisualTestContext| view.update(cx, |v, _| v.list_scroll_max_for_test().x);

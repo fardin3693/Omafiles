@@ -10,10 +10,10 @@ fn accent_hex_field_applies_complete_codes(cx: &mut TestAppContext) {
     use crate::settings::{Accent, SettingsStore};
     use gpui::Focusable;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::new(FakeShell::default()), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     let set = |cx: &mut VisualTestContext, accent: Accent| {
         cx.update(|_, cx| {
             SettingsStore::global(cx).update(cx, |s, cx| s.update(|st| st.accent = accent, cx));
@@ -87,17 +87,17 @@ fn settings_export_import_and_undo(cx: &mut TestAppContext) {
     let tmp_dir = tempfile::tempdir().unwrap();
     let sandbox = tmp_dir.path().to_path_buf();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\b", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/b", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(Place {
         label: "Downloads".into(),
         path: sandbox.clone(),
         kind: PlaceKind::Folder(KnownFolder::Downloads),
     });
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\b");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/b");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\b")(v) && v.places.len() > 1
+        loaded("C:/b")(v) && v.places.len() > 1
     });
     let density = |cx: &mut VisualTestContext| {
         cx.update(|_, cx| SettingsStore::global(cx).read(cx).settings.density)
@@ -191,8 +191,8 @@ fn browse_to_import(cx: &mut VisualTestContext, shell: &FakeShell, path: PathBuf
 fn search_settings_need_search_this_pc(cx: &mut TestAppContext) {
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     let skip_build = |cx: &mut VisualTestContext| settings(cx).search_skip_build_dirs;
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -223,8 +223,8 @@ fn search_settings_need_search_this_pc(cx: &mut TestAppContext) {
 fn the_wheel_over_dimmed_settings_scrolls_the_page(cx: &mut TestAppContext) {
     use gpui::{ScrollDelta, ScrollEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(px(1200.), px(500.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
@@ -260,14 +260,14 @@ fn the_wheel_over_dimmed_settings_scrolls_the_page(cx: &mut TestAppContext) {
 fn an_outdated_search_service_offers_an_update(cx: &mut TestAppContext) {
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (_ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\o");
+    let (_ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/o");
     cx.update(|_, cx| {
         crate::global_search::GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
-            crate::global_search::Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            crate::global_search::Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         );
@@ -305,21 +305,21 @@ fn a_folder_to_exclude_is_found_by_name(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     let dir = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0);
     fs.insert_dir(
-        r"C:\",
+        "C:/",
         vec![dir("Games"), dir("Work"), file("steam.txt", 1)],
     );
-    fs.insert_dir(r"C:\Games", vec![dir("steamapps")]);
-    fs.insert_dir(r"C:\Games\steamapps", vec![dir("steamcache")]);
-    fs.insert_dir(r"C:\Games\steamapps\steamcache", vec![]);
-    fs.insert_dir(r"C:\Work", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/Games", vec![dir("steamapps")]);
+    fs.insert_dir("C:/Games/steamapps", vec![dir("steamcache")]);
+    fs.insert_dir("C:/Games/steamapps/steamcache", vec![]);
+    fs.insert_dir("C:/Work", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (_ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\Work");
+    let (_ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/Work");
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(2400.)));
     cx.update(|_, cx| {
         crate::global_search::GlobalSearch::init(
             Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
-            crate::global_search::Roots::Fixed(vec![PathBuf::from(r"C:\")]),
+            crate::global_search::Roots::Fixed(vec![PathBuf::from("C:/")]),
             None,
             cx,
         );
@@ -362,23 +362,23 @@ fn a_folder_to_exclude_is_found_by_name(cx: &mut TestAppContext) {
         }
     };
     cx.simulate_input("steam");
-    offered(cx, r"C:\Games\steamapps\steamcache");
-    assert!(found(cx, r"C:\Games\steamapps"));
-    assert!(!found(cx, r"C:\steam.txt"), "folders only");
+    offered(cx, "C:/Games/steamapps/steamcache");
+    assert!(found(cx, "C:/Games/steamapps"));
+    assert!(!found(cx, "C:/steam.txt"), "folders only");
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
     let excluded = settings(cx).search_excluded;
-    assert_eq!(excluded, [PathBuf::from(r"C:\Games\steamapps")]);
-    assert!(!found(cx, r"C:\Games\steamapps\steamcache"), "emptied");
+    assert_eq!(excluded, [PathBuf::from("C:/Games/steamapps")]);
+    assert!(!found(cx, "C:/Games/steamapps/steamcache"), "emptied");
 
     // The keyboard is still in the box. What is inside the one left out isn't offered; a full
     // path is.
-    cx.simulate_input(r"C:\Games\steamapps\steamcache");
+    cx.simulate_input("C:/Games/steamapps/steamcache");
     cx.run_until_parked();
-    assert!(!found(cx, r"C:\Games\steamapps\steamcache"));
+    assert!(!found(cx, "C:/Games/steamapps/steamcache"));
     cx.simulate_keystrokes("ctrl-a");
-    cx.simulate_input(r"C:\Work");
-    offered(cx, r"C:\Work");
+    cx.simulate_input("C:/Work");
+    offered(cx, "C:/Work");
     cx.simulate_keystrokes("enter");
     cx.run_until_parked();
     assert_eq!(settings(cx).search_excluded.len(), 2);
@@ -395,8 +395,8 @@ fn admin_programs_line_offers_a_fix_while_the_setting_is_on(cx: &mut TestAppCont
     };
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1400.)));
     let missing = AdminProgramsStatus {
         missing: true,
@@ -462,13 +462,13 @@ fn the_settings_file_is_shown_in_arke(cx: &mut TestAppContext) {
     let path = crate::settings::default_path().expect("APPDATA is set");
     let dir = path.parent().expect("settings folder").to_path_buf();
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     fs.insert_dir(
         dir.to_str().expect("UTF-8 path"),
         vec![file("folder_views.json", 1), file("settings.json", 1)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
     settings_category(cx, &t!("settings.about"));
@@ -497,9 +497,9 @@ fn the_settings_file_is_shown_in_arke(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     // Tall enough that the whole card is in view.
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(2400.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
@@ -526,8 +526,8 @@ fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
 fn the_wheel_over_the_report_scrolls_the_report_first(cx: &mut TestAppContext) {
     use gpui::{ScrollDelta, ScrollEvent, point, px};
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     // Short enough that the page itself scrolls.
     cx.simulate_resize(gpui::size(px(1200.), px(600.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
@@ -588,9 +588,9 @@ fn the_wheel_over_the_report_scrolls_the_report_first(cx: &mut TestAppContext) {
 #[gpui::test]
 fn browse_buttons_apply_the_chosen_file(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), r"C:\o");
+    let (_ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
     // Browse on the card shown, with `pick` chosen in the dialog (`None`: Cancel).
@@ -617,19 +617,19 @@ fn browse_buttons_apply_the_chosen_file(cx: &mut TestAppContext) {
         None,
         "cancel changes nothing"
     );
-    browse(cx, Some(r"C:\pics\sky.png"));
+    browse(cx, Some("C:/pics/sky.png"));
     assert_eq!(
         settings(cx).background_image,
-        Some(PathBuf::from(r"C:\pics\sky.png"))
+        Some(PathBuf::from("C:/pics/sky.png"))
     );
     let request = shell.pick_requests.lock().last().cloned().unwrap();
     assert!(request.patterns.contains("*.png"), "{request:?}");
 
     settings_category(cx, &t!("settings.context_menu"));
-    browse(cx, Some(r"C:\tools\editor.exe"));
+    browse(cx, Some("C:/tools/editor.exe"));
     assert_eq!(
         settings(cx).open_with_extra,
-        vec![PathBuf::from(r"C:\tools\editor.exe")]
+        vec![PathBuf::from("C:/tools/editor.exe")]
     );
     let request = shell.pick_requests.lock().last().cloned().unwrap();
     assert_eq!(request.patterns, "*.exe");
@@ -641,8 +641,8 @@ fn browse_buttons_apply_the_chosen_file(cx: &mut TestAppContext) {
 #[gpui::test]
 fn uninstall_asks_before_removing(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
     settings_category(cx, &t!("settings.about"));
@@ -701,8 +701,8 @@ fn uninstall_asked(cx: &mut VisualTestContext) -> Option<bool> {
 fn welcome_tip_stays_in_the_corner_with_motion_on(cx: &mut TestAppContext) {
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, "C:/o");
     cx.simulate_resize(gpui::size(gpui::px(1600.), gpui::px(1000.)));
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
@@ -738,8 +738,8 @@ fn the_drag_default_dropdown_shows_and_changes_the_setting(cx: &mut TestAppConte
     use crate::explorer::drop_policy::DragDefault;
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/o");
     // Tall enough that the whole File operations page is in view.
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(4000.)));
     cx.update(|_, cx| {

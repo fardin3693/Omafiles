@@ -7,7 +7,7 @@ use super::*;
 #[gpui::test]
 fn delete_after_filtering_never_hits_hidden_items(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\s");
+    let dir_path = Path::new("C:/s");
     fs.insert_dir(
         dir_path,
         vec![
@@ -17,8 +17,8 @@ fn delete_after_filtering_never_hits_hidden_items(cx: &mut TestAppContext) {
         ],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\s");
-    wait_until(cx, &view, "load", loaded(r"C:\s"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/s");
+    wait_until(cx, &view, "load", loaded("C:/s"));
 
     // beta selected, then a filter that hides it: nothing is selected any more and Delete does
     // nothing.
@@ -56,7 +56,7 @@ fn delete_after_filtering_never_hits_hidden_items(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\s\alpha.txt")],
+            paths: vec![PathBuf::from("C:/s/alpha.txt")],
             recycle: true,
         }]
     );
@@ -66,20 +66,20 @@ fn delete_after_filtering_never_hits_hidden_items(cx: &mut TestAppContext) {
 fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\a",
+        "C:/a",
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
-    fs.insert_dir(r"C:\b", vec![]);
+    fs.insert_dir("C:/b", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
 
     cx.simulate_keystrokes("down shift-down ctrl-c");
     wait_shell("put on clipboard", || shell.clipboard().is_some());
     assert_eq!(
         shell.clipboard(),
         Some(ClipboardFiles {
-            paths: vec![PathBuf::from(r"C:\a\a.txt"), PathBuf::from(r"C:\a\b.txt")],
+            paths: vec![PathBuf::from("C:/a/a.txt"), PathBuf::from("C:/a/b.txt")],
             cut: false,
         })
     );
@@ -88,9 +88,9 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
     assert_eq!(view.update(cx, |v, _| v.notice.text.clone()), None);
 
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\b"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/b"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "load b", loaded(r"C:\b"));
+    wait_until(cx, &view, "load b", loaded("C:/b"));
     cx.simulate_keystrokes("ctrl-v");
     wait_until(cx, &view, "paste done", |v| {
         v.running.count() == 0 && !shell.ops().is_empty()
@@ -98,8 +98,8 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\a\a.txt"), PathBuf::from(r"C:\a\b.txt")],
-            dest: PathBuf::from(r"C:\b"),
+            sources: vec![PathBuf::from("C:/a/a.txt"), PathBuf::from("C:/a/b.txt")],
+            dest: PathBuf::from("C:/b"),
         }]
     );
     // Pasted items get selected once the watcher reports them.
@@ -109,7 +109,7 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
 
     // Cut: sources drawn translucent; clipboard cleared after paste.
     cx.simulate_keystrokes("alt-left");
-    wait_until(cx, &view, "back to a", loaded(r"C:\a"));
+    wait_until(cx, &view, "back to a", loaded("C:/a"));
     cx.simulate_keystrokes("end ctrl-x");
     wait_shell("cut", || shell.clipboard().is_some_and(|c| c.cut));
     // The clipboard is written on its own thread; the faded marks follow once it reports back.
@@ -127,15 +127,15 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
         std::thread::sleep(Duration::from_millis(5));
     }
     cx.simulate_keystrokes("alt-right");
-    wait_until(cx, &view, "to b", loaded(r"C:\b"));
+    wait_until(cx, &view, "to b", loaded("C:/b"));
     cx.simulate_keystrokes("ctrl-v");
     wait_until(cx, &view, "move done", |_| shell.ops().len() == 2);
     wait_shell("clipboard cleared", || shell.clipboard().is_none());
     assert_eq!(
         shell.ops()[1],
         FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\a\c.txt")],
-            dest: PathBuf::from(r"C:\b"),
+            sources: vec![PathBuf::from("C:/a/c.txt")],
+            dest: PathBuf::from("C:/b"),
         }
     );
 }
@@ -146,13 +146,13 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
 fn copied_items_flash_and_cut_items_fade_in_the_parent_column(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\m",
+        "C:/m",
         vec![dir("one"), file("a.txt", 1), file("b.txt", 1)],
     );
-    fs.insert_dir(r"C:\m\one", vec![file("x.txt", 1)]);
+    fs.insert_dir("C:/m/one", vec![file("x.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     // Order: one, a.txt, b.txt.
     let names: Vec<Arc<str>> = ["one", "a.txt", "b.txt"].map(Arc::from).to_vec();
 
@@ -196,9 +196,9 @@ fn copied_items_flash_and_cut_items_fade_in_the_parent_column(cx: &mut TestAppCo
     // The column view, in the folder beside them: the parent column lists them, still faded.
     cx.dispatch_action(crate::explorer::ViewColumns);
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\m\one"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/m/one"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "one", loaded(r"C:\m\one"));
+    wait_until(cx, &view, "one", loaded("C:/m/one"));
     wait_until(cx, &view, "parent column", |v| {
         v.parent_column_names().len() == 3
     });
@@ -208,15 +208,15 @@ fn copied_items_flash_and_cut_items_fade_in_the_parent_column(cx: &mut TestAppCo
 #[gpui::test]
 fn delete_recycles_and_selects_next(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\d");
+    let dir_path = Path::new("C:/d");
     fs.insert_dir(
         dir_path,
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\d");
-    wait_until(cx, &view, "load", loaded(r"C:\d"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/d");
+    wait_until(cx, &view, "load", loaded("C:/d"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("down down delete");
@@ -226,7 +226,7 @@ fn delete_recycles_and_selects_next(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\d\b.txt")],
+            paths: vec![PathBuf::from("C:/d/b.txt")],
             recycle: true,
         }]
     );
@@ -257,14 +257,14 @@ fn delete_recycles_and_selects_next(cx: &mut TestAppContext) {
 fn failed_delete_names_the_program_and_retries_only_what_failed(cx: &mut TestAppContext) {
     use crate::shell::{Holder, PutBack, Undo};
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\fd");
+    let dir_path = Path::new("C:/fd");
     fs.insert_dir(
         dir_path,
         vec![file("a.txt", 1), file("c.txt", 1), file("locked.docx", 1)],
     );
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let locked = PathBuf::from(r"C:\fd\locked.docx");
+    let locked = PathBuf::from("C:/fd/locked.docx");
     shell.fail_delete.lock().push((
         locked.clone(),
         FailReason::InUse,
@@ -273,8 +273,8 @@ fn failed_delete_names_the_program_and_retries_only_what_failed(cx: &mut TestApp
             pid: 4242,
         }],
     ));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\fd");
-    wait_until(cx, &view, "load", loaded(r"C:\fd"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/fd");
+    wait_until(cx, &view, "load", loaded("C:/fd"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("ctrl-a delete");
@@ -336,8 +336,8 @@ fn failed_delete_names_the_program_and_retries_only_what_failed(cx: &mut TestApp
     cx.simulate_keystrokes("ctrl-z");
     wait_until(cx, &view, "undo first", |_| shell.undone.lock().len() == 2);
     let put_back = |name: &str| PutBack {
-        now: format!(r"C:\$Recycle.Bin\{name}"),
-        parent: PathBuf::from(r"C:\fd"),
+        now: format!("C:/$Recycle.Bin/{name}"),
+        parent: PathBuf::from("C:/fd"),
         name: name.into(),
     };
     assert_eq!(
@@ -354,9 +354,9 @@ fn failed_delete_names_the_program_and_retries_only_what_failed(cx: &mut TestApp
 #[gpui::test]
 fn a_confirmation_blocks_the_list_behind_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\cv", vec![file("a.txt", 1), file("b.txt", 1)]);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), r"C:\cv");
-    wait_until(cx, &view, "load", loaded(r"C:\cv"));
+    fs.insert_dir("C:/cv", vec![file("a.txt", 1), file("b.txt", 1)]);
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::default(), "C:/cv");
+    wait_until(cx, &view, "load", loaded("C:/cv"));
     cx.run_until_parked();
     let b = cx.debug_bounds("name:b.txt").expect("b.txt is drawn");
     cx.simulate_keystrokes("home shift-delete");
@@ -377,13 +377,13 @@ fn a_confirmation_blocks_the_list_behind_it(cx: &mut TestAppContext) {
 #[gpui::test]
 fn deleting_where_there_is_no_recycle_bin_asks_first(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\nb");
+    let dir_path = Path::new("C:/nb");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    shell.no_bin.lock().push(PathBuf::from(r"C:\"));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\nb");
-    wait_until(cx, &view, "load", loaded(r"C:\nb"));
+    shell.no_bin.lock().push(PathBuf::from("C:/"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/nb");
+    wait_until(cx, &view, "load", loaded("C:/nb"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("ctrl-a delete");
@@ -414,7 +414,7 @@ fn deleting_where_there_is_no_recycle_bin_asks_first(cx: &mut TestAppContext) {
     assert_eq!(
         ops,
         [FileOp::Delete {
-            paths: vec![PathBuf::from(r"C:\nb\a.txt"), PathBuf::from(r"C:\nb\b.txt"),],
+            paths: vec![PathBuf::from("C:/nb/a.txt"), PathBuf::from("C:/nb/b.txt"),],
             recycle: false,
         }]
     );
@@ -425,12 +425,12 @@ fn deleting_where_there_is_no_recycle_bin_asks_first(cx: &mut TestAppContext) {
 #[gpui::test]
 fn deleting_a_search_hit_removes_it_from_the_results(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\sr", vec![dir("docs"), file("report_a.txt", 1)]);
-    fs.insert_dir(r"C:\sr\docs", vec![file("report_b.txt", 1)]);
+    fs.insert_dir("C:/sr", vec![dir("docs"), file("report_a.txt", 1)]);
+    fs.insert_dir("C:/sr/docs", vec![file("report_b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\sr");
-    wait_until(cx, &view, "load", loaded(r"C:\sr"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/sr");
+    wait_until(cx, &view, "load", loaded("C:/sr"));
 
     cx.dispatch_action(FocusSearch);
     cx.simulate_input("report");
@@ -444,7 +444,7 @@ fn deleting_a_search_hit_removes_it_from_the_results(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Delete {
-            paths: vec![Path::new(r"C:\sr").join(&first)],
+            paths: vec![Path::new("C:/sr").join(&first)],
             recycle: true,
         }]
     );
@@ -461,12 +461,12 @@ fn deleting_a_search_hit_removes_it_from_the_results(cx: &mut TestAppContext) {
 fn ctrl_z_undoes_the_last_file_op_but_not_in_text_boxes(cx: &mut TestAppContext) {
     use crate::shell::{PutBack, Undo};
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\u");
+    let dir_path = Path::new("C:/u");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\u");
-    wait_until(cx, &view, "load", loaded(r"C:\u"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/u");
+    wait_until(cx, &view, "load", loaded("C:/u"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("down down delete");
@@ -486,8 +486,8 @@ fn ctrl_z_undoes_the_last_file_op_but_not_in_text_boxes(cx: &mut TestAppContext)
     assert_eq!(
         *shell.undone.lock(),
         [Undo::PutBack(vec![PutBack {
-            now: r"C:\$Recycle.Bin\b.txt".into(),
-            parent: PathBuf::from(r"C:\u"),
+            now: "C:/$Recycle.Bin/b.txt".into(),
+            parent: PathBuf::from("C:/u"),
             name: "b.txt".into(),
         }])]
     );
@@ -517,12 +517,12 @@ fn ctrl_z_undoes_the_last_file_op_but_not_in_text_boxes(cx: &mut TestAppContext)
 fn recycling_offers_undo_on_the_notice_and_in_the_progress_center(cx: &mut TestAppContext) {
     use crate::shell::{PutBack, Undo};
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\rb");
+    let dir_path = Path::new("C:/rb");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\rb");
-    wait_until(cx, &view, "load", loaded(r"C:\rb"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/rb");
+    wait_until(cx, &view, "load", loaded("C:/rb"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("down down delete");
@@ -564,8 +564,8 @@ fn recycling_offers_undo_on_the_notice_and_in_the_progress_center(cx: &mut TestA
     assert_eq!(
         *shell.undone.lock(),
         [Undo::PutBack(vec![PutBack {
-            now: r"C:\$Recycle.Bin\b.txt".into(),
-            parent: PathBuf::from(r"C:\rb"),
+            now: "C:/$Recycle.Bin/b.txt".into(),
+            parent: PathBuf::from("C:/rb"),
             name: "b.txt".into(),
         }])]
     );
@@ -581,12 +581,12 @@ fn recycling_offers_undo_on_the_notice_and_in_the_progress_center(cx: &mut TestA
 #[gpui::test]
 fn ctrl_d_recycles_like_delete(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\k");
+    let dir_path = Path::new("C:/k");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     wait_watcher(&fs, dir_path);
     cx.simulate_keystrokes("down ctrl-d");
     wait_until(cx, &view, "recycled", |v| names(v) == ["b.txt"]);
@@ -595,12 +595,12 @@ fn ctrl_d_recycles_like_delete(cx: &mut TestAppContext) {
 #[gpui::test]
 fn asks_before_recycling_and_before_changing_extensions(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\k");
+    let dir_path = Path::new("C:/k");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("report.docx", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\k");
-    wait_until(cx, &view, "load", loaded(r"C:\k"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/k");
+    wait_until(cx, &view, "load", loaded("C:/k"));
     wait_watcher(&fs, dir_path);
 
     // Default: recycling doesn't ask.
@@ -655,13 +655,13 @@ fn asks_before_recycling_and_before_changing_extensions(cx: &mut TestAppContext)
 #[gpui::test]
 fn disk_space_updates_after_file_operations(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\d", vec![file("a.txt", 1)]);
+    fs.insert_dir("C:/d", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
     shell.extra_places.lock().extend([
         Place {
             label: "Local Disk (C:)".into(),
-            path: PathBuf::from(r"C:\"),
+            path: PathBuf::from("C:/"),
             kind: PlaceKind::Drive {
                 remote: false,
                 space: Some((10, 100)),
@@ -676,12 +676,12 @@ fn disk_space_updates_after_file_operations(cx: &mut TestAppContext) {
             },
         },
     ]);
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\d");
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/d");
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\d")(v) && v.places.len() > 2
+        loaded("C:/d")(v) && v.places.len() > 2
     });
     shell.disk_free.lock().extend([
-        (PathBuf::from(r"C:\"), (60, 100)),
+        (PathBuf::from("C:/"), (60, 100)),
         (PathBuf::from(r"X:\"), (1, 2)),
     ]);
     right_click(&view, cx, None);
@@ -693,7 +693,7 @@ fn disk_space_updates_after_file_operations(cx: &mut TestAppContext) {
             .map(|p| p.kind)
     };
     wait_until(cx, &view, "disk space updated", |v| {
-        space(v, r"C:\")
+        space(v, "C:/")
             == Some(PlaceKind::Drive {
                 remote: false,
                 space: Some((60, 100)),
@@ -815,21 +815,21 @@ fn extract_single_top_level_folder_is_not_wrapped_again(cx: &mut TestAppContext)
 fn shortcut_names_follow_windows_and_never_overwrite() {
     let label = |name: &str| format!("{name} - Shortcut");
     let first = crate::shell::shortcut_path_named(
-        Path::new(r"C:\x\notes.txt"),
-        Path::new(r"C:\d"),
+        Path::new("C:/x/notes.txt"),
+        Path::new("C:/d"),
         label,
         |_| false,
     );
-    assert_eq!(first, PathBuf::from(r"C:\d\notes.txt - Shortcut.lnk"));
+    assert_eq!(first, PathBuf::from("C:/d/notes.txt - Shortcut.lnk"));
     let second = crate::shell::shortcut_path_named(
-        Path::new(r"C:\x\notes.txt"),
-        Path::new(r"C:\d"),
+        Path::new("C:/x/notes.txt"),
+        Path::new("C:/d"),
         label,
         |p| p == first,
     );
     assert!(second.to_string_lossy().ends_with(" (2).lnk"), "{second:?}");
     let drive =
-        crate::shell::shortcut_path_named(Path::new(r"D:\"), Path::new(r"C:\d"), label, |_| false);
+        crate::shell::shortcut_path_named(Path::new(r"D:\"), Path::new("C:/d"), label, |_| false);
     assert!(
         drive
             .file_name()
@@ -845,7 +845,7 @@ fn shortcut_names_follow_windows_and_never_overwrite() {
 #[gpui::test]
 fn move_selection_into_a_new_folder(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\m");
+    let dir_path = Path::new("C:/m");
     let new_folder = t!("ops.new_folder_name").into_owned();
     let second = format!("{new_folder} (2)");
     fs.insert_dir(
@@ -854,8 +854,8 @@ fn move_selection_into_a_new_folder(cx: &mut TestAppContext) {
     );
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\m");
-    wait_until(cx, &view, "load", loaded(r"C:\m"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/m");
+    wait_until(cx, &view, "load", loaded("C:/m"));
     wait_watcher(&fs, dir_path);
     // New folder, a.txt, b.txt: select a and b.
     cx.simulate_keystrokes("down down shift-down");
@@ -870,11 +870,11 @@ fn move_selection_into_a_new_folder(cx: &mut TestAppContext) {
         shell.ops(),
         [
             FileOp::NewFolder {
-                parent: PathBuf::from(r"C:\m"),
+                parent: PathBuf::from("C:/m"),
                 name: second.clone(),
             },
             FileOp::Move {
-                sources: vec![PathBuf::from(r"C:\m\a.txt"), PathBuf::from(r"C:\m\b.txt")],
+                sources: vec![PathBuf::from("C:/m/a.txt"), PathBuf::from("C:/m/b.txt")],
                 dest: dir_path.join(&second),
             },
         ]
@@ -886,15 +886,15 @@ fn move_selection_into_a_new_folder(cx: &mut TestAppContext) {
 #[gpui::test]
 fn ctrl_y_redoes_the_last_undo_until_something_new_happens(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\redo");
+    let dir_path = Path::new("C:/redo");
     fs.insert_dir(dir_path, vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\redo");
-    wait_until(cx, &view, "load", loaded(r"C:\redo"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/redo");
+    wait_until(cx, &view, "load", loaded("C:/redo"));
     wait_watcher(&fs, dir_path);
     let recycle_b = FileOp::Delete {
-        paths: vec![PathBuf::from(r"C:\redo\b.txt")],
+        paths: vec![PathBuf::from("C:/redo/b.txt")],
         recycle: true,
     };
 
@@ -952,34 +952,34 @@ fn ctrl_y_redoes_the_last_undo_until_something_new_happens(cx: &mut TestAppConte
 fn redo_replays_what_the_operation_actually_did() {
     use crate::shell::{PutBack, Undo, redo_of};
     let rename = FileOp::Rename {
-        path: PathBuf::from(r"C:\a\old.txt"),
+        path: PathBuf::from("C:/a/old.txt"),
         new_name: "new.txt".into(),
     };
     let undo = Undo::PutBack(vec![PutBack {
-        now: r"C:\a\new.txt".into(),
-        parent: PathBuf::from(r"C:\a"),
+        now: "C:/a/new.txt".into(),
+        parent: PathBuf::from("C:/a"),
         name: "old.txt".into(),
     }]);
     assert_eq!(redo_of(&rename, &undo), Some(rename.clone()));
 
     let moved = FileOp::Move {
-        sources: vec![PathBuf::from(r"C:\a\1"), PathBuf::from(r"C:\a\2")],
+        sources: vec![PathBuf::from("C:/a/1"), PathBuf::from("C:/a/2")],
         dest: PathBuf::from(r"D:\b"),
     };
     let reached_one = Undo::PutBack(vec![PutBack {
         now: r"D:\b\1".into(),
-        parent: PathBuf::from(r"C:\a"),
+        parent: PathBuf::from("C:/a"),
         name: "1".into(),
     }]);
     assert_eq!(
         redo_of(&moved, &reached_one),
         Some(FileOp::Move {
-            sources: vec![PathBuf::from(r"C:\a\1")],
+            sources: vec![PathBuf::from("C:/a/1")],
             dest: PathBuf::from(r"D:\b"),
         })
     );
     let purge = FileOp::Delete {
-        paths: vec![PathBuf::from(r"C:\a\1")],
+        paths: vec![PathBuf::from("C:/a/1")],
         recycle: false,
     };
     assert_eq!(
@@ -989,14 +989,14 @@ fn redo_replays_what_the_operation_actually_did() {
     );
 
     let copy = FileOp::Copy {
-        sources: vec![PathBuf::from(r"C:\a\x"), PathBuf::from(r"C:\a\y")],
+        sources: vec![PathBuf::from("C:/a/x"), PathBuf::from("C:/a/y")],
         dest: PathBuf::from(r"E:\"),
     };
     let copied_x = Undo::Remove(vec![PathBuf::from(r"E:\x")]);
     assert_eq!(
         redo_of(&copy, &copied_x),
         Some(FileOp::Copy {
-            sources: vec![PathBuf::from(r"C:\a\x")],
+            sources: vec![PathBuf::from("C:/a/x")],
             dest: PathBuf::from(r"E:\"),
         })
     );
@@ -1006,7 +1006,7 @@ fn redo_replays_what_the_operation_actually_did() {
 /// still show at once, because the list is read again when the operation finishes.
 #[gpui::test]
 fn operations_in_a_wsl_folder_update_the_list_without_events(cx: &mut TestAppContext) {
-    let wsl = r"\\wsl.localhost\Ubuntu\home";
+    let wsl = "//wsl.localhost/Ubuntu/home";
     let fs = FakeFs::new();
     fs.insert_dir(wsl, vec![dir("old"), dir("gone"), file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
@@ -1088,19 +1088,19 @@ fn operations_in_a_wsl_folder_update_the_list_without_events(cx: &mut TestAppCon
 #[gpui::test]
 fn operations_in_a_local_folder_do_not_relist(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let here = Path::new(r"C:\w");
+    let here = Path::new("C:/w");
     fs.insert_dir(here, vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\w");
-    wait_until(cx, &view, "load", loaded(r"C:\w"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/w");
+    wait_until(cx, &view, "load", loaded("C:/w"));
     wait_watcher(&fs, here);
     let reads = fs.read_dir_calls();
 
     view.update(cx, |v, cx| {
         v.run_op(
             FileOp::Delete {
-                paths: vec![PathBuf::from(r"C:\w\b.txt")],
+                paths: vec![PathBuf::from("C:/w/b.txt")],
                 recycle: false,
             },
             crate::explorer::ops::OpFollowUp::default(),

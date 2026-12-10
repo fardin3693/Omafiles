@@ -16,10 +16,10 @@ fn look_at_videos<'a>(
     let fs = FakeFs::new();
     let mut entries: Vec<Entry> = names.iter().map(|n| file(n, 4_000_000)).collect();
     entries.push(file("zz-notes.txt", 12));
-    fs.insert_dir(r"C:\clips", entries);
+    fs.insert_dir("C:/clips", entries);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\clips");
-    wait_until(cx, &view, "load", loaded(r"C:\clips"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/clips");
+    wait_until(cx, &view, "load", loaded("C:/clips"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
     cx.simulate_keystrokes("down space");
     assert!(view.update(cx, |v, _| v.quick_look.open));
@@ -128,7 +128,7 @@ fn player_keys_send_commands(cx: &mut TestAppContext) {
             .read(cx)
             .shown()
             .map(|p| p.path.clone())),
-        Some(PathBuf::from(r"C:\clips\trip.mp4"))
+        Some(PathBuf::from("C:/clips/trip.mp4"))
     );
 
     // The play button pauses, like K.
@@ -237,7 +237,7 @@ fn switching_items_closes_the_video(cx: &mut TestAppContext) {
             .read(cx)
             .shown()
             .map(|p| p.path.clone())),
-        Some(PathBuf::from(r"C:\clips\b.mkv"))
+        Some(PathBuf::from("C:/clips/b.mkv"))
     );
 
     cx.simulate_keystrokes("down");
@@ -257,17 +257,17 @@ fn a_ts_recording_plays_and_typescript_reads(cx: &mut TestAppContext) {
     }
     let source = "export const answer = 42;\n".repeat(40).into_bytes();
     fs.insert_dir(
-        r"C:\clips",
+        "C:/clips",
         vec![
             file("app.ts", source.len() as u64),
             file("tv.ts", stream.len() as u64),
         ],
     );
-    fs.set_content(r"C:\clips\app.ts", source);
-    fs.set_content(r"C:\clips\tv.ts", stream);
+    fs.set_content("C:/clips/app.ts", source);
+    fs.set_content("C:/clips/tv.ts", stream);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\clips");
-    wait_until(cx, &view, "load", loaded(r"C:\clips"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/clips");
+    wait_until(cx, &view, "load", loaded("C:/clips"));
     cx.simulate_resize(gpui::size(px(1200.), px(800.)));
 
     cx.simulate_keystrokes("down space");
@@ -284,7 +284,7 @@ fn a_ts_recording_plays_and_typescript_reads(cx: &mut TestAppContext) {
         shell
             .video_thumbs
             .lock()
-            .contains(&PathBuf::from(r"C:\clips\tv.ts")),
+            .contains(&PathBuf::from("C:/clips/tv.ts")),
         "its frame is the poster"
     );
 }

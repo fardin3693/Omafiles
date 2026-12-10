@@ -3,10 +3,10 @@
 
 use super::*;
 
-const DIR: &str = r"C:\tb";
+const DIR: &str = "C:/tb";
 
 fn big() -> PathBuf {
-    PathBuf::from(r"C:\tb\big.iso")
+    PathBuf::from("C:/tb/big.iso")
 }
 
 /// Lists `C:\tb` (`a.txt`, `big.iso`, `locked.docx`) and recycles all of it; `big.iso` is too big
@@ -106,7 +106,7 @@ fn cancelling_the_too_big_question_keeps_the_item(cx: &mut TestAppContext) {
 #[gpui::test]
 fn too_big_and_in_use_ask_for_one_and_report_the_other(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
-    let locked = PathBuf::from(r"C:\tb\locked.docx");
+    let locked = PathBuf::from("C:/tb/locked.docx");
     shell
         .fail_delete
         .lock()

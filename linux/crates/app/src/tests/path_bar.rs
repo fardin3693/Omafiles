@@ -34,9 +34,9 @@ pub(super) fn crumbs(cx: &mut VisualTestContext) -> Vec<String> {
 #[gpui::test]
 fn path_bar_expands_environment_variables(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 1);
-    fs.insert_many(r"C:\home\Desktop", 4);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\");
+    fs.insert_many("C:/home", 1);
+    fs.insert_many("C:/home/Desktop", 4);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/");
     cx.dispatch_action(FocusPathBar);
     cx.simulate_input(r"%HOME%\Desktop");
     cx.simulate_keystrokes("enter");
@@ -44,7 +44,7 @@ fn path_bar_expands_environment_variables(cx: &mut TestAppContext) {
         cx,
         &view,
         "path with environment variable",
-        loaded(r"C:\home\Desktop"),
+        loaded("C:/home/Desktop"),
     );
 }
 
@@ -54,7 +54,7 @@ fn path_bar_expands_environment_variables(cx: &mut TestAppContext) {
 fn path_bar_suggests_folders(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\p",
+        "C:/p",
         vec![
             dir("Docs"),
             dir("Downloads"),
@@ -62,19 +62,19 @@ fn path_bar_suggests_folders(cx: &mut TestAppContext) {
             file("do.txt", 1),
         ],
     );
-    fs.insert_many(r"C:\p\Docs", 1);
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    fs.insert_many("C:/p/Docs", 1);
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     cx.simulate_keystrokes("ctrl-l");
     assert!(super::path_bar::editing_path(cx));
-    cx.simulate_input(r"C:\p\do");
+    cx.simulate_input("C:/p/do");
     wait_until(cx, &view, "suggestions", |v| {
         v.suggestion_names() == ["Docs", "Downloads"]
     });
     cx.simulate_keystrokes("down tab");
-    assert_eq!(view.update(cx, |v, cx| v.path_text(cx)), r"C:\p\Docs\");
+    assert_eq!(view.update(cx, |v, cx| v.path_text(cx)), "C:/p/Docs/");
     cx.simulate_keystrokes("enter");
-    wait_until(cx, &view, "go", loaded(r"C:\p\Docs"));
+    wait_until(cx, &view, "go", loaded("C:/p/Docs"));
     assert!(!super::path_bar::editing_path(cx));
 }
 
@@ -84,10 +84,10 @@ fn path_bar_suggests_folders(cx: &mut TestAppContext) {
 #[gpui::test]
 fn copy_as_path_and_the_path_bar_menu(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"\\nas\share", vec![file("a.txt", 1), file("b.txt", 1)]);
+    fs.insert_dir("//nas/share", vec![file("a.txt", 1), file("b.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"\\nas\share");
-    wait_until(cx, &view, "load", loaded(r"\\nas\share"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "//nas/share");
+    wait_until(cx, &view, "load", loaded("//nas/share"));
     let copied = |shell: &FakeShell| shell.clipboard_text.lock().clone();
 
     // Nothing selected: the current folder.
@@ -130,13 +130,13 @@ fn copy_as_path_and_the_path_bar_menu(cx: &mut TestAppContext) {
     wait_shell("copy address", || copied(&shell).is_some());
     assert_eq!(
         copied(&shell).as_deref(),
-        Some(r"\\nas\share"),
+        Some("//nas/share"),
         "address should not be quoted"
     );
 
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
-            s.update(|st| st.recent = vec![PathBuf::from(r"C:\x")], cx);
+            s.update(|st| st.recent = vec![PathBuf::from("C:/x")], cx);
         });
     });
     let open_menu = |cx: &mut VisualTestContext| {
@@ -167,18 +167,18 @@ fn copy_as_path_and_the_path_bar_menu(cx: &mut TestAppContext) {
 #[gpui::test]
 fn typing_a_command_in_the_path_bar_runs_it_here(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![dir("docs"), file("a.txt", 1)]);
-    fs.insert_dir(r"C:\p\docs", vec![]);
+    fs.insert_dir("C:/p", vec![dir("docs"), file("a.txt", 1)]);
+    fs.insert_dir("C:/p/docs", vec![]);
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let ran = |shell: &FakeShell| shell.ran.lock().clone();
 
     cx.dispatch_action(FocusPathBar);
     cx.simulate_input("cmd");
     cx.simulate_keystrokes("enter");
     wait_shell("run cmd", || !ran(&shell).is_empty());
-    assert_eq!(ran(&shell), [("cmd".to_string(), PathBuf::from(r"C:\p"))]);
+    assert_eq!(ran(&shell), [("cmd".to_string(), PathBuf::from("C:/p"))]);
     assert!(!super::path_bar::editing_path(cx));
 
     cx.dispatch_action(FocusPathBar);
@@ -191,7 +191,7 @@ fn typing_a_command_in_the_path_bar_runs_it_here(cx: &mut TestAppContext) {
     cx.dispatch_action(FocusPathBar);
     cx.simulate_input("docs");
     cx.simulate_keystrokes("enter");
-    wait_until(cx, &view, "enter docs", loaded(r"C:\p\docs"));
+    wait_until(cx, &view, "enter docs", loaded("C:/p/docs"));
     assert_eq!(ran(&shell).len(), 2);
 }
 
@@ -201,13 +201,13 @@ fn typing_a_command_in_the_path_bar_runs_it_here(cx: &mut TestAppContext) {
 #[gpui::test]
 fn shell_places_typed_in_the_path_bar_open_in_file_explorer(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\p", vec![dir("docs")]);
-    fs.insert_dir(r"C:\p\docs", vec![]);
+    fs.insert_dir("C:/p", vec![dir("docs")]);
+    fs.insert_dir("C:/p/docs", vec![]);
     let shell = Arc::new(FakeShell::default());
     let panel = r"Control Panel\Network and Internet\Network Connections";
     shell.namespace_paths.lock().push(panel.to_owned());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
-    wait_until(cx, &view, "load", loaded(r"C:\p"));
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/p");
+    wait_until(cx, &view, "load", loaded("C:/p"));
     let opened = |shell: &FakeShell| shell.namespace_opened.lock().clone();
 
     cx.dispatch_action(FocusPathBar);
@@ -235,7 +235,7 @@ fn shell_places_typed_in_the_path_bar_open_in_file_explorer(cx: &mut TestAppCont
     cx.dispatch_action(FocusPathBar);
     cx.simulate_input("docs");
     cx.simulate_keystrokes("enter");
-    wait_until(cx, &view, "enter docs", loaded(r"C:\p\docs"));
+    wait_until(cx, &view, "enter docs", loaded("C:/p/docs"));
     assert_eq!(opened(&shell).len(), 3);
 }
 
@@ -245,17 +245,17 @@ fn shell_places_typed_in_the_path_bar_open_in_file_explorer(cx: &mut TestAppCont
 #[gpui::test]
 fn the_path_bar_lists_recent_locations(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    for dir in [r"C:\a", r"C:\b", r"C:\c"] {
+    for dir in ["C:/a", "C:/b", "C:/c"] {
         fs.insert_many(dir, 1);
     }
-    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\a");
-    wait_until(cx, &view, "load", loaded(r"C:\a"));
+    let (view, cx) = setup(cx, fs, Arc::default(), "C:/a");
+    wait_until(cx, &view, "load", loaded("C:/a"));
     // The settings keep spellings apart; the list shows a place once.
     cx.update(|_, cx| {
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
                 |st| {
-                    st.recent = [r"C:\c", r"C:\b", r"c:\B\", r"C:\a"]
+                    st.recent = ["C:/c", "C:/b", "c:/B/", "C:/a"]
                         .map(PathBuf::from)
                         .to_vec();
                 },
@@ -274,9 +274,9 @@ fn the_path_bar_lists_recent_locations(cx: &mut TestAppContext) {
     assert_eq!(
         rows(&view, cx),
         Some(vec![
-            r"C:\c".to_owned(),
-            r"C:\b".to_owned(),
-            r"C:\a".to_owned(),
+            "C:/c".to_owned(),
+            "C:/b".to_owned(),
+            "C:/a".to_owned(),
             t!("menu.clear_history").into_owned(),
         ])
     );
@@ -287,7 +287,7 @@ fn the_path_bar_lists_recent_locations(cx: &mut TestAppContext) {
 
     // Down to the second row, Enter: there.
     cx.simulate_keystrokes("down down enter");
-    wait_until(cx, &view, "a recent folder", loaded(r"C:\b"));
+    wait_until(cx, &view, "a recent folder", loaded("C:/b"));
     assert_eq!(rows(&view, cx), None, "the list closed");
 
     // F4 opens it too; the last row forgets the locations.
@@ -319,11 +319,11 @@ fn the_path_bar_lists_recent_locations(cx: &mut TestAppContext) {
 #[gpui::test]
 fn home_has_the_path_bar(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\t", 1);
-    fs.insert_many(r"C:\Work\Reports", 2);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
+    fs.insert_many("C:/t", 1);
+    fs.insert_many("C:/Work/Reports", 2);
+    let (ws, cx) = setup_workspace(cx, fs, "C:/t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\t"));
+    wait_until(cx, &view, "load", loaded("C:/t"));
     let refresh = |cx: &mut VisualTestContext| {
         for _ in 0..3 {
             cx.update(|window, _| window.refresh());
@@ -357,7 +357,7 @@ fn home_has_the_path_bar(cx: &mut TestAppContext) {
     assert_eq!(page(cx), home, "Home stays");
 
     // Esc: back to Home with the keyboard, nothing opened.
-    cx.simulate_input(r"C:\Wo");
+    cx.simulate_input("C:/Wo");
     cx.simulate_keystrokes("escape");
     refresh(cx);
     assert!(!editing(cx));
@@ -365,7 +365,7 @@ fn home_has_the_path_bar(cx: &mut TestAppContext) {
     assert_eq!(stop(cx), "list0", "the keyboard is back on Home");
     assert_eq!(
         view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
-        Some(PathBuf::from(r"C:\t")),
+        Some(PathBuf::from("C:/t")),
         "the folder under Home is as it was"
     );
 
@@ -383,9 +383,9 @@ fn home_has_the_path_bar(cx: &mut TestAppContext) {
 
     // A path typed and Enter: the folder opens in this tab and Home gives way.
     cx.simulate_keystrokes("ctrl-l");
-    cx.simulate_input(r"C:\Work\Reports");
+    cx.simulate_input("C:/Work/Reports");
     cx.simulate_keystrokes("enter");
-    wait_until(cx, &view, "the typed folder", loaded(r"C:\Work\Reports"));
+    wait_until(cx, &view, "the typed folder", loaded("C:/Work/Reports"));
     refresh(cx);
     assert_eq!(page(cx), None, "Home gave way");
     assert_eq!(
@@ -407,16 +407,16 @@ fn home_has_the_path_bar(cx: &mut TestAppContext) {
 #[gpui::test]
 fn path_bar_file_path_opens_file_and_selects_it(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\home", 1);
+    fs.insert_many("C:/home", 1);
     let name = "Quarterly Review — 11月專案.docx";
     fs.insert_dir(
-        r"C:\team\報告\Monthly\202611",
+        "C:/team/報告/Monthly/202611",
         vec![file("other.txt", 1), file(name, 10)],
     );
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\home");
-    wait_until(cx, &view, "start folder", loaded(r"C:\home"));
-    let target = PathBuf::from(r"C:\team\報告\Monthly\202611").join(name);
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/home");
+    wait_until(cx, &view, "start folder", loaded("C:/home"));
+    let target = PathBuf::from("C:/team/報告/Monthly/202611").join(name);
     cx.dispatch_action(FocusPathBar);
     cx.run_until_parked();
     cx.simulate_input(&format!("\"{}\"", target.display()));
@@ -425,7 +425,7 @@ fn path_bar_file_path_opens_file_and_selects_it(cx: &mut TestAppContext) {
         cx,
         &view,
         "the file's folder",
-        loaded(r"C:\team\報告\Monthly\202611"),
+        loaded("C:/team/報告/Monthly/202611"),
     );
     wait_until(cx, &view, "the file selected", |v| {
         selected_name(v).as_deref() == Some(name)
@@ -442,7 +442,7 @@ fn path_bar_file_path_opens_file_and_selects_it(cx: &mut TestAppContext) {
             v.history
                 .back_target()
                 .and_then(arke_core::Location::as_folder),
-            Some(Path::new(r"C:\home"))
+            Some(Path::new("C:/home"))
         );
     });
 }

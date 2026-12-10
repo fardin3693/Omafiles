@@ -30,8 +30,12 @@ for case in root.iter("testcase"):
 
 with open(report_out, "w") as fh:
     fh.write(f"# {label} test failures ({len(failures)})\n")
-    for name, text in failures:
-        fh.write(f"\n## {name}\n```\n{text[:4000]}\n```\n")
+    fh.write("\n## all failed tests\n")
+    for name, _ in failures:
+        fh.write(f"- {name}\n")
+    fh.write("\n## failure messages (first 15)\n")
+    for name, text in failures[:15]:
+        fh.write(f"\n## {name}\n```\n{text[:1500]}\n```\n")
 
 # Annotation: names only (GitHub caps annotation messages near 4 KB).
 names = " | ".join(name for name, _ in failures[:45])

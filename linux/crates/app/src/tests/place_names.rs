@@ -9,7 +9,7 @@ use crate::settings::SettingsStore;
 use crate::shell::{Place, PlaceKind};
 
 const DRIVE: &str = r"Z:\";
-const SHARE: &str = r"\\nas\docs";
+const SHARE: &str = "//nas/docs";
 /// The names the sidebar gives their rows by default.
 const DRIVE_ROW: &str = r"docs (\\nas) (Z:)";
 const SHARE_ROW: &str = "docs (nas)";
@@ -43,14 +43,14 @@ fn window_with(
     more: Vec<Place>,
 ) -> (Entity<Workspace>, &mut VisualTestContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\a", 1);
+    fs.insert_many("C:/a", 1);
     fs.insert_dir(DRIVE, Vec::new());
     fs.insert_dir(SHARE, Vec::new());
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().extend([
         Place {
             label: "Local Disk (C:)".into(),
-            path: PathBuf::from(r"C:\"),
+            path: PathBuf::from("C:/"),
             kind: PlaceKind::Drive {
                 remote: false,
                 space: None,
@@ -66,10 +66,10 @@ fn window_with(
         },
     ]);
     shell.extra_places.lock().extend(more);
-    let (ws, cx) = setup_workspace_with(cx, fs, shell, r"C:\a");
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/a");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\a")(v) && v.places.len() > 2
+        loaded("C:/a")(v) && v.places.len() > 2
     });
     change(cx, |st| st.net_places = vec![PathBuf::from(SHARE)]);
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
@@ -253,7 +253,7 @@ fn a_network_place_is_renamed_and_forgotten_with_its_name(cx: &mut TestAppContex
     rename(&ws, cx, SHARE, SHARE_ROW, "Team files");
     assert_eq!(
         names(cx),
-        vec![(r"\\nas\docs".to_owned(), "Team files".to_owned())]
+        vec![("//nas/docs".to_owned(), "Team files".to_owned())]
     );
     assert!(sidebar_shows(cx, "Team files"));
     change(cx, |st| st.forget_share(Path::new(SHARE)));
@@ -266,7 +266,7 @@ fn a_network_place_is_renamed_and_forgotten_with_its_name(cx: &mut TestAppContex
 fn a_share_with_a_network_shortcut_is_listed_once(cx: &mut TestAppContext) {
     let shortcut = Place {
         label: "Team files".into(),
-        path: PathBuf::from(r"\\NAS\Docs"),
+        path: PathBuf::from("//NAS/Docs"),
         kind: PlaceKind::Drive {
             remote: true,
             space: None,
@@ -286,7 +286,7 @@ fn a_removed_share_stays_removed_when_visited(cx: &mut TestAppContext) {
     let (_ws, cx) = window(cx);
     assert!(sidebar_shows(cx, SHARE_ROW));
     change(cx, |st| st.forget_share(Path::new(SHARE)));
-    change(cx, |st| st.remember_share(Path::new(r"\\nas\docs\sub")));
+    change(cx, |st| st.remember_share(Path::new("//nas/docs/sub")));
     assert!(!sidebar_shows(cx, SHARE_ROW));
 }
 
@@ -346,9 +346,9 @@ fn the_name_shows_wherever_the_drive_does(cx: &mut TestAppContext) {
     let crumbs = super::path_bar::crumbs(cx);
     assert_eq!(crumbs, ["Z:"]);
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"C:\a"), NavKind::New, cx);
+        v.navigate(PathBuf::from("C:/a"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "back", loaded(r"C:\a"));
+    wait_until(cx, &view, "back", loaded("C:/a"));
     assert_eq!(
         search_in_drive(cx),
         t!("filter.search_in_placeholder", name = r"Z:\")
@@ -380,7 +380,7 @@ fn f2_renames_the_open_mapped_drive(cx: &mut TestAppContext) {
         ws.update(cx, |ws, cx| ws
             .sidebar()
             .read(cx)
-            .place_rename_input(Path::new(r"C:\a"))
+            .place_rename_input(Path::new("C:/a"))
             .is_none()),
         "a plain folder has nothing to rename"
     );
@@ -481,7 +481,7 @@ fn a_drive_menu_has_drive_things(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_disc_menu_has_no_format_or_disk_cleanup(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_many(r"C:\a", 1);
+    fs.insert_many("C:/a", 1);
     fs.insert_dir(r"E:\", Vec::new());
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(Place {
@@ -493,10 +493,10 @@ fn a_disc_menu_has_no_format_or_disk_cleanup(cx: &mut TestAppContext) {
         },
     });
     shell.blank_discs.lock().push(PathBuf::from(r"E:\"));
-    let (ws, cx) = setup_workspace_with(cx, fs, shell, r"C:\a");
+    let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/a");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
-        loaded(r"C:\a")(v) && v.places.len() > 1
+        loaded("C:/a")(v) && v.places.len() > 1
     });
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
     refresh(cx);

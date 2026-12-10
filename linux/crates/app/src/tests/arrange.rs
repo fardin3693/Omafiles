@@ -13,8 +13,8 @@ use super::*;
 use crate::layout::Item;
 use crate::settings::{NavPlace, Settings, SettingsStore, SidebarSection};
 
-const HERE: &str = r"C:\w";
-const OTHER: &str = r"C:\w\sub";
+const HERE: &str = "C:/w";
+const OTHER: &str = "C:/w/sub";
 
 fn settle(cx: &mut VisualTestContext) {
     for _ in 0..4 {

@@ -5,12 +5,12 @@ use super::*;
 #[gpui::test]
 fn inline_rename_validates_names(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\r");
+    let dir_path = Path::new("C:/r");
     fs.insert_dir(dir_path, vec![file("report.docx", 1), file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("end f2");
@@ -62,7 +62,7 @@ fn inline_rename_validates_names(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Rename {
-            path: PathBuf::from(r"C:\r\report.docx"),
+            path: PathBuf::from("C:/r/report.docx"),
             new_name: "summary.docx".into(),
         }]
     );
@@ -73,15 +73,15 @@ fn inline_rename_validates_names(cx: &mut TestAppContext) {
 #[gpui::test]
 fn tab_in_the_rename_box_moves_to_the_next_item(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\r");
+    let dir_path = Path::new("C:/r");
     fs.insert_dir(
         dir_path,
         vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
     );
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\r");
-    wait_until(cx, &view, "load", loaded(r"C:\r"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/r");
+    wait_until(cx, &view, "load", loaded("C:/r"));
     wait_watcher(&fs, dir_path);
     let renaming = |v: &Explorer| v.renaming.as_ref().map(|r| r.name.to_string());
 
@@ -135,15 +135,15 @@ fn tab_in_the_rename_box_moves_to_the_next_item(cx: &mut TestAppContext) {
         shell.ops(),
         [
             FileOp::Rename {
-                path: PathBuf::from(r"C:\r\a.txt"),
+                path: PathBuf::from("C:/r/a.txt"),
                 new_name: "a2.txt".into(),
             },
             FileOp::Rename {
-                path: PathBuf::from(r"C:\r\b.txt"),
+                path: PathBuf::from("C:/r/b.txt"),
                 new_name: "b2.txt".into(),
             },
             FileOp::Rename {
-                path: PathBuf::from(r"C:\r\c.txt"),
+                path: PathBuf::from("C:/r/c.txt"),
                 new_name: "c2.txt".into(),
             },
         ]
@@ -196,14 +196,14 @@ fn rename_problems_while_typing_and_on_enter() {
 #[gpui::test]
 fn new_folder_gets_unique_name_and_starts_rename(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\n");
+    let dir_path = Path::new("C:/n");
     let new_folder = t!("ops.new_folder_name").into_owned();
     let second = format!("{new_folder} (2)");
     fs.insert_dir(dir_path, vec![dir(&new_folder), file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\n");
-    wait_until(cx, &view, "load", loaded(r"C:\n"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/n");
+    wait_until(cx, &view, "load", loaded("C:/n"));
     wait_watcher(&fs, dir_path);
 
     cx.simulate_keystrokes("ctrl-shift-n");
@@ -215,7 +215,7 @@ fn new_folder_gets_unique_name_and_starts_rename(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::NewFolder {
-            parent: PathBuf::from(r"C:\n"),
+            parent: PathBuf::from("C:/n"),
             name: second.clone(),
         }]
     );
@@ -226,7 +226,7 @@ fn new_folder_gets_unique_name_and_starts_rename(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_new_folder_shows_without_a_change_notice(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\quiet");
+    let dir_path = Path::new("C:/quiet");
     fs.insert_dir(dir_path, vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     // The folder is made, and the watch hears nothing of it.
@@ -239,8 +239,8 @@ fn a_new_folder_shows_without_a_change_notice(cx: &mut TestAppContext) {
             );
         }
     }));
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\quiet");
-    wait_until(cx, &view, "load", loaded(r"C:\quiet"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/quiet");
+    wait_until(cx, &view, "load", loaded("C:/quiet"));
     wait_watcher(&fs, dir_path);
     cx.simulate_keystrokes("ctrl-shift-n");
     cx.run_until_parked();
@@ -258,7 +258,7 @@ fn a_new_folder_shows_without_a_change_notice(cx: &mut TestAppContext) {
 #[gpui::test]
 fn renaming_several_items_names_them_all(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:b");
+    let dir_path = Path::new("C:b");
     fs.insert_dir(
         dir_path,
         vec![
@@ -270,15 +270,15 @@ fn renaming_several_items_names_them_all(cx: &mut TestAppContext) {
     );
     let shell = Arc::new(FakeShell::default());
     apply_to_fake_fs(&fs, &shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:b");
-    wait_until(cx, &view, "load", loaded(r"C:b"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:b");
+    wait_until(cx, &view, "load", loaded("C:b"));
     wait_watcher(&fs, dir_path);
     // Album, a.jpg, b.png: select the first three with the cursor on b.png.
     cx.simulate_keystrokes("down shift-down shift-down f2 ctrl-a");
     cx.simulate_input("trip.jpg");
     cx.simulate_keystrokes("enter");
     wait_shell("batch rename", || !shell.ops().is_empty());
-    let b = PathBuf::from(r"C:b");
+    let b = PathBuf::from("C:b");
     assert_eq!(
         shell.ops(),
         [FileOp::RenameMany {
@@ -347,7 +347,7 @@ fn slow_second_click_on_the_name_renames(cx: &mut TestAppContext) {
     }
     assert_eq!(
         shell.opened.lock().as_slice(),
-        [PathBuf::from(r"C:\r\a.txt")]
+        [PathBuf::from("C:/r/a.txt")]
     );
 
     // A key between the click and the wait.
@@ -494,7 +494,7 @@ fn click_to_rename_not_in_search_results(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_name_past_the_limit_is_cut_to_fit_and_long_paths_stay_whole(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    let deep = format!(r"C:\deep\{}\{}", "x".repeat(200), "y".repeat(100));
+    let deep = format!("C:/deep/{}/{}", "x".repeat(200), "y".repeat(100));
     assert!(arke_core::path::over_max_path(Path::new(&deep)));
     fs.insert_dir(
         Path::new(&deep),
@@ -565,7 +565,7 @@ fn clicking_another_item_while_renaming_selects_it(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Rename {
-            path: PathBuf::from(r"C:\r\report.docx"),
+            path: PathBuf::from("C:/r/report.docx"),
             new_name: "notes.docx".into(),
         }]
     );
@@ -582,11 +582,11 @@ fn extension_setup<'a>(
     entries: Vec<Entry>,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
     let fs = FakeFs::new();
-    let dir_path = Path::new(r"C:\x");
+    let dir_path = Path::new("C:/x");
     fs.insert_dir(dir_path, entries);
     apply_to_fake_fs(&fs, shell);
-    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(shell), r"C:\x");
-    wait_until(cx, &view, "load", loaded(r"C:\x"));
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(shell), "C:/x");
+    wait_until(cx, &view, "load", loaded("C:/x"));
     wait_watcher(&fs, dir_path);
     view.update(cx, |v, _| v.display.show_extensions = show_extensions);
     (view, cx)
@@ -614,7 +614,7 @@ fn rename_with_extensions_hidden_keeps_the_extension(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Rename {
-            path: PathBuf::from(r"C:\x\archive.tar.gz"),
+            path: PathBuf::from("C:/x/archive.tar.gz"),
             new_name: "bundle.gz".into(),
         }]
     );
@@ -642,7 +642,7 @@ fn a_space_before_the_hidden_extension_goes(cx: &mut TestAppContext) {
     assert_eq!(
         shell.ops(),
         [FileOp::Rename {
-            path: PathBuf::from(r"C:\x\report.docx"),
+            path: PathBuf::from("C:/x/report.docx"),
             new_name: "notes.docx".into(),
         }]
     );
@@ -662,7 +662,7 @@ fn typing_an_extension_while_hidden_goes_before_the_old_one(cx: &mut TestAppCont
     assert_eq!(
         shell.ops(),
         [FileOp::Rename {
-            path: PathBuf::from(r"C:\x\report.docx"),
+            path: PathBuf::from("C:/x/report.docx"),
             new_name: "notes.md.docx".into(),
         }]
     );
@@ -720,7 +720,7 @@ fn a_new_file_is_named_by_its_stem_when_extensions_are_hidden(cx: &mut TestAppCo
     assert_eq!(
         shell.ops().last(),
         Some(&FileOp::Rename {
-            path: PathBuf::from(r"C:\x").join(&made),
+            path: PathBuf::from("C:/x").join(&made),
             new_name: "todo.txt".into(),
         })
     );

@@ -94,14 +94,14 @@ fn wait(cx: &mut VisualTestContext, what: &str, done: &dyn Fn(&mut VisualTestCon
 #[test]
 fn the_wrapped_shell_answers_like_the_local_one() {
     let local = Arc::new(FakeShell::default());
-    *local.quick_access.lock() = Some(vec![PathBuf::from(r"C:\w\pinned")]);
+    *local.quick_access.lock() = Some(vec![PathBuf::from("C:/w/pinned")]);
     local.recent_off.store(true, Ordering::Relaxed);
     let shell = crate::remote_shell::RemoteShell::new(local, crate::remote_shell::test_remotes());
     let (pins, recent) =
         std::thread::spawn(move || (shell.quick_access_pinned(), shell.recent_files_enabled()))
             .join()
             .unwrap();
-    assert_eq!(pins, Some(vec![PathBuf::from(r"C:\w\pinned")]));
+    assert_eq!(pins, Some(vec![PathBuf::from("C:/w/pinned")]));
     assert!(!recent);
 }
 
@@ -112,10 +112,10 @@ fn adds_an_sftp_location_and_works_in_it(cx: &mut TestAppContext) {
     std::fs::create_dir(root.join("docs")).unwrap();
     let port = serve_sftp(root.clone(), 3);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     connect(cx);
 
     cx.update(|window, cx| {
@@ -142,7 +142,7 @@ fn adds_an_sftp_location_and_works_in_it(cx: &mut TestAppContext) {
     );
     assert_eq!(
         view.update(cx, |v, _| v.current_path().map(Path::to_path_buf)),
-        Some(PathBuf::from(r"C:\o"))
+        Some(PathBuf::from("C:/o"))
     );
 
     // Trust and connect: the dialog closes, the location is saved and the tab opens it.
@@ -212,10 +212,10 @@ fn signing_in_to_an_address_without_a_user_opens_the_folder(cx: &mut TestAppCont
     std::fs::write(root.join("hello.txt"), b"hi").unwrap();
     let port = serve_sftp(root, 3);
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     connect(cx);
 
     view.update(cx, |v, cx| {
@@ -259,10 +259,10 @@ fn signing_in_to_an_address_without_a_user_opens_the_folder(cx: &mut TestAppCont
 #[gpui::test]
 fn plain_http_sign_in_asks_before_sending_the_password(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     connect(cx);
     cx.update(|window, cx| {
         ws.update(cx, |ws, cx| {
@@ -307,10 +307,10 @@ fn plain_http_sign_in_asks_before_sending_the_password(cx: &mut TestAppContext) 
 #[gpui::test]
 fn unreachable_server_fails_fast_with_retry(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     let port = std::net::TcpListener::bind("127.0.0.1:0")
         .unwrap()
         .local_addr()
@@ -344,10 +344,10 @@ fn unreachable_server_fails_fast_with_retry(cx: &mut TestAppContext) {
 fn routing_fs_reads_local_link_targets_only() {
     use arke_core::fs::Fs as _;
     let local = FakeFs::new();
-    local.insert_link(r"C:\l\docs", r"D:\docs");
+    local.insert_link("C:/l/docs", r"D:\docs");
     let fs = arke_remote::RoutingFs::new(local, crate::remote_shell::test_remotes());
     assert_eq!(
-        fs.read_link(Path::new(r"C:\l\docs")).ok(),
+        fs.read_link(Path::new("C:/l/docs")).ok(),
         Some(PathBuf::from(r"D:\docs"))
     );
     assert!(fs.read_link(Path::new("sftp://u@h/docs")).is_err());
@@ -359,8 +359,8 @@ fn routing_fs_reads_local_link_targets_only() {
 #[gpui::test]
 fn a_url_in_the_server_field_shows_its_port_and_path(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
-    let (ws, cx) = setup_remote(cx, fs, r"C:\o");
+    fs.insert_dir("C:/o", vec![file("a.txt", 1)]);
+    let (ws, cx) = setup_remote(cx, fs, "C:/o");
     connect(cx);
     cx.update(|window, cx| {
         ws.update(cx, |ws, cx| {
@@ -555,7 +555,7 @@ fn copying_from_a_phone_downloads_nothing_and_pasting_downloads_with_progress() 
     assert_eq!(phone.reads.load(Ordering::Relaxed), 2);
 
     // Something else copied: that is what a paste takes.
-    let other = PathBuf::from(r"C:\o\a.txt");
+    let other = PathBuf::from("C:/o/a.txt");
     shell
         .set_clipboard_files(&ClipboardFiles {
             paths: vec![other.clone()],
@@ -626,19 +626,19 @@ fn a_moved_folder_with_a_link_in_it_stays() {
 #[gpui::test]
 fn a_folder_changed_outside_arke_is_relisted_where_it_shows(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\o", vec![dir("moved"), file("a.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, Arc::clone(&fs), r"C:\o");
+    fs.insert_dir("C:/o", vec![dir("moved"), file("a.txt", 1)]);
+    let (ws, cx) = setup_workspace(cx, Arc::clone(&fs), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"C:\o"));
+    wait_until(cx, &view, "load", loaded("C:/o"));
     assert!(
         view.update(cx, |v, _| names(v))
             .contains(&"moved".to_owned())
     );
 
     // Gone without a change notification, as on a server.
-    fs.remove(Path::new(r"C:\o"), "moved");
+    fs.remove(Path::new("C:/o"), "moved");
     cx.cx
-        .update(|cx| crate::workspace::reload_remote_everywhere(Path::new(r"C:\elsewhere"), cx));
+        .update(|cx| crate::workspace::reload_remote_everywhere(Path::new("C:/elsewhere"), cx));
     cx.run_until_parked();
     assert!(
         view.update(cx, |v, _| names(v))
@@ -646,7 +646,7 @@ fn a_folder_changed_outside_arke_is_relisted_where_it_shows(cx: &mut TestAppCont
         "a pane showing another folder is left alone"
     );
     cx.cx
-        .update(|cx| crate::workspace::reload_remote_everywhere(Path::new(r"C:\o"), cx));
+        .update(|cx| crate::workspace::reload_remote_everywhere(Path::new("C:/o"), cx));
     wait_until(cx, &view, "relisted", |v| {
         !names(v).contains(&"moved".to_owned())
     });
