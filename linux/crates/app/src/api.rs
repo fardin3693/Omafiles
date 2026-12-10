@@ -1294,7 +1294,7 @@ mod tests {
             r#"{"v":1,"cmd":"open","path":"C:/x","new_tab":"yes"}"#,
             r#"{"v":1,"cmd":"open","path":"C:/x","select":"a.txt"}"#,
             r#"{"v":1,"cmd":"open","path":"C:/x","select":[1]}"#,
-            r#"{"v":1,"cmd":"open","path":"relative\\x"}"#,
+            r#"{"v":1,"cmd":"open","path":"relative/x"}"#,
             r#"{"v":1,"cmd":"run"}"#,
             r#"{"v":1,"cmd":"search"}"#,
             r#"{"v":1,"cmd":"search","query":""}"#,

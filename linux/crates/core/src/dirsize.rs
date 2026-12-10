@@ -1446,7 +1446,7 @@ mod tests {
     fn real_fs_walk_matches_listing() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let root = tmp_dir.path().to_path_buf();
-        // Component joins, not backslash literals: on Linux `join("a\\b")` is one file name.
+        // Component joins, not backslash literals: on Linux `join("a/b")` is one file name.
         std::fs::create_dir_all(root.join("a").join("b")).unwrap();
         std::fs::write(root.join("one"), [0u8; 10]).unwrap();
         std::fs::write(root.join("a").join("two"), [0u8; 200]).unwrap();

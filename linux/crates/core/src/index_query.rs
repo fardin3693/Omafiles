@@ -914,7 +914,7 @@ mod tests {
         assert_eq!(q.modified, Some((local(2026, 11, 8), local(2026, 11, 9))));
 
         let q = Query::parse(r"docs\report *.md folder:", tw());
-        assert_eq!(q.text, "docs/report");
+        assert_eq!(q.text, r"docs\report");
         assert_eq!(q.ext, ["md"]);
         assert_eq!(q.kind, Some(Kind::Folder));
 
@@ -924,7 +924,7 @@ mod tests {
         assert!(!q.has_filters());
         assert!(Query::parse("  ", tw()).is_empty());
         assert!(has_filter_syntax("ext:pdf"));
-        assert!(!has_filter_syntax("C:/Users"));
+        assert!(!has_filter_syntax(r"C:\Users"));
     }
 
     #[test]

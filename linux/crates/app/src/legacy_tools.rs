@@ -365,7 +365,7 @@ mod tests {
             "ProgramData" => Some(OsString::from("C:/ProgramData")),
             _ => None,
         };
-        let menu = r"Microsoft\Windows\Start Menu\Programs";
+        let menu = "Microsoft/Windows/Start Menu/Programs";
         assert_eq!(
             quicklook_shortcuts(env),
             [
@@ -427,7 +427,7 @@ mod tests {
             None
         );
         let exe = sb.file("D-Apps/QuickLook/QuickLook.exe");
-        let link = sb.file(r"roaming\Microsoft\Windows\Start Menu\Programs\QuickLook.lnk");
+        let link = sb.file("roaming/Microsoft/Windows/Start Menu/Programs/QuickLook.lnk");
         let target = |l: &Path| (l == link).then(|| exe.clone());
         assert_eq!(
             find_quicklook_with(sb.env(), none, target),

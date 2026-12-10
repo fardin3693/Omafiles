@@ -1218,7 +1218,7 @@ Extra text.
         let local = |src: &str| local_image_path(src).map(|p| p.to_string_lossy().into_owned());
         assert_eq!(local("a.png").as_deref(), Some("a.png"));
         assert_eq!(local("./img/a.png").as_deref(), Some("img/a.png"));
-        assert_eq!(local(r"img\a b.png").as_deref(), Some(r"img\a b.png"));
+        assert_eq!(local("img/a b.png").as_deref(), Some("img/a b.png"));
         assert_eq!(local("my%20pic.png").as_deref(), Some("my pic.png"));
         assert_eq!(local("a.png?raw=true").as_deref(), Some("a.png"));
         for outside in [

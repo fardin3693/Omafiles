@@ -358,6 +358,8 @@ mod tests {
         assert_eq!(frecency_bonus(1e9), MAX_FRECENCY_BONUS);
     }
 
+    /// Windows: the profile prefix comes from the Windows known folders (sys lands in M0).
+    #[cfg(windows)]
     #[test]
     fn path_bonus_prefers_the_profile_and_shallow_paths() {
         let s = signals(&[]);

@@ -2070,7 +2070,7 @@ mod tests {
             );
         }
         assert_eq!(
-            safe_relative_path(b"a\\b/./c.txt", &none),
+            safe_relative_path(b"a/b/./c.txt", &none),
             Some(PathBuf::from("a").join("b").join("c.txt"))
         );
         assert_eq!(

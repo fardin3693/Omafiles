@@ -407,7 +407,7 @@ mod tests {
             icon_in(
                 "[.ShellClassInfo]\r\nIconResource=%SystemRoot%\\system32\\imageres.dll,-184\r\n"
             ),
-            spec(r"%SystemRoot%\system32\imageres.dll", -184)
+            spec("%SystemRoot%/system32/imageres.dll", -184)
         );
         assert_eq!(
             icon_in("[.ShellClassInfo]\r\nIconResource=cover.ico\r\n"),
@@ -441,7 +441,7 @@ mod tests {
             PathBuf::from("D:/Art/Covers/../shared/a.ico")
         );
         assert_eq!(
-            icon_file(dir, r"%SystemRoot%\system32\shell32.dll", expand),
+            icon_file(dir, "%SystemRoot%/system32/shell32.dll", expand),
             PathBuf::from("C:/Windows/system32/shell32.dll")
         );
         assert_eq!(

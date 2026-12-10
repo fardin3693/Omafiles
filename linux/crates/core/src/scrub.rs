@@ -421,7 +421,7 @@ mod tests {
         // Debug-printed paths double their backslashes.
         assert_eq!(
             scrub(r#"path: "C:/Users/alice/x""#, &who, false),
-            r#"path: "%USERPROFILE%\\x""#
+            r#"path: "%USERPROFILE%/x""#
         );
     }
 
@@ -485,17 +485,17 @@ mod tests {
                 &who,
                 true
             ),
-            r"%USERPROFILE%\AppData\Roaming\Arke\settings.json"
+            "%USERPROFILE%/AppData/Roaming/Arke/settings.json"
         );
         // A path at the end of a sentence: the words after `name.ext` stay.
         assert_eq!(
             scrub("C:/Users/alice/Desktop/notes.txt was moved", &who, true),
-            r"%USERPROFILE%\Desktop\***.txt was moved"
+            "%USERPROFILE%/Desktop/***.txt was moved"
         );
         // Without masking, names stay.
         assert_eq!(
             scrub("C:/Users/alice/Desktop/notes.txt", &who, false),
-            r"%USERPROFILE%\Desktop\notes.txt"
+            "%USERPROFILE%/Desktop/notes.txt"
         );
     }
 

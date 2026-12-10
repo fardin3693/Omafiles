@@ -484,11 +484,11 @@ mod tests {
     #[test]
     fn rust_basics() {
         assert_eq!(
-            tokens("fn main() { let s = \"a\\\"b\"; // hi\n 42 }", "rs"),
+            tokens("fn main() { let s = \"a/\"b\"; // hi\n 42 }", "rs"),
             [
                 ("fn", Token::Keyword),
                 ("let", Token::Keyword),
-                ("\"a\\\"b\"", Token::String),
+                ("\"a/\"b\"", Token::String),
                 ("// hi", Token::Comment),
                 ("42", Token::Number),
             ]

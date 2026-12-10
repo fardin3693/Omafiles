@@ -1122,7 +1122,7 @@ mod tests {
             "",
             RegValue {
                 kind: 2,
-                ..RegValue::sz(r"%LOCALAPPDATA%\Gone\arke.exe")
+                ..RegValue::sz("%LOCALAPPDATA%/Gone/arke.exe")
             },
         );
         reg.put(COM_SERVER, "Leftover", "x");

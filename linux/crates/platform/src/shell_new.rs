@@ -364,7 +364,9 @@ pub fn file_stem(kind: &NewType, default: &str) -> String {
     }
 }
 
-#[cfg(test)]
+/// Windows-only: the "New" menu comes from the Windows registry (Classes\ShellNew).
+/// The Linux port gets its own mechanism in M2.
+#[cfg(all(test, windows))]
 mod tests {
     use std::collections::HashMap;
     use std::path::Path;
@@ -477,7 +479,7 @@ mod tests {
             .text(
                 ".lnk/ShellNew",
                 "Command",
-                r"%SystemRoot%\system32\rundll32.exe appwiz.cpl,NewLinkHere %1",
+                "%SystemRoot%/system32/rundll32.exe appwiz.cpl,NewLinkHere %1",
             )
             .text(".lnk/ShellNew", "MenuText", "@shell32.dll,-30318")
             .text(".lnk/ShellNew", "ItemName", "@shell32.dll,-30397")
@@ -589,7 +591,7 @@ mod tests {
         };
         assert_eq!(
             command_for(command, Path::new("C:/a b/New Shortcut.lnk")),
-            r"%SystemRoot%\system32\rundll32.exe appwiz.cpl,NewLinkHere C:\a b\New Shortcut.lnk"
+            "%SystemRoot%/system32/rundll32.exe appwiz.cpl,NewLinkHere C:/a b/New Shortcut.lnk"
         );
     }
 
@@ -630,8 +632,8 @@ mod tests {
             ]
         );
         assert_eq!(
-            expand_vars("%ARKE_NO_SUCH_VAR%\\x"),
-            "%ARKE_NO_SUCH_VAR%\\x"
+            expand_vars("%ARKE_NO_SUCH_VAR%/x"),
+            "%ARKE_NO_SUCH_VAR%/x"
         );
     }
 

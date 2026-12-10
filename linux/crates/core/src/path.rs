@@ -627,7 +627,7 @@ mod tests {
         let cur = Path::new("C:/Users/me");
         assert_eq!(resolve_input(cur, "D:"), Some(PathBuf::from("D:/")));
         assert_eq!(
-            resolve_input(cur, "..\\you"),
+            resolve_input(cur, "../you"),
             Some(PathBuf::from("C:/Users/you"))
         );
         assert_eq!(

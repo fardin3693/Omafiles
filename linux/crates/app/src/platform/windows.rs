@@ -2723,7 +2723,7 @@ mod tests {
 
     #[test]
     fn expands_env() {
-        let s = WinShell.expand_env("%SystemRoot%\\System32");
+        let s = WinShell.expand_env("%SystemRoot%/System32");
         assert!(!s.contains('%'), "{s}");
         assert!(WinShell.expand_env("~").len() > 3);
     }
