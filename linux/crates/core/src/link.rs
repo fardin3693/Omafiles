@@ -103,7 +103,7 @@ mod tests {
 
     /// Windows: `\\?\` verbatim prefix.
     #[cfg(windows)]
-    #\[test\]
+    #[test]
     fn targets_lose_the_verbatim_prefix() {
         let link = Path::new("C:/work/link");
         assert_eq!(
