@@ -11,12 +11,12 @@ fn a_first_build_is_searchable_before_it_ends() {
     let fs = FakeFs::new();
     let dir = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0);
     let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
-    fs.insert_dir(r"C:\", vec![dir("a"), dir("b"), dir("slow")]);
-    fs.insert_dir(r"C:\a", vec![file("found.txt")]);
-    fs.insert_dir(r"C:\b", vec![file("other.txt")]);
-    fs.set_delay(r"C:\b", Duration::from_millis(50));
-    fs.insert_dir(r"C:\slow", vec![file("late.txt")]);
-    fs.hang(r"C:\slow");
+    fs.insert_dir("C:/", vec![dir("a"), dir("b"), dir("slow")]);
+    fs.insert_dir("C:/a", vec![file("found.txt")]);
+    fs.insert_dir("C:/b", vec![file("other.txt")]);
+    fs.set_delay("C:/b", Duration::from_millis(50));
+    fs.insert_dir("C:/slow", vec![file("late.txt")]);
+    fs.hang("C:/slow");
     let svc = IndexService::start(
         Arc::clone(&fs) as Arc<dyn Fs>,
         IndexOptions {
@@ -26,13 +26,13 @@ fn a_first_build_is_searchable_before_it_ends() {
         || {},
     );
     wait("partial results", || {
-        found(&svc, "found") == [r"C:\a\found.txt"]
+        found(&svc, "found") == ["C:/a/found.txt"]
     });
     assert!(svc.status().scanning.is_some(), "still walking");
     assert!(found(&svc, "late").is_empty());
     fs.release_all();
     wait("built", || ready(&svc));
-    assert_eq!(found(&svc, "late"), [r"C:\slow\late.txt"]);
+    assert_eq!(found(&svc, "late"), ["C:/slow/late.txt"]);
 }
 
 /// With `incremental`, a rewalk lists again only folders that may have changed; one the user
@@ -43,9 +43,9 @@ fn incremental_rebuilds_list_only_changed_folders() {
     let then = Some(std::time::UNIX_EPOCH + Duration::from_secs(1_000));
     let dir = |name: &str| Entry::new(name, EntryKind::Dir, 0, then, 0);
     let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
-    fs.insert_dir(r"C:\", vec![dir("a"), dir("b")]);
-    fs.insert_dir(r"C:\a", vec![file("a.txt")]);
-    fs.insert_dir(r"C:\b", vec![file("b.txt")]);
+    fs.insert_dir("C:/", vec![dir("a"), dir("b")]);
+    fs.insert_dir("C:/a", vec![file("a.txt")]);
+    fs.insert_dir("C:/b", vec![file("b.txt")]);
     let svc = IndexService::start(
         Arc::clone(&fs) as Arc<dyn Fs>,
         IndexOptions {
@@ -64,7 +64,7 @@ fn incremental_rebuilds_list_only_changed_folders() {
         1,
         "only the root is listed again"
     );
-    assert_eq!(found(&svc, "b.txt"), [r"C:\b\b.txt"]);
+    assert_eq!(found(&svc, "b.txt"), ["C:/b/b.txt"]);
     svc.rebuild();
     wait("rebuilt", || svc.rebuilds() == 3 && ready(&svc));
     assert_eq!(fs.read_dir_calls() - calls, 4);
@@ -76,13 +76,13 @@ fn an_offline_share_keeps_its_index() {
     let fs = share_fs();
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, share_opts(None), || {});
     wait("built", || ready(&svc));
-    fs.remove_dir(Path::new(r"\\nas\s"));
+    fs.remove_dir(Path::new("//nas/s"));
     svc.rebuild();
     wait("rewalked", || {
         svc.rebuilds() >= 2 && !svc.shared.building.load(Ordering::Acquire)
     });
     assert_eq!(svc.status().count, Some(3));
-    assert_eq!(found(&svc, "plan"), [r"\\nas\s\docs\plan.txt"]);
+    assert_eq!(found(&svc, "plan"), ["//nas/s/docs/plan.txt"]);
 }
 
 /// Rewalks are incremental, but at least once a week a full walk catches what they can't
@@ -111,7 +111,7 @@ fn incremental_rewalks_still_walk_fully_every_week() {
 fn skips_build_folders_when_asked() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\proj",
+        "C:/proj",
         vec![
             Entry::new("node_modules", EntryKind::Dir, 0, None, 0),
             Entry::new("target", EntryKind::Dir, 0, None, 0),
@@ -120,19 +120,19 @@ fn skips_build_folders_when_asked() {
         ],
     );
     fs.insert_dir(
-        r"C:\proj\node_modules",
+        "C:/proj/node_modules",
         vec![Entry::new("lib-report.js", EntryKind::File, 1, None, 0)],
     );
     fs.insert_dir(
-        r"C:\proj\target",
+        "C:/proj/target",
         vec![Entry::new("build-report.o", EntryKind::File, 1, None, 0)],
     );
     fs.insert_dir(
-        r"C:\photos",
+        "C:/photos",
         vec![Entry::new("target", EntryKind::Dir, 0, None, 0)],
     );
     fs.insert_dir(
-        r"C:\photos\target",
+        "C:/photos/target",
         vec![Entry::new("trip-report.jpg", EntryKind::File, 1, None, 0)],
     );
     let svc = IndexService::start(
@@ -149,25 +149,25 @@ fn skips_build_folders_when_asked() {
     assert_eq!(
         hits,
         [
-            r"C:\photos\target\trip-report.jpg",
-            r"C:\proj\main-report.rs"
+            "C:/photos/target/trip-report.jpg",
+            "C:/proj/main-report.rs"
         ]
     );
-    assert_eq!(found(&svc, "node_modules"), [r"C:\proj\node_modules"]);
+    assert_eq!(found(&svc, "node_modules"), ["C:/proj/node_modules"]);
 
-    fs.add_file(Path::new(r"C:\proj\target"), "new-report.o", 1);
-    fs.add_file(Path::new(r"C:\proj"), "new-report.md", 1);
+    fs.add_file(Path::new("C:/proj/target"), "new-report.o", 1);
+    fs.add_file(Path::new("C:/proj"), "new-report.md", 1);
     fs.emit(
-        Path::new(r"C:\"),
+        Path::new("C:/"),
         &WatchEvent::Changed(vec![
-            PathBuf::from(r"C:\proj\target\new-report.o"),
-            PathBuf::from(r"C:\proj\new-report.md"),
+            PathBuf::from("C:/proj/target/new-report.o"),
+            PathBuf::from("C:/proj/new-report.md"),
         ]),
     );
     wait("new file in project", || {
         found(&svc, "new-report").len() == 1
     });
-    assert_eq!(found(&svc, "new-report"), [r"C:\proj\new-report.md"]);
+    assert_eq!(found(&svc, "new-report"), ["C:/proj/new-report.md"]);
 }
 
 /// Excluded folders: findable themselves, contents not indexed (case-insensitive), watch events
@@ -177,18 +177,18 @@ fn excluded_folders_are_not_indexed_and_invalidate_the_cache() {
     let (_, cache, _tmp) = temp_cache("excluded");
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\",
+        "C:/",
         vec![
             Entry::new("Games", EntryKind::Dir, 0, None, 0),
             Entry::new("Work", EntryKind::Dir, 0, None, 0),
         ],
     );
     fs.insert_dir(
-        r"C:\Games",
+        "C:/Games",
         vec![Entry::new("level-report.dat", EntryKind::File, 1, None, 0)],
     );
     fs.insert_dir(
-        r"C:\Work",
+        "C:/Work",
         vec![Entry::new("q3-report.docx", EntryKind::File, 1, None, 0)],
     );
     let excluded = |list: &[&str]| IndexOptions {
@@ -198,23 +198,23 @@ fn excluded_folders_are_not_indexed_and_invalidate_the_cache() {
     {
         let svc = IndexService::start(
             Arc::clone(&fs) as Arc<dyn Fs>,
-            excluded(&[r"c:\games\"]),
+            excluded(&["c:/games/"]),
             || {},
         );
         wait("index built", || ready(&svc));
-        assert_eq!(found(&svc, "report"), [r"C:\Work\q3-report.docx"]);
-        assert_eq!(found(&svc, "games"), [r"C:\Games"]);
-        fs.add_file(Path::new(r"C:\Games"), "new-report.sav", 1);
-        fs.add_file(Path::new(r"C:\Work"), "new-report.md", 1);
+        assert_eq!(found(&svc, "report"), ["C:/Work/q3-report.docx"]);
+        assert_eq!(found(&svc, "games"), ["C:/Games"]);
+        fs.add_file(Path::new("C:/Games"), "new-report.sav", 1);
+        fs.add_file(Path::new("C:/Work"), "new-report.md", 1);
         fs.emit(
-            Path::new(r"C:\"),
+            Path::new("C:/"),
             &WatchEvent::Changed(vec![
-                PathBuf::from(r"C:\Games\new-report.sav"),
-                PathBuf::from(r"C:\Work\new-report.md"),
+                PathBuf::from("C:/Games/new-report.sav"),
+                PathBuf::from("C:/Work/new-report.md"),
             ]),
         );
         wait("new file", || !found(&svc, "new-report").is_empty());
-        assert_eq!(found(&svc, "new-report"), [r"C:\Work\new-report.md"]);
+        assert_eq!(found(&svc, "new-report"), ["C:/Work/new-report.md"]);
     }
     // Removing the exclusion invalidates the save; found after the rebuild.
     let svc = IndexService::start(fs, excluded(&[]), || {});
@@ -230,9 +230,9 @@ fn exclusions_change_while_the_index_answers() {
     let fs = FakeFs::new();
     let dir = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0);
     let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
-    fs.insert_dir(r"C:\", vec![dir("Games"), dir("Work")]);
-    fs.insert_dir(r"C:\Games", vec![file("level-report.dat")]);
-    fs.insert_dir(r"C:\Work", vec![file("q3-report.docx")]);
+    fs.insert_dir("C:/", vec![dir("Games"), dir("Work")]);
+    fs.insert_dir("C:/Games", vec![file("level-report.dat")]);
+    fs.insert_dir("C:/Work", vec![file("q3-report.docx")]);
     let allowed = Arc::new(std::sync::atomic::AtomicBool::new(true));
     let can_build = Arc::clone(&allowed);
     let options = IndexOptions {
@@ -246,16 +246,16 @@ fn exclusions_change_while_the_index_answers() {
     let built = svc.rebuilds();
 
     allowed.store(false, Ordering::Relaxed);
-    svc.set_excluded(vec![PathBuf::from(r"C:\Games")]);
+    svc.set_excluded(vec![PathBuf::from("C:/Games")]);
     wait("the rebuild is put off", || svc.status().waiting);
     assert_eq!(found(&svc, "report").len(), 2, "the old index answers");
     allowed.store(true, Ordering::Relaxed);
     wait("left out", || {
-        found(&svc, "report") == [r"C:\Work\q3-report.docx"]
+        found(&svc, "report") == ["C:/Work/q3-report.docx"]
     });
     assert_eq!(svc.rebuilds(), built + 1);
     wait("settled", || ready(&svc));
-    svc.set_excluded(vec![PathBuf::from(r"c:\games\")]);
+    svc.set_excluded(vec![PathBuf::from("c:/games/")]);
     assert_eq!(svc.rebuilds(), built + 1, "the same folder: nothing to do");
 
     svc.set_excluded(Vec::new());
@@ -289,7 +289,7 @@ fn exclusion_rules_compare_paths_loosely() {
 fn defers_building_while_resources_are_tight() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\a",
+        "C:/a",
         vec![Entry::new("report.docx", EntryKind::File, 1, None, 0)],
     );
     let ok = Arc::new(AtomicBool::new(false));
@@ -308,7 +308,7 @@ fn defers_building_while_resources_are_tight() {
     wait("builds once resources allow", || {
         ready(&svc) && !svc.status().waiting
     });
-    assert_eq!(found(&svc, "report"), [r"C:\a\report.docx"]);
+    assert_eq!(found(&svc, "report"), ["C:/a/report.docx"]);
 }
 
 #[test]
@@ -318,7 +318,7 @@ fn serves_the_cached_index_while_rebuilding() {
     let cache = dir.join("index.bin");
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\old",
+        "C:/old",
         vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],
     );
     {
@@ -330,19 +330,19 @@ fn serves_the_cached_index_while_rebuilding() {
     // Second start: disk changed and the walk hangs, so the saved index answers with old data.
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\new",
+        "C:/new",
         vec![Entry::new("new-report.txt", EntryKind::File, 1, None, 0)],
     );
-    fs.hang(r"C:\");
+    fs.hang("C:/");
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, opts(Some(cache)), || {});
     wait("cache loaded", || svc.status().count.is_some());
     assert!(svc.status().scanning.is_some(), "rebuilding meanwhile");
-    assert_eq!(found(&svc, "report"), [r"C:\old\old-report.txt"]);
+    assert_eq!(found(&svc, "report"), ["C:/old/old-report.txt"]);
 
     // Rebuild done: swapped for the new one (a moment after the status says so).
     fs.release_all();
     wait("the new index", || {
-        ready(&svc) && found(&svc, "report") == [r"C:\new\new-report.txt"]
+        ready(&svc) && found(&svc, "report") == ["C:/new/new-report.txt"]
     });
     drop(svc);
 }
@@ -353,13 +353,13 @@ fn serves_the_cached_index_while_rebuilding() {
 fn a_rebuild_asked_for_during_one_follows_it() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\a",
+        "C:/a",
         vec![Entry::new("report.docx", EntryKind::File, 1, None, 0)],
     );
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, opts(None), || {});
     wait("first build", || ready(&svc));
     let before = svc.rebuilds();
-    fs.set_delay(r"C:\a", Duration::from_millis(200));
+    fs.set_delay("C:/a", Duration::from_millis(200));
     svc.rebuild();
     wait("rebuilding", || svc.status().scanning.is_some());
     svc.rebuild();
@@ -373,7 +373,7 @@ fn a_rebuild_asked_for_during_one_follows_it() {
 #[test]
 fn rebuilds_say_why() {
     let (_, cache, _tmp) = temp_cache("reasons");
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let fs = FakeFs::new();
     fs.insert_dir(
         me,
@@ -395,7 +395,7 @@ fn rebuilds_say_why() {
             let name = format!("note-{i}.txt");
             fs.add_file(me, &name, 1);
             fs.emit(
-                Path::new(r"C:\"),
+                Path::new("C:/"),
                 &WatchEvent::Changed(vec![me.join(&name)]),
             );
             wait("change recorded", || {
@@ -406,7 +406,7 @@ fn rebuilds_say_why() {
         assert_eq!(fs.read_dir_calls(), walked, "no rewalk");
         assert_eq!(svc.last_rebuild(), Some(Rebuild::NoIndex));
         assert_eq!(svc.shared.overlay.lock().len(), 0);
-        assert_eq!(found(&svc, "note-20.txt"), [r"C:\Users\me\note-20.txt"]);
+        assert_eq!(found(&svc, "note-20.txt"), ["C:/Users/me/note-20.txt"]);
 
         // More than OVERLAY_MAX at once: rebuilt.
         let burst: Vec<PathBuf> = (0..=OVERLAY_MAX)
@@ -416,12 +416,12 @@ fn rebuilds_say_why() {
                 me.join(name)
             })
             .collect();
-        fs.emit(Path::new(r"C:\"), &WatchEvent::Changed(burst));
+        fs.emit(Path::new("C:/"), &WatchEvent::Changed(burst));
         wait("burst rebuild", || {
             svc.last_rebuild() == Some(Rebuild::TooManyChanges(OVERLAY_MAX + 1))
         });
         wait("rebuilt", || {
-            ready(&svc) && found(&svc, "burst-3.txt").contains(&r"C:\Users\me\burst-3.txt".into())
+            ready(&svc) && found(&svc, "burst-3.txt").contains(&"C:/Users/me/burst-3.txt".into())
         });
         svc.rebuild();
         wait("asked", || svc.last_rebuild() == Some(Rebuild::Requested));

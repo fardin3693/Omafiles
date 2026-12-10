@@ -9,7 +9,7 @@ use super::*;
 fn checkpoints_avoid_rebuilding_after_the_journal_wraps() {
     let (dir, cache, _tmp) = temp_cache("checkpoint");
     let fs = FakeFs::new();
-    let a = Path::new(r"C:\a");
+    let a = Path::new("C:/a");
     fs.insert_dir(
         a,
         vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],
@@ -44,7 +44,7 @@ fn checkpoints_avoid_rebuilding_after_the_journal_wraps() {
     assert_eq!(fs.read_dir_calls(), walked, "no rewalk");
     assert_eq!(
         found(&svc, "new-report"),
-        [r"C:\a\new-report.txt"],
+        ["C:/a/new-report.txt"],
         "checkpoint changes survive"
     );
     // Later changes are followed as usual.
@@ -59,7 +59,7 @@ fn checkpoints_avoid_rebuilding_after_the_journal_wraps() {
 #[test]
 fn merged_changes_survive_a_restart() {
     let (_, cache, _tmp) = temp_cache("merge");
-    let a = Path::new(r"C:\a");
+    let a = Path::new("C:/a");
     let fs = FakeFs::new();
     fs.insert_dir(
         a,
@@ -112,7 +112,7 @@ fn merged_changes_survive_a_restart() {
 #[test]
 fn checkpoints_are_spaced_out_under_steady_churn() {
     let (_, cache, _tmp) = temp_cache("churn");
-    let a = Path::new(r"C:\a");
+    let a = Path::new("C:/a");
     let fs = FakeFs::new();
     fs.insert_dir(
         a,
@@ -161,7 +161,7 @@ fn checkpoints_are_spaced_out_under_steady_churn() {
     );
     wait("resumed", || ready(&svc) && svc.status().live);
     assert_eq!(fs.read_dir_calls(), walked, "no rewalk");
-    assert_eq!(found(&svc, "last-report"), [r"C:\a\last-report.txt"]);
+    assert_eq!(found(&svc, "last-report"), ["C:/a/last-report.txt"]);
     assert_eq!(svc.last_rebuild(), None);
     drop(svc);
 }

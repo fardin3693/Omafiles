@@ -64,10 +64,10 @@ fn folder_size_speed() {
     );
     // The pass over a large index, for a folder near the root.
     let mut big = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let top = big.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let top = big.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     let mut dirs = vec![top];
     for i in 0..20_000u32 {
         let parent = dirs[(i as usize) / 20];
@@ -78,7 +78,7 @@ fn folder_size_speed() {
     }
     let t = std::time::Instant::now();
     let sizes = big
-        .child_dir_sizes(Path::new(r"C:\"), &Overlay::default(), &cancel)
+        .child_dir_sizes(Path::new("C:/"), &Overlay::default(), &cancel)
         .unwrap();
     println!(
         "{} items: {} subfolders of C:\\ in {:?}",
@@ -89,7 +89,7 @@ fn folder_size_speed() {
     // What the Properties window asks for a whole drive: categories and space on disk too.
     let t = std::time::Instant::now();
     let (_, usage) = big
-        .usage_below(Path::new(r"C:\"), &Overlay::default(), 4096, &cancel)
+        .usage_below(Path::new("C:/"), &Overlay::default(), 4096, &cancel)
         .unwrap();
     println!(
         "{} items: Properties usage of C:\\ ({} folders inside) in {:?}",
@@ -328,10 +328,10 @@ fn first_pass_crossover() {
 )]
 fn index_speed() {
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     // A CJK word keeps the non-ASCII match path in the measurement.
     let words = [
         "report",
@@ -421,10 +421,10 @@ fn index_speed() {
 )]
 fn children_of_speed() {
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     let mut dirs = Vec::new();
     for d in 0..4000u32 {
         dirs.push(
@@ -444,7 +444,7 @@ fn children_of_speed() {
     }
     for count in [1usize, 100, 2000] {
         let wanted: Vec<PathBuf> = (0..count)
-            .map(|d| PathBuf::from(format!(r"C:\dir{:04}", d * 2 % 4000)))
+            .map(|d| PathBuf::from(format!("C:/dir{:04}", d * 2 % 4000)))
             .collect();
         let t = std::time::Instant::now();
         let got = index.children_of(&wanted, &AtomicBool::new(false));
@@ -467,10 +467,10 @@ fn children_of_speed() {
 )]
 fn merge_speed() {
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     let mut dirs = Vec::new();
     for d in 0..4000u32 {
         dirs.push(
@@ -498,14 +498,14 @@ fn merge_speed() {
         modified: 0,
     };
     for i in 0..100_000u32 {
-        let path = PathBuf::from(format!(r"C:\dir{:04}\file_{i:07}.txt", i % 4000));
+        let path = PathBuf::from(format!("C:/dir{:04}/file_{i:07}.txt", i % 4000));
         // Half changed in place, a quarter deleted, a quarter new.
         let seen = match i % 4 {
             0 | 1 => Some(seen),
             2 => None,
             _ => {
                 overlay.record(
-                    PathBuf::from(format!(r"C:\dir{:04}\new_{i:07}.txt", i % 4000)),
+                    PathBuf::from(format!("C:/dir{:04}/new_{i:07}.txt", i % 4000)),
                     Some(seen),
                 );
                 continue;
@@ -538,10 +538,10 @@ fn merge_speed() {
 )]
 fn typing_burst_speed() {
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     for i in 0..2_000_000u32 {
         let name = format!("{}_{i:07}.txt", ["report", "photo", "main"][i as usize % 3]);
         index.push(root + i / 1000, &name, 0, u64::from(i), 0);
@@ -600,10 +600,10 @@ fn rank_speed() {
     use crate::frecency::Frecency;
     use crate::rank::{RankSignals, Stat, frecent_hits, merge};
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     // 1000 folders of 1000 files; many identical names, like README.md on a developer disk.
     let words = [
         "report",
@@ -643,7 +643,7 @@ fn rank_speed() {
     for i in 0..crate::frecency::MAX_ITEMS as u32 {
         let w = words[i as usize % words.len()];
         history.record(
-            Path::new(&format!(r"C:\dir{:04}\{w}.md", i % 1000)),
+            Path::new(&format!("C:/dir{:04}/{w}.md", i % 1000)),
             false,
             now + u64::from(i) * 60,
         );
@@ -651,8 +651,8 @@ fn rank_speed() {
     let snapshot = Arc::new(history.snapshot(now + 86_400));
     let signals = RankSignals::new(
         Some(Arc::clone(&snapshot)),
-        Some(Path::new(r"C:\Users\me")),
-        &[PathBuf::from(r"C:\Windows")],
+        Some(Path::new("C:/Users/me")),
+        &[PathBuf::from("C:/Windows")],
     );
     let threads = std::thread::available_parallelism().map_or(4, std::num::NonZero::get);
     let stat = |_: &Path| {
@@ -702,7 +702,7 @@ fn rank_speed() {
 )]
 fn real_drive_index() {
     let roots: Vec<PathBuf> = std::env::var("ARKE_INDEX_ROOTS")
-        .unwrap_or_else(|_| r"C:\".into())
+        .unwrap_or_else(|_| "C:/".into())
         .split(';')
         .map(PathBuf::from)
         .collect();

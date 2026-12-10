@@ -6,7 +6,7 @@ use crate::fs::WatchEvent;
 fn items(svc: &IndexService) -> Option<usize> {
     let mut count = 0;
     svc.items_under(
-        Path::new(r"\\nas\s"),
+        Path::new("//nas/s"),
         false,
         &AtomicBool::new(false),
         &mut |_, _| {
@@ -32,14 +32,14 @@ fn items_come_from_the_index_only_while_it_is_current() {
     );
     wait("built", || ready(&svc));
     assert_eq!(items(&svc), Some(2));
-    fs.emit(Path::new(r"\\nas\s"), &WatchEvent::Rescan);
+    fs.emit(Path::new("//nas/s"), &WatchEvent::Rescan);
     assert_eq!(items(&svc), None, "the watcher lost events");
     wait("rewalked", || svc.rebuilds() == 2 && ready(&svc));
     assert_eq!(items(&svc), Some(2), "watched again and walked");
     drop(svc);
 
     // Started again with the saved index: not current until the catch-up rewalk ends.
-    fs.hang(r"\\nas\s");
+    fs.hang("//nas/s");
     let svc = IndexService::start(
         Arc::clone(&fs) as Arc<dyn Fs>,
         share_opts(Some(cache)),
@@ -81,17 +81,17 @@ fn a_search_below_a_local_drive_takes_the_index() {
     let fs = FakeFs::new();
     let dir = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0);
     let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
-    fs.insert_dir(r"C:\", vec![dir("work")]);
+    fs.insert_dir("C:/", vec![dir("work")]);
     fs.insert_dir(
-        r"C:\work",
+        "C:/work",
         vec![dir("docs"), dir("node_modules"), file("plan.txt")],
     );
-    fs.insert_dir(r"C:\work\docs", vec![file("plan-b.txt")]);
-    fs.insert_dir(r"C:\work\node_modules", vec![file("plan-lib.js")]);
+    fs.insert_dir("C:/work/docs", vec![file("plan-b.txt")]);
+    fs.insert_dir("C:/work/node_modules", vec![file("plan-lib.js")]);
     let svc = Arc::new(IndexService::start(
         Arc::clone(&fs) as Arc<dyn Fs>,
         IndexOptions {
-            roots: vec![PathBuf::from(r"C:\")],
+            roots: vec![PathBuf::from("C:/")],
             skip_build_dirs: true,
             ..share_opts(None)
         },
@@ -115,7 +115,7 @@ fn a_search_below_a_local_drive_takes_the_index() {
         Some(source),
     );
     let find = |what: &str| {
-        let g = search.start(PathBuf::from(r"C:\work"), false, what, Clock::default());
+        let g = search.start(PathBuf::from("C:/work"), false, what, Clock::default());
         let r = loop {
             let r = rx.recv_timeout(Duration::from_secs(5)).expect("no result");
             if r.generation == g && !r.searching {
@@ -135,14 +135,14 @@ fn a_search_below_a_local_drive_takes_the_index() {
         "only node_modules is listed"
     );
 
-    fs.emit(Path::new(r"C:\"), &WatchEvent::Rescan);
+    fs.emit(Path::new("C:/"), &WatchEvent::Rescan);
     assert_eq!(find("plan"), all, "walked");
 }
 
 #[test]
 fn folder_sizes_come_from_the_index_only_when_journaled_and_live() {
     let (_, cache, _tmp) = temp_cache("sizes");
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let fs = FakeFs::new();
     fs.insert_dir(
         me.join("docs"),
@@ -191,15 +191,15 @@ fn hidden_profiles_count_from_the_index() {
     let file = |name: &str, size| Entry::new(name, EntryKind::File, size, None, 0);
     let folder = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0x10);
     fs.insert_dir(
-        r"C:\Users",
+        "C:/Users",
         vec![folder("me"), folder("Default"), folder("Bob")],
     );
-    fs.insert_dir(r"C:\Users\me", vec![file("mine.txt", 10)]);
+    fs.insert_dir("C:/Users/me", vec![file("mine.txt", 10)]);
     // Bob's folder can't be listed (not in the fake).
-    fs.insert_dir(r"C:\Users\Default", vec![file("NTUSER.DAT", 300)]);
+    fs.insert_dir("C:/Users/Default", vec![file("NTUSER.DAT", 300)]);
     let profiles = Profiles {
-        dir: PathBuf::from(r"C:\Users"),
-        mine: Some(PathBuf::from(r"C:\Users\me")),
+        dir: PathBuf::from("C:/Users"),
+        mine: Some(PathBuf::from("C:/Users/me")),
     };
     let cancel = AtomicBool::new(false);
     let item = |parent, name: &str, dir: bool, size| Listed {
@@ -215,7 +215,7 @@ fn hidden_profiles_count_from_the_index() {
         let journal = FakeJournal::new(3);
         if listed {
             journal.set_listing(
-                r"C:\",
+                "C:/",
                 vec![
                     item(LISTED_ROOT, "Users", true, 0),
                     item(0, "me", true, 0),
@@ -233,7 +233,7 @@ fn hidden_profiles_count_from_the_index() {
         wait("journal caught up", || ready(&svc) && svc.status().live);
         let users = svc
             .usage_below(
-                Path::new(r"C:\users"),
+                Path::new("C:/users"),
                 0,
                 Some(&profiles),
                 &cancel,
@@ -246,7 +246,7 @@ fn hidden_profiles_count_from_the_index() {
         }
         let mine = svc
             .usage_below(
-                Path::new(r"C:\Users\me"),
+                Path::new("C:/Users/me"),
                 0,
                 Some(&profiles),
                 &cancel,
@@ -255,7 +255,7 @@ fn hidden_profiles_count_from_the_index() {
             .expect("from the index");
         assert_eq!((mine.usage.bytes, mine.usage.partial), (10, false));
         let inside = svc.usage_below(
-            Path::new(r"C:\Users\Default"),
+            Path::new("C:/Users/Default"),
             0,
             Some(&profiles),
             &cancel,
@@ -275,9 +275,9 @@ fn usage_below_walks_skipped_folders_together_and_reports() {
     let fs = FakeFs::new();
     let file = |name: &str, size| Entry::new(name, EntryKind::File, size, None, 0);
     let folder = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0x10);
-    fs.insert_dir(r"C:\", vec![folder("proj"), folder("docs")]);
+    fs.insert_dir("C:/", vec![folder("proj"), folder("docs")]);
     fs.insert_dir(
-        r"C:\proj",
+        "C:/proj",
         vec![
             file("main.rs", 10),
             file("Cargo.toml", 1),
@@ -285,15 +285,15 @@ fn usage_below_walks_skipped_folders_together_and_reports() {
             folder("sub"),
         ],
     );
-    fs.insert_dir(r"C:\proj\target", vec![file("a.o", 1000), folder("deep")]);
-    fs.insert_dir(r"C:\proj\target\deep", vec![file("b.o", 200)]);
+    fs.insert_dir("C:/proj/target", vec![file("a.o", 1000), folder("deep")]);
+    fs.insert_dir("C:/proj/target/deep", vec![file("b.o", 200)]);
     fs.insert_dir(
-        r"C:\proj\sub",
+        "C:/proj/sub",
         vec![file("s.rs", 5), folder("node_modules")],
     );
-    fs.insert_dir(r"C:\proj\sub\node_modules", vec![file("x.js", 30)]);
-    fs.insert_dir(r"C:\docs", vec![file("a.pdf", 50)]);
-    fs.set_delay(r"C:\proj\target", Duration::from_millis(350));
+    fs.insert_dir("C:/proj/sub/node_modules", vec![file("x.js", 30)]);
+    fs.insert_dir("C:/docs", vec![file("a.pdf", 50)]);
+    fs.set_delay("C:/proj/target", Duration::from_millis(350));
     let journal = FakeJournal::new(3);
     let svc = IndexService::start(
         Arc::clone(&fs) as Arc<dyn Fs>,
@@ -307,11 +307,11 @@ fn usage_below_walks_skipped_folders_together_and_reports() {
     let cancel = AtomicBool::new(false);
     let mut reports: Vec<crate::dirsize::Space> = Vec::new();
     let space = svc
-        .usage_below(Path::new(r"C:\"), 4096, None, &cancel, &mut |s| {
+        .usage_below(Path::new("C:/"), 4096, None, &cancel, &mut |s| {
             reports.push(s.clone());
         })
         .expect("from the index");
-    let walk = crate::dirsize::usage(&*fs, Path::new(r"C:\"), 4096, &cancel, &mut |_| {}).unwrap();
+    let walk = crate::dirsize::usage(&*fs, Path::new("C:/"), 4096, &cancel, &mut |_| {}).unwrap();
     assert_eq!(space.usage, walk.usage, "same as walking everything");
     let by_name = |s: &crate::dirsize::Space| {
         let mut v: Vec<_> = s.children.iter().map(|(p, b)| (p.clone(), *b)).collect();
@@ -337,13 +337,13 @@ fn usage_below_walks_skipped_folders_together_and_reports() {
     // Nothing skipped below: no report.
     let mut quiet = 0;
     let docs = svc
-        .usage_below(Path::new(r"C:\docs"), 0, None, &cancel, &mut |_| quiet += 1)
+        .usage_below(Path::new("C:/docs"), 0, None, &cancel, &mut |_| quiet += 1)
         .expect("from the index");
     assert_eq!((docs.usage.bytes, quiet), (50, 0));
 
     // Cancelled during the walk: gives up.
     let stop = AtomicBool::new(false);
-    let stopped = svc.usage_below(Path::new(r"C:\"), 0, None, &stop, &mut |_| {
+    let stopped = svc.usage_below(Path::new("C:/"), 0, None, &stop, &mut |_| {
         stop.store(true, Ordering::Relaxed);
     });
     assert_eq!(stopped, None);
@@ -361,9 +361,9 @@ fn skipped_build_folders_count_from_the_listing_and_follow_changes() {
     let fs = FakeFs::new();
     let file = |name: &str, size| Entry::new(name, EntryKind::File, size, None, 0);
     let folder = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0x10);
-    fs.insert_dir(r"C:\", vec![folder("proj"), folder("docs")]);
+    fs.insert_dir("C:/", vec![folder("proj"), folder("docs")]);
     fs.insert_dir(
-        r"C:\proj",
+        "C:/proj",
         vec![
             file("main.rs", 10),
             file("Cargo.toml", 1),
@@ -371,34 +371,34 @@ fn skipped_build_folders_count_from_the_listing_and_follow_changes() {
             folder("sub"),
         ],
     );
-    fs.insert_dir(r"C:\proj\target", vec![file("a.o", 1000), folder("deep")]);
-    fs.insert_dir(r"C:\proj\target\deep", vec![file("b.o", 200)]);
+    fs.insert_dir("C:/proj/target", vec![file("a.o", 1000), folder("deep")]);
+    fs.insert_dir("C:/proj/target/deep", vec![file("b.o", 200)]);
     fs.insert_dir(
-        r"C:\proj\sub",
+        "C:/proj/sub",
         vec![file("s.rs", 5), folder("node_modules")],
     );
-    fs.insert_dir(r"C:\proj\sub\node_modules", vec![file("x.js", 30)]);
-    fs.insert_dir(r"C:\docs", vec![file("a.pdf", 50)]);
+    fs.insert_dir("C:/proj/sub/node_modules", vec![file("x.js", 30)]);
+    fs.insert_dir("C:/docs", vec![file("a.pdf", 50)]);
     let journal = FakeJournal::new(3);
-    journal.set_listing_from(fs.as_ref(), r"C:\");
+    journal.set_listing_from(fs.as_ref(), "C:/");
     let options = || IndexOptions {
         skip_build_dirs: true,
         ..journal_opts(&cache, &journal)
     };
     let cancel = AtomicBool::new(false);
     let walk =
-        || crate::dirsize::usage(&*fs, Path::new(r"C:\"), 4096, &cancel, &mut |_| {}).unwrap();
+        || crate::dirsize::usage(&*fs, Path::new("C:/"), 4096, &cancel, &mut |_| {}).unwrap();
     let by_name = |s: &crate::dirsize::Space| {
         let mut v: Vec<_> = s.children.iter().map(|(p, b)| (p.clone(), *b)).collect();
         v.sort();
         v
     };
-    let target = Path::new(r"C:\proj\target");
+    let target = Path::new("C:/proj/target");
     {
         let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, options(), || {});
         wait("journal caught up", || ready(&svc) && svc.status().live);
         let count = || {
-            svc.usage_below(Path::new(r"C:\"), 4096, None, &cancel, &mut |_| {})
+            svc.usage_below(Path::new("C:/"), 4096, None, &cancel, &mut |_| {})
                 .expect("from the index")
         };
         let want = walk();
@@ -407,7 +407,7 @@ fn skipped_build_folders_count_from_the_listing_and_follow_changes() {
         assert_eq!(fs.read_dir_calls(), calls, "nothing walked");
         assert_eq!(space.usage, want.usage);
         assert_eq!(by_name(&space), by_name(&want));
-        let sizes = svc.child_dir_sizes(Path::new(r"C:\proj"), &cancel).unwrap();
+        let sizes = svc.child_dir_sizes(Path::new("C:/proj"), &cancel).unwrap();
         assert_eq!(fs.read_dir_calls(), calls, "folder sizes too");
         assert!(sizes.contains(&(
             "target".to_string(),
@@ -435,8 +435,8 @@ fn skipped_build_folders_count_from_the_listing_and_follow_changes() {
         assert_eq!(count().usage, want.usage);
         assert_eq!(fs.read_dir_calls(), calls, "the walk stands in");
         // Gone from node_modules: walked again for the change.
-        fs.remove(Path::new(r"C:\proj\sub\node_modules"), "x.js");
-        journal.push(r"C:\proj\sub\node_modules\x.js", false);
+        fs.remove(Path::new("C:/proj/sub/node_modules"), "x.js");
+        journal.push("C:/proj/sub/node_modules/x.js", false);
         let want = walk();
         assert_eq!(count().usage, want.usage);
         wait("checkpoint with the changes", || {
@@ -452,7 +452,7 @@ fn skipped_build_folders_count_from_the_listing_and_follow_changes() {
     let want = walk();
     let calls = fs.read_dir_calls();
     let space = svc
-        .usage_below(Path::new(r"C:\"), 4096, None, &cancel, &mut |_| {})
+        .usage_below(Path::new("C:/"), 4096, None, &cancel, &mut |_| {})
         .expect("from the index");
     assert_eq!(space.usage, want.usage, "no stale totals after the restart");
     assert_eq!(

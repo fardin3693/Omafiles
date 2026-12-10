@@ -14,16 +14,16 @@ fn items_under_a_folder_include_changes_and_leave_out_hidden_ones() {
         attributes: 0x2,
         ..e
     };
-    fs.insert_dir(r"\\nas\s", vec![dir("docs"), dir("other")]);
+    fs.insert_dir("//nas/s", vec![dir("docs"), dir("other")]);
     fs.insert_dir(
-        r"\\nas\s\docs",
+        "//nas/s/docs",
         vec![file("a.txt"), file("gone.txt"), hidden(dir(".cache"))],
     );
-    fs.insert_dir(r"\\nas\s\docs\.cache", vec![file("c.bin")]);
-    fs.insert_dir(r"\\nas\s\other", vec![file("x.txt")]);
+    fs.insert_dir("//nas/s/docs/.cache", vec![file("c.bin")]);
+    fs.insert_dir("//nas/s/other", vec![file("x.txt")]);
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"\\nas\s")],
+        &[PathBuf::from("//nas/s")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -31,7 +31,7 @@ fn items_under_a_folder_include_changes_and_leave_out_hidden_ones() {
         false,
     );
     let mut overlay = Overlay::default();
-    overlay.record(PathBuf::from(r"\\nas\s\docs\gone.txt"), None);
+    overlay.record(PathBuf::from("//nas/s/docs/gone.txt"), None);
     let seen = Seen {
         is_dir: false,
         hidden: false,
@@ -40,13 +40,13 @@ fn items_under_a_folder_include_changes_and_leave_out_hidden_ones() {
         size: 7,
         modified: 0,
     };
-    overlay.record(PathBuf::from(r"\\nas\s\docs\new.txt"), Some(seen));
-    overlay.record(PathBuf::from(r"\\nas\s\docs\a.txt"), Some(seen));
+    overlay.record(PathBuf::from("//nas/s/docs/new.txt"), Some(seen));
+    overlay.record(PathBuf::from("//nas/s/docs/a.txt"), Some(seen));
     let cancel = AtomicBool::new(false);
     let items = |show_hidden: bool| {
         let mut items: Vec<(String, u64)> = collect_under(
             &index,
-            Path::new(r"\\nas\s\docs"),
+            Path::new("//nas/s/docs"),
             &overlay,
             show_hidden,
             &cancel,
@@ -75,7 +75,7 @@ fn items_under_a_folder_include_changes_and_leave_out_hidden_ones() {
     assert!(
         collect_under(
             &index,
-            Path::new(r"\\nas\elsewhere"),
+            Path::new("//nas/elsewhere"),
             &overlay,
             true,
             &cancel
@@ -89,10 +89,10 @@ fn items_under_a_folder_include_changes_and_leave_out_hidden_ones() {
 #[test]
 fn items_under_stream_and_stop_when_asked() {
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     let big = index.push(root, "big", FLAG_DIR, 0, 0).unwrap();
     let small = index.push(root, "small", FLAG_DIR, 0, 0).unwrap();
     for i in 0..1000 {
@@ -107,14 +107,14 @@ fn items_under_stream_and_stop_when_asked() {
     let overlay = Overlay::default();
     let cancel = AtomicBool::new(false);
     let (mut items, unindexed) =
-        collect_under(&index, Path::new(r"C:\small"), &overlay, false, &cancel).unwrap();
+        collect_under(&index, Path::new("C:/small"), &overlay, false, &cancel).unwrap();
     items.sort_by(|a, b| a.0.cmp(&b.0));
     let rels: Vec<&str> = items.iter().map(|(rel, _)| rel.as_str()).collect();
     assert_eq!(rels, ["one.txt", "sub", r"sub\two.txt"]);
     assert!(unindexed.is_empty());
 
     let mut seen = 0;
-    let stopped = index.items_under(Path::new(r"C:\"), &overlay, false, &cancel, &mut |_, _| {
+    let stopped = index.items_under(Path::new("C:/"), &overlay, false, &cancel, &mut |_, _| {
         seen += 1;
         if seen == 10 {
             std::ops::ControlFlow::Break(())
@@ -126,7 +126,7 @@ fn items_under_stream_and_stop_when_asked() {
     assert_eq!(seen, 10, "nothing after the break");
 
     cancel.store(true, Ordering::Relaxed);
-    assert!(collect_under(&index, Path::new(r"C:\"), &overlay, false, &cancel).is_none());
+    assert!(collect_under(&index, Path::new("C:/"), &overlay, false, &cancel).is_none());
 }
 
 /// What [`Index::items_under`] hands over below `dir`, sorted: each item's relative path with
@@ -193,7 +193,7 @@ fn items_under_through_the_table_equals_the_full_pass() {
     };
     for round in 0..12 {
         let fs = FakeFs::new();
-        let root = format!(r"C:\r{round}");
+        let root = format!("C:/r{round}");
         let mut queue = vec![root.clone()];
         let mut dirs = vec![root.clone()];
         let mut files = Vec::new();
@@ -325,14 +325,14 @@ fn items_under_through_the_table_equals_the_full_pass() {
 #[test]
 fn a_folder_is_found_through_the_table() {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\a", vec![dir("deep"), file("top.txt")]);
-    fs.insert_dir(r"C:\a\deep", vec![dir("deeper")]);
-    fs.insert_dir(r"C:\a\deep\deeper", vec![file("x.txt"), file("y.txt")]);
+    fs.insert_dir("C:/a", vec![dir("deep"), file("top.txt")]);
+    fs.insert_dir("C:/a/deep", vec![dir("deeper")]);
+    fs.insert_dir("C:/a/deep/deeper", vec![file("x.txt"), file("y.txt")]);
     fs.insert_dir(r"D:\b", vec![dir("Shallow")]);
     fs.insert_dir(r"D:\b\Shallow", vec![file("z.txt")]);
     let built = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\a"), PathBuf::from(r"D:\b")],
+        &[PathBuf::from("C:/a"), PathBuf::from(r"D:\b")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -360,7 +360,7 @@ fn a_folder_is_found_through_the_table() {
             })
     };
     assert_eq!(
-        names(&table, r"C:\A\DEEP"),
+        names(&table, "C:/A/DEEP"),
         Some(vec![
             "deeper".to_owned(),
             r"deeper\x.txt".to_owned(),
@@ -372,13 +372,13 @@ fn a_folder_is_found_through_the_table() {
         Some(vec!["z.txt".to_owned()])
     );
     assert_eq!(
-        names(&table, r"C:\a\top.txt"),
+        names(&table, "C:/a/top.txt"),
         Some(Vec::new()),
         "a file has no children"
     );
-    assert_eq!(names(&table, r"C:\a\gone"), None);
+    assert_eq!(names(&table, "C:/a/gone"), None);
     assert_eq!(
-        names(&plain, r"C:\a\deep"),
+        names(&plain, "C:/a/deep"),
         None,
         "the pass checks the cancel first"
     );
@@ -396,7 +396,7 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
         ..dir(".cache")
     };
     fs.insert_dir(
-        r"\\nas\s",
+        "//nas/s",
         vec![
             dir("docs"),
             hidden,
@@ -405,13 +405,13 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
             dir("#snapshot"),
         ],
     );
-    fs.insert_dir(r"\\nas\s\docs", vec![file("a.txt")]);
-    fs.insert_dir(r"\\nas\s\.cache", vec![]);
-    fs.insert_dir(r"\\nas\s\node_modules", vec![file("lib.js")]);
-    fs.insert_dir(r"\\nas\s\#snapshot", vec![file("old.txt")]);
+    fs.insert_dir("//nas/s/docs", vec![file("a.txt")]);
+    fs.insert_dir("//nas/s/.cache", vec![]);
+    fs.insert_dir("//nas/s/node_modules", vec![file("lib.js")]);
+    fs.insert_dir("//nas/s/#snapshot", vec![file("old.txt")]);
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"\\nas\s")],
+        &[PathBuf::from("//nas/s")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -427,11 +427,11 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
         modified: 0,
     };
     let mut overlay = Overlay::default();
-    overlay.record(PathBuf::from(r"\\nas\s\.cache\new.bin"), Some(seen(false)));
-    overlay.record(PathBuf::from(r"\\nas\s\swap"), Some(seen(true)));
+    overlay.record(PathBuf::from("//nas/s/.cache/new.bin"), Some(seen(false)));
+    overlay.record(PathBuf::from("//nas/s/swap"), Some(seen(true)));
     let cancel = AtomicBool::new(false);
     let (items, unindexed) =
-        collect_under(&index, Path::new(r"\\nas\s"), &overlay, false, &cancel).unwrap();
+        collect_under(&index, Path::new("//nas/s"), &overlay, false, &cancel).unwrap();
     let mut names: Vec<(String, EntryKind)> = items
         .iter()
         .map(|(rel, entry)| (rel.clone(), entry.kind))
@@ -448,8 +448,8 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
         ]
     );
     assert_eq!(unindexed, ["node_modules"]);
-    overlay.record(PathBuf::from(r"\\nas\s\docs"), None);
-    assert!(collect_under(&index, Path::new(r"\\nas\s\docs"), &overlay, false, &cancel).is_none());
+    overlay.record(PathBuf::from("//nas/s/docs"), None);
+    assert!(collect_under(&index, Path::new("//nas/s/docs"), &overlay, false, &cancel).is_none());
 }
 
 /// The contents of several folders in one pass: names in any letter case find the folder,
@@ -458,10 +458,10 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
 #[test]
 fn children_of_finds_each_folder_once() {
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     let users = index.push(root, "Users", FLAG_DIR, 0, 0).unwrap();
     let build = index.push(users, "build", FLAG_DIR, 0, 0).unwrap();
     index.push(build, "a.txt", 0, 1, 0).unwrap();
@@ -472,12 +472,12 @@ fn children_of_finds_each_folder_once() {
         .push(users, "link", FLAG_DIR | FLAG_LINK, 0, 0)
         .unwrap();
     let dirs = [
-        PathBuf::from(r"C:\users\BUILD"),
-        PathBuf::from(r"C:\Users\build\sub"),
-        PathBuf::from(r"C:\"),
-        PathBuf::from(r"C:\Users\missing"),
-        PathBuf::from(r"C:\Users\notes.txt"),
-        PathBuf::from(r"C:\Users\link"),
+        PathBuf::from("C:/users/BUILD"),
+        PathBuf::from("C:/Users/build/sub"),
+        PathBuf::from("C:/"),
+        PathBuf::from("C:/Users/missing"),
+        PathBuf::from("C:/Users/notes.txt"),
+        PathBuf::from("C:/Users/link"),
         PathBuf::from(r"D:\elsewhere"),
     ];
     let got = index.children_of(&dirs, &AtomicBool::new(false));
@@ -487,13 +487,13 @@ fn children_of_finds_each_folder_once() {
             .map(|(_, c)| c.clone())
     };
     assert_eq!(
-        names(r"C:\users\BUILD"),
+        names("C:/users/BUILD"),
         Some(vec![("a.txt".to_owned(), false), ("Sub".to_owned(), true)])
     );
     assert_eq!(
-        names(r"C:\Users\build\sub"),
+        names("C:/Users/build/sub"),
         Some(vec![("b.txt".to_owned(), false)])
     );
-    assert_eq!(names(r"C:\"), Some(vec![("Users".to_owned(), true)]));
+    assert_eq!(names("C:/"), Some(vec![("Users".to_owned(), true)]));
     assert_eq!(got.len(), 3, "{got:?}");
 }

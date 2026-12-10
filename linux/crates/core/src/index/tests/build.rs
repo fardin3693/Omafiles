@@ -36,14 +36,14 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
         listed(15, "arke.exe", 0x20, 1),       // 16
     ];
     let journal = crate::journal::FakeJournal::new(1);
-    journal.set_listing(r"C:\", listing);
+    journal.set_listing("C:/", listing);
     let fs = FakeFs::new();
     // Only D:\ is walked; FakeFs has nothing for C:\, so anything there came from the listing.
     fs.insert_dir(r"D:\", vec![file("walked.txt")]);
     let build = |list: Lister| {
         Index::build_listed(
             fs.as_ref(),
-            &[PathBuf::from(r"C:\"), PathBuf::from(r"D:\")],
+            &[PathBuf::from("C:/"), PathBuf::from(r"D:\")],
             2,
             &AtomicBool::new(false),
             &BuildProgress::default(),
@@ -51,7 +51,7 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
             // Excluded folders are skipped in the listing too.
             &BuildRules {
                 skip_build_dirs: true,
-                excluded: vec![PathBuf::from(r"c:\users\me\proj\SRC")],
+                excluded: vec![PathBuf::from("c:/users/me/proj/SRC")],
                 max_items: None,
             },
             list,
@@ -62,19 +62,19 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
     assert_eq!(
         all_paths(&index),
         [
-            r"C:\",
-            r"C:\$Recycle.Bin",
-            r"C:\Users",
-            r"C:\Users\me",
-            r"C:\Users\me\OneDrive-placeholder",
-            r"C:\Users\me\OneDrive-placeholder\cloud.txt",
-            r"C:\Users\me\link",
-            r"C:\Users\me\proj",
-            r"C:\Users\me\proj\Cargo.toml",
-            r"C:\Users\me\proj\README.md",
-            r"C:\Users\me\proj\src",
-            r"C:\Users\me\proj\target",
-            r"C:\pagefile.sys",
+            "C:/",
+            "C:/$Recycle.Bin",
+            "C:/Users",
+            "C:/Users/me",
+            "C:/Users/me/OneDrive-placeholder",
+            "C:/Users/me/OneDrive-placeholder/cloud.txt",
+            "C:/Users/me/link",
+            "C:/Users/me/proj",
+            "C:/Users/me/proj/Cargo.toml",
+            "C:/Users/me/proj/README.md",
+            "C:/Users/me/proj/src",
+            "C:/Users/me/proj/target",
+            "C:/pagefile.sys",
             r"D:\",
             r"D:\walked.txt",
         ]
@@ -95,10 +95,10 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
             n < 3 && sink(batch)
         })
     });
-    assert_eq!(all_paths(&index), [r"C:\", r"D:\", r"D:\walked.txt"]);
+    assert_eq!(all_paths(&index), ["C:/", r"D:\", r"D:\walked.txt"]);
     // The name pool shrank too, so dedup never points into the removed span.
     let mut pool = Names::default();
-    for name in [r"C:\", r"D:\", "walked.txt"] {
+    for name in ["C:/", r"D:\", "walked.txt"] {
         push_entry(&mut pool, name);
     }
     assert_eq!(&*index.names, &*pool);
@@ -110,7 +110,7 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
 fn skips_nas_snapshots_recycle_bins_and_thumbnails() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"\\nas\share",
+        "//nas/share",
         vec![
             dir("docs"),
             dir("#snapshot"),
@@ -118,17 +118,17 @@ fn skips_nas_snapshots_recycle_bins_and_thumbnails() {
             dir("@eaDir"),
         ],
     );
-    fs.insert_dir(r"\\nas\share\docs", vec![file("plan.xlsx")]);
-    fs.insert_dir(r"\\nas\share\#snapshot", vec![dir("GMT+08-2026.11.16")]);
+    fs.insert_dir("//nas/share/docs", vec![file("plan.xlsx")]);
+    fs.insert_dir("//nas/share/#snapshot", vec![dir("GMT+08-2026.11.16")]);
     fs.insert_dir(
-        r"\\nas\share\#snapshot\GMT+08-2026.11.16",
+        "//nas/share/#snapshot/GMT+08-2026.11.16",
         vec![file("plan.xlsx")],
     );
-    fs.insert_dir(r"\\nas\share\#recycle", vec![file("old-plan.xlsx")]);
-    fs.insert_dir(r"\\nas\share\@eaDir", vec![file("plan.xlsx@SynoEAStream")]);
+    fs.insert_dir("//nas/share/#recycle", vec![file("old-plan.xlsx")]);
+    fs.insert_dir("//nas/share/@eaDir", vec![file("plan.xlsx@SynoEAStream")]);
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"\\nas\share")],
+        &[PathBuf::from("//nas/share")],
         1,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -138,12 +138,12 @@ fn skips_nas_snapshots_recycle_bins_and_thumbnails() {
     assert_eq!(
         all_paths(&index),
         [
-            r"\\nas\share",
-            r"\\nas\share\#recycle",
-            r"\\nas\share\#snapshot",
-            r"\\nas\share\@eaDir",
-            r"\\nas\share\docs",
-            r"\\nas\share\docs\plan.xlsx",
+            "//nas/share",
+            "//nas/share/#recycle",
+            "//nas/share/#snapshot",
+            "//nas/share/@eaDir",
+            "//nas/share/docs",
+            "//nas/share/docs/plan.xlsx",
         ]
     );
 }
@@ -247,7 +247,7 @@ fn refresh_share(later: bool) -> Arc<FakeFs> {
     fs
 }
 
-const REFRESH_SHARE: &str = r"\\nas\s";
+const REFRESH_SHARE: &str = "//nas/s";
 
 /// Builds (or with `old`, refreshes) through `fs`: the index, the folders listed (sorted)
 /// and the progress.
@@ -294,10 +294,10 @@ fn refresh_lists_only_folders_that_may_have_changed() {
         listed,
         [
             at(""),
-            at(r"\changed"),
-            at(r"\empty"),
-            at(r"\parent"),
-            at(r"\parent\deep"),
+            at("/changed"),
+            at("/empty"),
+            at("/parent"),
+            at("/parent/deep"),
         ]
     );
     assert_eq!(progress.reused.load(Ordering::Relaxed), 1);
@@ -316,19 +316,19 @@ fn refresh_lists_only_folders_that_may_have_changed() {
 #[test]
 fn refresh_lists_again_what_it_cannot_trust() {
     let mut first = Listings::new(refresh_share(false));
-    first.broken = vec![at(r"\same")];
+    first.broken = vec![at("/same")];
     let (old, _, _) = walk_recorded(&first, None);
     let (_, listed, _) = walk_recorded(&Listings::new(refresh_share(false)), Some((&old, &[])));
     assert!(
-        listed.contains(&at(r"\same")),
+        listed.contains(&at("/same")),
         "listing broke off last time"
     );
 
     let (old, _, _) = walk_recorded(&Listings::new(refresh_share(false)), None);
-    let touched = [PathBuf::from(at(r"\same"))];
+    let touched = [PathBuf::from(at("/same"))];
     let (_, listed, _) =
         walk_recorded(&Listings::new(refresh_share(false)), Some((&old, &touched)));
-    assert!(listed.contains(&at(r"\same")), "changes were seen there");
+    assert!(listed.contains(&at("/same")), "changes were seen there");
 
     let one_folder = |attributes: u32| {
         let fs = FakeFs::new();
@@ -337,26 +337,26 @@ fn refresh_lists_again_what_it_cannot_trust() {
             ..dir_at("same", 1_000)
         };
         fs.insert_dir(REFRESH_SHARE, vec![same]);
-        fs.insert_dir(at(r"\same"), vec![file("a.txt")]);
+        fs.insert_dir(at("/same"), vec![file("a.txt")]);
         fs
     };
     let (old, _, _) = walk_recorded(&Listings::new(one_folder(0)), None);
     let (_, listed, _) = walk_recorded(&Listings::new(one_folder(0)), Some((&old, &[])));
     assert!(
-        !listed.contains(&at(r"\same")),
+        !listed.contains(&at("/same")),
         "a plain folder is taken over"
     );
     let (_, listed, _) = walk_recorded(&Listings::new(one_folder(0x400)), Some((&old, &[])));
-    assert!(listed.contains(&at(r"\same")), "a reparse point");
+    assert!(listed.contains(&at("/same")), "a reparse point");
 
     let recent = UNIX_EPOCH.elapsed().unwrap().as_secs() - 60;
     let near = FakeFs::new();
     near.insert_dir(REFRESH_SHARE, vec![dir_at("same", recent)]);
-    near.insert_dir(at(r"\same"), vec![file("a.txt")]);
+    near.insert_dir(at("/same"), vec![file("a.txt")]);
     let (old, _, _) = walk_recorded(&Listings::new(Arc::clone(&near)), None);
     let (_, listed, _) = walk_recorded(&Listings::new(near), Some((&old, &[])));
     assert!(
-        listed.contains(&at(r"\same")),
+        listed.contains(&at("/same")),
         "changed just before the walk"
     );
 }
@@ -368,10 +368,10 @@ fn refresh_lists_again_what_it_cannot_trust() {
 fn refresh_keeps_what_it_cannot_list() {
     let (old, _, _) = walk_recorded(&Listings::new(refresh_share(false)), None);
     let mut offline = Listings::new(refresh_share(true));
-    offline.failing = vec![at(r"\parent")];
+    offline.failing = vec![at("/parent")];
     let (new, _, progress) = walk_recorded(&offline, Some((&old, &[])));
     assert!(!Index::roots_failed(&progress));
-    assert!(all_paths(&new).contains(&at(r"\parent\deep\d.txt")));
+    assert!(all_paths(&new).contains(&at("/parent/deep/d.txt")));
 
     let mut down = Listings::new(refresh_share(true));
     down.failing = vec![at("")];
@@ -386,7 +386,7 @@ fn partial_copies_wait_for_the_walk_to_grow() {
     let progress = BuildProgress::default();
     progress.want_partial.store(true, Ordering::Relaxed);
     let mut index = Index::default();
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     for i in 0..100 {
         index.push(root, &format!("f{i}"), 0, 1, 0);
     }
@@ -421,7 +421,7 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
         ..file(name)
     };
     fs.insert_dir(
-        r"C:\",
+        "C:/",
         vec![
             Entry {
                 modified: then,
@@ -431,11 +431,11 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
             file("plain.txt"),
         ],
     );
-    fs.insert_dir(r"C:\kept", vec![cloud("a.txt"), file("b.txt")]);
-    fs.insert_dir(r"C:\listed", vec![cloud("c.txt")]);
+    fs.insert_dir("C:/kept", vec![cloud("a.txt"), file("b.txt")]);
+    fs.insert_dir("C:/listed", vec![cloud("c.txt")]);
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -445,7 +445,7 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
     let cancel = AtomicBool::new(false);
     let clouds = |index: &Index, overlay: &Overlay| -> Vec<String> {
         let (items, unindexed) =
-            collect_under(index, Path::new(r"C:\"), overlay, false, &cancel).unwrap();
+            collect_under(index, Path::new("C:/"), overlay, false, &cancel).unwrap();
         assert!(unindexed.is_empty(), "a placeholder isn't a pruned folder");
         let mut out: Vec<String> = items
             .into_iter()
@@ -485,11 +485,11 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
     // Downloaded since, and another one freed up.
     let mut overlay = Overlay::default();
     overlay.record(
-        PathBuf::from(r"C:\kept\a.txt"),
+        PathBuf::from("C:/kept/a.txt"),
         Some(Seen::of(&file("a.txt"))),
     );
     overlay.record(
-        PathBuf::from(r"C:\kept\b.txt"),
+        PathBuf::from("C:/kept/b.txt"),
         Some(Seen::of(&cloud("b.txt"))),
     );
     let mut saved = Vec::new();
@@ -525,28 +525,28 @@ fn listing_goes_into_cloud_placeholder_folders() {
         listed(2, "q3-summary.docx", online_only, 2048), // 4
     ];
     let journal = crate::journal::FakeJournal::new(1);
-    journal.set_listing(r"C:\", listing);
+    journal.set_listing("C:/", listing);
     let fs = FakeFs::new();
     let cloud = |name: &str, kind, attributes| Entry::new(name, kind, 0, None, attributes);
     fs.insert_dir(
-        r"C:\",
+        "C:/",
         vec![
             cloud("OneDrive", EntryKind::Dir, cloud_dir),
             cloud("Unfilled", EntryKind::Dir, DIR | REPARSE | RECALL_ON_OPEN),
         ],
     );
     fs.insert_dir(
-        r"C:\OneDrive",
+        "C:/OneDrive",
         vec![
             cloud("Reports", EntryKind::Dir, cloud_dir),
             cloud("budget.xlsx", EntryKind::File, online_only),
         ],
     );
     fs.insert_dir(
-        r"C:\OneDrive\Reports",
+        "C:/OneDrive/Reports",
         vec![cloud("q3-summary.docx", EntryKind::File, online_only)],
     );
-    let roots = [PathBuf::from(r"C:\")];
+    let roots = [PathBuf::from("C:/")];
     let cancel = AtomicBool::new(false);
     let j = Arc::clone(&journal);
     let index = Index::build_listed(
@@ -561,15 +561,15 @@ fn listing_goes_into_cloud_placeholder_folders() {
     );
     assert_eq!(
         paths(&find(&index, "q3-summary", 5, false)),
-        [r"C:\OneDrive\Reports\q3-summary.docx"]
+        ["C:/OneDrive/Reports/q3-summary.docx"]
     );
     assert_eq!(
         paths(&find(&index, "budget", 5, false)),
-        [r"C:\OneDrive\budget.xlsx"]
+        ["C:/OneDrive/budget.xlsx"]
     );
     let (items, unindexed) = collect_under(
         &index,
-        Path::new(r"C:\"),
+        Path::new("C:/"),
         &Overlay::default(),
         false,
         &cancel,
@@ -600,7 +600,7 @@ fn listing_goes_into_cloud_placeholder_folders() {
     assert!(find(&walked, "q3-summary", 5, false).is_empty());
     assert_eq!(
         paths(&find(&walked, "OneDrive", 5, false)),
-        [r"C:\OneDrive"]
+        ["C:/OneDrive"]
     );
 }
 
@@ -621,7 +621,7 @@ fn snapshots_are_skipped_wherever_they_appear() {
     ];
     let lookalikes = ["GMT+0", "GMT-2026", "gmt+08-2026.10.13", "snapshot"];
     fs.insert_dir(
-        r"\\nas\share",
+        "//nas/share",
         snapshots
             .iter()
             .chain(&lookalikes)
@@ -629,11 +629,11 @@ fn snapshots_are_skipped_wherever_they_appear() {
             .collect(),
     );
     for name in snapshots.iter().chain(&lookalikes) {
-        fs.insert_dir(format!(r"\\nas\share\{name}"), vec![file("plan.xlsx")]);
+        fs.insert_dir(format!("//nas/share/{name}"), vec![file("plan.xlsx")]);
     }
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"\\nas\share")],
+        &[PathBuf::from("//nas/share")],
         4,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -642,11 +642,11 @@ fn snapshots_are_skipped_wherever_they_appear() {
     );
     let walked: Vec<String> = all_paths(&index)
         .into_iter()
-        .filter_map(|p| p.strip_suffix(r"\plan.xlsx").map(str::to_owned))
+        .filter_map(|p| p.strip_suffix("/plan.xlsx").map(str::to_owned))
         .collect();
     let mut expected: Vec<String> = lookalikes
         .iter()
-        .map(|name| format!(r"\\nas\share\{name}"))
+        .map(|name| format!("//nas/share/{name}"))
         .collect();
     expected.sort();
     assert_eq!(walked, expected);
@@ -662,16 +662,16 @@ fn previous_versions_are_told_by_their_gmt_folder() {
     use crate::index::in_previous_version;
     use std::path::Path;
     assert!(in_previous_version(Path::new(
-        r"\\nas\share\@GMT-2026.12.01-10.00.00\docs\plan.pdf"
+        "//nas/share/@GMT-2026.12.01-10.00.00/docs/plan.pdf"
     )));
     assert!(in_previous_version(Path::new(
-        r"\\nas\share\docs\@gmt-2026.12.01-10.00.00\plan.pdf"
+        "//nas/share/docs/@gmt-2026.12.01-10.00.00/plan.pdf"
     )));
     for not in [
-        r"\\nas\share\docs\plan.pdf",
-        r"\\nas\share\GMT+08-2026.10.13-08.00.02\plan.pdf",
-        r"\\nas\share\@GMT-2026\plan.pdf",
-        r"C:\notes\@GMT-plan.pdf",
+        "//nas/share/docs/plan.pdf",
+        "//nas/share/GMT+08-2026.10.13-08.00.02/plan.pdf",
+        "//nas/share/@GMT-2026/plan.pdf",
+        "C:/notes/@GMT-plan.pdf",
     ] {
         assert!(!in_previous_version(Path::new(not)), "{not}");
     }
@@ -683,17 +683,17 @@ fn previous_versions_are_told_by_their_gmt_folder() {
 fn stops_walking_at_the_item_limit() {
     let fs = FakeFs::new();
     let folders: Vec<Entry> = (0..20).map(|i| dir(&format!("d{i:02}"))).collect();
-    fs.insert_dir(r"\\nas\big", folders);
+    fs.insert_dir("//nas/big", folders);
     for i in 0..20 {
         fs.insert_dir(
-            format!(r"\\nas\big\d{i:02}"),
+            format!("//nas/big/d{i:02}"),
             (0..10).map(|j| file(&format!("f{j}.txt"))).collect(),
         );
     }
     let build = |max_items| {
         Index::build_listed(
             fs.as_ref(),
-            &[PathBuf::from(r"\\nas\big")],
+            &[PathBuf::from("//nas/big")],
             1,
             &AtomicBool::new(false),
             &BuildProgress::default(),
@@ -717,17 +717,17 @@ fn builds_without_entering_links_or_recycle_bin() {
     let all = find(&index, "report", 50, true);
     let found = paths(&all);
     assert!(
-        found.contains(&r"C:\Users\me\Documents\report.docx".to_string()),
+        found.contains(&"C:/Users/me/Documents/report.docx".to_string()),
         "{found:?}"
     );
-    assert!(found.contains(&r"C:\Users\me\Pictures\report-cover.png".to_string()));
+    assert!(found.contains(&"C:/Users/me/Pictures/report-cover.png".to_string()));
     // Neither the recycle bin nor links are entered.
     assert!(!found.iter().any(|p| p.contains("deleted-report")));
     assert!(find(&index, "inside-link", 10, true).is_empty());
     // But the recycle bin and links are still items themselves.
     assert_eq!(
         paths(&find(&index, "link", 10, true)),
-        [r"C:\Users\me\link"]
+        ["C:/Users/me/link"]
     );
 }
 
@@ -737,15 +737,15 @@ fn builds_without_entering_links_or_recycle_bin() {
 fn builds_set_aside_little_more_than_they_use() {
     let fs = FakeFs::new();
     let folders: Vec<_> = (0..40).map(|i| dir(&format!("folder {i}"))).collect();
-    fs.insert_dir(r"C:\", folders);
+    fs.insert_dir("C:/", folders);
     for i in 0..40 {
         let files: Vec<_> = (0..500).map(|j| file(&format!("f{i}-{j}.txt"))).collect();
-        fs.insert_dir(format!(r"C:\folder {i}"), files);
+        fs.insert_dir(format!("C:/folder {i}"), files);
     }
     let build = |progress: &BuildProgress| {
         Index::build(
             fs.as_ref(),
-            &[PathBuf::from(r"C:\")],
+            &[PathBuf::from("C:/")],
             2,
             &AtomicBool::new(false),
             progress,
@@ -779,17 +779,17 @@ fn builds_set_aside_little_more_than_they_use() {
     assert_eq!(again.names.heap_capacity(), names);
     assert_eq!(
         paths(&find(&again, "f39-499", 10, false)),
-        [r"C:\folder 39\f39-499.txt"]
+        ["C:/folder 39/f39-499.txt"]
     );
 }
 
 #[test]
 fn skips_watch_events_outside_or_in_system_folders() {
-    let roots = [PathBuf::from(r"C:\")];
-    assert!(is_indexable(&roots, Path::new(r"C:\Users\me\a.txt")));
+    let roots = [PathBuf::from("C:/")];
+    assert!(is_indexable(&roots, Path::new("C:/Users/me/a.txt")));
     assert!(!is_indexable(
         &roots,
-        Path::new(r"C:\$Recycle.Bin\S-1\$R1.txt")
+        Path::new("C:/$Recycle.Bin/S-1/$R1.txt")
     ));
     assert!(!is_indexable(&roots, Path::new(r"D:\a.txt")));
 }

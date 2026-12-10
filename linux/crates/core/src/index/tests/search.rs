@@ -35,7 +35,7 @@ fn ranks_highlights_hidden_and_folder_queries() {
     // Shorter names first on equal score.
     assert_eq!(
         hits[0].path,
-        PathBuf::from(r"C:\Users\me\Documents\report.docx")
+        PathBuf::from("C:/Users/me/Documents/report.docx")
     );
     let name = hits[0]
         .path
@@ -55,24 +55,24 @@ fn ranks_highlights_hidden_and_folder_queries() {
     // CJK: multi-byte names go through the same char mask and fuzzy match.
     assert_eq!(
         paths(&find(&index, "季告", 10, false)),
-        [r"C:\Users\me\Documents\季報告.pdf"],
+        ["C:/Users/me/Documents/季報告.pdf"],
         "two CJK chars still match fuzzily"
     );
     assert_eq!(
         paths(&find(&index, "季報告", 10, false)),
-        [r"C:\Users\me\Documents\季報告.pdf"]
+        ["C:/Users/me/Documents/季報告.pdf"]
     );
     // "folder\name": the last segment matches the name, the rest the containing folder.
     assert_eq!(
         paths(&find(&index, r"pict\report", 10, false)),
-        [r"C:\Users\me\Pictures\report-cover.png"]
+        ["C:/Users/me/Pictures/report-cover.png"]
     );
     assert!(find(&index, "", 10, false).is_empty());
     // 1-2 chars must be contiguous ("co" matches only report-cover, not the spread-out c...o in
     // Documents).
     assert_eq!(
         paths(&find(&index, "co", 10, false)),
-        [r"C:\Users\me\Pictures\report-cover.png"]
+        ["C:/Users/me/Pictures/report-cover.png"]
     );
 }
 
@@ -83,9 +83,9 @@ fn ranks_highlights_hidden_and_folder_queries() {
 #[test]
 fn chinese_names_are_found_by_pinyin() {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("docs")]);
+    fs.insert_dir("C:/", vec![dir("docs")]);
     fs.insert_dir(
-        r"C:\docs",
+        "C:/docs",
         vec![
             file("报告.docx"),
             file("2026季度報告.xlsx"),
@@ -96,7 +96,7 @@ fn chinese_names_are_found_by_pinyin() {
     );
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -116,25 +116,25 @@ fn chinese_names_are_found_by_pinyin() {
         assert_eq!(
             sorted(&hits),
             [
-                r"C:\docs\2026季度報告.xlsx",
-                r"C:\docs\bg.png",
-                r"C:\docs\报告.docx"
+                "C:/docs/2026季度報告.xlsx",
+                "C:/docs/bg.png",
+                "C:/docs/报告.docx"
             ]
         );
         assert_eq!(
             paths(&hits)[0],
-            r"C:\docs\bg.png",
+            "C:/docs/bg.png",
             "the name as typed first"
         );
         let report = hits.iter().find(|h| h.path.ends_with("报告.docx")).unwrap();
         assert_eq!(report.highlights, vec![0..6], "报告 highlighted");
         assert_eq!(
             sorted(&find(ix, "baogao", 10, false)),
-            [r"C:\docs\2026季度報告.xlsx", r"C:\docs\报告.docx"]
+            ["C:/docs/2026季度報告.xlsx", "C:/docs/报告.docx"]
         );
         assert_eq!(
             paths(&find(ix, "yhls", 10, false)),
-            [r"C:\docs\银行流水.pdf"],
+            ["C:/docs/银行流水.pdf"],
             "行 read hang"
         );
         assert!(find(ix, "xyz", 10, false).is_empty());
@@ -154,7 +154,7 @@ fn chinese_names_are_found_by_pinyin() {
         assert!(with("bgao", NameMatch::Exact).is_empty());
         assert_eq!(
             with("bgao", NameMatch::Similar),
-            [r"C:\docs\2026季度報告.xlsx", r"C:\docs\报告.docx"]
+            ["C:/docs/2026季度報告.xlsx", "C:/docs/报告.docx"]
         );
         assert_eq!(with("bg", NameMatch::Exact).len(), 3);
         assert!(with("bg", NameMatch::Similar).is_empty());
@@ -169,10 +169,10 @@ fn chinese_names_are_found_by_pinyin() {
         size: 1,
         modified: 0,
     };
-    overlay.record(PathBuf::from(r"C:\docs\新建报告.txt"), Some(seen));
+    overlay.record(PathBuf::from("C:/docs/新建报告.txt"), Some(seen));
     let query = q("xjbg");
     let hits = overlay.apply(index.find(&query, 10, false, 2), &query, 10, false);
-    assert_eq!(paths(&hits), [r"C:\docs\新建报告.txt"]);
+    assert_eq!(paths(&hits), ["C:/docs/新建报告.txt"]);
     assert_eq!(hits[0].highlights, vec![0..12]);
 }
 
@@ -183,15 +183,15 @@ type Truth = (String, String, bool, bool, u64);
 /// and what it should hold.
 fn generated() -> (Index, Vec<Truth>) {
     let fs = FakeFs::new();
-    let mut truth: Vec<Truth> = vec![(r"C:\".into(), r"C:\".into(), false, true, 0)];
+    let mut truth: Vec<Truth> = vec![("C:/".into(), "C:/".into(), false, true, 0)];
     let long = "long".repeat(40);
     // `insert_dir` adds each folder to its parent's listing itself (adding it again would list
     // it twice).
     for i in 0..20u64 {
         let folder = format!("proj{i}");
-        truth.push((format!(r"C:\{folder}"), folder.clone(), false, true, 0));
+        truth.push((format!("C:/{folder}"), folder.clone(), false, true, 0));
         let mut entries = vec![dir("sub")];
-        truth.push((format!(r"C:\{folder}\sub"), "sub".into(), false, true, 0));
+        truth.push((format!("C:/{folder}/sub"), "sub".into(), false, true, 0));
         let mut add = |name: String, size: u64, hidden: bool| {
             let attributes = if hidden { 0x2 } else { 0 };
             entries.push(Entry::new(
@@ -201,7 +201,7 @@ fn generated() -> (Index, Vec<Truth>) {
                 None,
                 attributes,
             ));
-            truth.push((format!(r"C:\{folder}\{name}"), name, hidden, false, size));
+            truth.push((format!("C:/{folder}/{name}"), name, hidden, false, size));
         };
         add("index.js".into(), 10 + i, false);
         add("package.json".into(), 20 + i, false);
@@ -213,17 +213,17 @@ fn generated() -> (Index, Vec<Truth>) {
         for j in 0..30 {
             add(format!("report-{i}-{j}.txt"), 1000 * i + j, false);
         }
-        fs.insert_dir(format!(r"C:\{folder}"), entries);
+        fs.insert_dir(format!("C:/{folder}"), entries);
         let name = format!("report {i}.docx");
         fs.insert_dir(
-            format!(r"C:\{folder}\sub"),
+            format!("C:/{folder}/sub"),
             vec![Entry::new(name.as_str(), EntryKind::File, 7, None, 0)],
         );
-        truth.push((format!(r"C:\{folder}\sub\{name}"), name, false, false, 7));
+        truth.push((format!("C:/{folder}/sub/{name}"), name, false, false, 7));
     }
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -365,18 +365,18 @@ fn the_first_pass_over_names_finds_the_same() {
         size,
         modified: 0,
     };
-    overlay.record(PathBuf::from(r"C:\proj1\new-report.md"), Some(seen(5)));
-    overlay.record(PathBuf::from(r"C:\proj2\Index.js"), Some(seen(6)));
-    overlay.record(PathBuf::from(r"C:\proj4\report-4-7.txt"), None);
+    overlay.record(PathBuf::from("C:/proj1/new-report.md"), Some(seen(5)));
+    overlay.record(PathBuf::from("C:/proj2/Index.js"), Some(seen(6)));
+    overlay.record(PathBuf::from("C:/proj4/report-4-7.txt"), None);
     let merged = index
         .merged(&overlay, &BuildRules::default(), &AtomicBool::new(false))
         .unwrap()
         .index;
     check(&merged);
     let found = |index: &Index, text: &str| paths(&same_both_ways(index, &q(text), false));
-    assert!(found(&merged, "new-report").contains(&r"C:\proj1\new-report.md".to_owned()));
-    assert!(found(&merged, "Index.js").contains(&r"C:\proj2\Index.js".to_owned()));
-    assert!(!found(&merged, "report-4-7").contains(&r"C:\proj4\report-4-7.txt".to_owned()));
+    assert!(found(&merged, "new-report").contains(&"C:/proj1/new-report.md".to_owned()));
+    assert!(found(&merged, "Index.js").contains(&"C:/proj2/Index.js".to_owned()));
+    assert!(!found(&merged, "report-4-7").contains(&"C:/proj4/report-4-7.txt".to_owned()));
 
     // Saved, then read back and mapped.
     let dir = std::env::temp_dir().join(format!("arke-index-passes-{}", std::process::id()));
@@ -461,13 +461,13 @@ fn broad_short_queries_match_item_by_item() {
 #[test]
 fn exact_and_similar_searches_split_the_fuzzy_matches() {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("tools"), dir("misc")]);
+    fs.insert_dir("C:/", vec![dir("tools"), dir("misc")]);
     fs.insert_dir(
-        r"C:\tools",
+        "C:/tools",
         vec![file("validrive.exe"), file("ValiDrive-manual.pdf")],
     );
     fs.insert_dir(
-        r"C:\misc",
+        "C:/misc",
         vec![
             file("vacation_list_drive.txt"),
             file("validrive.exe"),
@@ -476,7 +476,7 @@ fn exact_and_similar_searches_split_the_fuzzy_matches() {
     );
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -489,14 +489,14 @@ fn exact_and_similar_searches_split_the_fuzzy_matches() {
         found
     };
     let exact = [
-        r"C:\misc\validrive.exe",
-        r"C:\tools\ValiDrive-manual.pdf",
-        r"C:\tools\validrive.exe",
+        "C:/misc/validrive.exe",
+        "C:/tools/ValiDrive-manual.pdf",
+        "C:/tools/validrive.exe",
     ];
     assert_eq!(with("validrive", NameMatch::Exact), exact);
     assert_eq!(
         with("validrive", NameMatch::Similar),
-        [r"C:\misc\vacation_list_drive.txt"]
+        ["C:/misc/vacation_list_drive.txt"]
     );
     assert_eq!(with("validrive", NameMatch::Any).len(), 4);
     // Short terms are substrings in every mode: nothing similar to add.
@@ -504,12 +504,12 @@ fn exact_and_similar_searches_split_the_fuzzy_matches() {
     // The folder part as typed for exact matches, fuzzily for similar ones.
     assert_eq!(
         with(r"tools\validrive", NameMatch::Exact),
-        [r"C:\tools\ValiDrive-manual.pdf", r"C:\tools\validrive.exe"]
+        ["C:/tools/ValiDrive-manual.pdf", "C:/tools/validrive.exe"]
     );
     assert!(with(r"tls\validrive", NameMatch::Exact).is_empty());
     assert_eq!(
         with(r"tls\validrive", NameMatch::Similar),
-        [r"C:\tools\ValiDrive-manual.pdf", r"C:\tools\validrive.exe"]
+        ["C:/tools/ValiDrive-manual.pdf", "C:/tools/validrive.exe"]
     );
     assert!(with(r"tools\validrive", NameMatch::Similar).is_empty());
     // Filters alone have no similar matches.
@@ -526,8 +526,8 @@ fn exact_and_similar_searches_split_the_fuzzy_matches() {
         size: 1,
         modified: 0,
     });
-    overlay.record(PathBuf::from(r"C:\new\validrive-old.exe"), seen);
-    overlay.record(PathBuf::from(r"C:\new\vxalidrive.zip"), seen);
+    overlay.record(PathBuf::from("C:/new/validrive-old.exe"), seen);
+    overlay.record(PathBuf::from("C:/new/vxalidrive.zip"), seen);
     let added = |names: NameMatch| {
         let query = Query {
             names,
@@ -535,8 +535,8 @@ fn exact_and_similar_searches_split_the_fuzzy_matches() {
         };
         paths(&overlay.apply(Vec::new(), &query, 10, false))
     };
-    assert_eq!(added(NameMatch::Exact), [r"C:\new\validrive-old.exe"]);
-    assert_eq!(added(NameMatch::Similar), [r"C:\new\vxalidrive.zip"]);
+    assert_eq!(added(NameMatch::Exact), ["C:/new/validrive-old.exe"]);
+    assert_eq!(added(NameMatch::Similar), ["C:/new/vxalidrive.zip"]);
 }
 
 /// Exact names are left out while scanning, not afterwards: many exact matches scoring
@@ -546,10 +546,10 @@ fn similar_matches_leave_exact_names_out_while_scanning() {
     let fs = FakeFs::new();
     let mut files: Vec<Entry> = (0..30).map(|i| file(&format!("report{i}.txt"))).collect();
     files.push(file("r_e_p_o_r_t.txt"));
-    fs.insert_dir(r"C:\", files);
+    fs.insert_dir("C:/", files);
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -562,7 +562,7 @@ fn similar_matches_leave_exact_names_out_while_scanning() {
     };
     assert_eq!(
         paths(&index.find(&query, 5, false, 2)),
-        [r"C:\r_e_p_o_r_t.txt"]
+        ["C:/r_e_p_o_r_t.txt"]
     );
 }
 
@@ -571,7 +571,7 @@ fn filters_by_extension_size_date_and_kind() {
     let fs = FakeFs::new();
     let day = |d: u64| Some(UNIX_EPOCH + Duration::from_secs(1_790_000_000 + d * 86_400));
     fs.insert_dir(
-        r"C:\docs",
+        "C:/docs",
         vec![
             Entry::new("big.pdf", EntryKind::File, 20 << 20, day(10), 0),
             Entry::new("small.pdf", EntryKind::File, 100, day(1), 0),
@@ -581,7 +581,7 @@ fn filters_by_extension_size_date_and_kind() {
     );
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -698,11 +698,11 @@ fn narrowing_gives_the_same_results() {
 #[test]
 fn cancel_stops_early() {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("a")]);
-    fs.insert_dir(r"C:\a", vec![file("x")]);
+    fs.insert_dir("C:/", vec![dir("a")]);
+    fs.insert_dir("C:/a", vec![file("x")]);
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(true),
         &BuildProgress::default(),

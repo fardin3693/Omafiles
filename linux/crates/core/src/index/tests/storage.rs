@@ -10,22 +10,22 @@ use crate::index::storage::{MASK_BYTES, NAME_CHUNK, pool_entry, push_entry};
 #[test]
 fn identical_names_are_stored_once() {
     let fs = FakeFs::new();
-    fs.insert_dir(r"C:\", vec![dir("a"), dir("b")]);
-    fs.insert_dir(r"C:\a", vec![file("index.js"), file("package.json")]);
+    fs.insert_dir("C:/", vec![dir("a"), dir("b")]);
+    fs.insert_dir("C:/a", vec![file("index.js"), file("package.json")]);
     fs.insert_dir(
-        r"C:\b",
+        "C:/b",
         vec![file("index.js"), file("package.json"), file("other.txt")],
     );
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
         &|| {},
         false,
     );
-    let unique = [r"C:\", "a", "b", "index.js", "package.json", "other.txt"];
+    let unique = ["C:/", "a", "b", "index.js", "package.json", "other.txt"];
     // Each one once, after its one-byte length.
     assert_eq!(
         index.names.len(),
@@ -33,7 +33,7 @@ fn identical_names_are_stored_once() {
     );
     let mut hits = paths(&find(&index, "index.js", 10, false));
     hits.sort();
-    assert_eq!(hits, [r"C:\a\index.js", r"C:\b\index.js"]);
+    assert_eq!(hits, ["C:/a/index.js", "C:/b/index.js"]);
 }
 
 #[test]
@@ -149,7 +149,7 @@ fn name_marks_follow_the_pool() {
     let hits = find(&index, "again_0004095", 5, false);
     assert_eq!(
         paths(&hits).first().map(String::as_str),
-        Some(r"C:\again_0004095.txt")
+        Some("C:/again_0004095.txt")
     );
 
     // A mark off its entry, one missing or extra, or a wrong name count: refused.

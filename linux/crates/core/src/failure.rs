@@ -278,7 +278,7 @@ mod tests {
             PathBuf::from("C:/t/Folder2"),
         ];
         let failed = [
-            PathBuf::from("c:/t/folder/inner/locked.txt"),
+            PathBuf::from("C:/t/Folder/inner/locked.txt"),
             PathBuf::from("C:/t/a.txt"),
             PathBuf::from("C:/elsewhere/x.txt"),
         ];

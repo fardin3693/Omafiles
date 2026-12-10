@@ -17,11 +17,11 @@ fn a_pruned_overlay_gives_its_room_back() {
         modified: 0,
     };
     for i in 0..20_000 {
-        overlay.record(PathBuf::from(format!(r"C:\build\out{i}.o")), Some(seen));
-        overlay.record(PathBuf::from(format!(r"C:\old\gone{i}.o")), None);
+        overlay.record(PathBuf::from(format!("C:/build/out{i}.o")), Some(seen));
+        overlay.record(PathBuf::from(format!("C:/old/gone{i}.o")), None);
     }
     let seq = overlay.seq();
-    overlay.record(PathBuf::from(r"C:\later.txt"), Some(seen));
+    overlay.record(PathBuf::from("C:/later.txt"), Some(seen));
     overlay.prune_merged(seq, &[]);
     assert_eq!(overlay.len(), 1);
     assert!(
@@ -45,8 +45,8 @@ fn overlay_ties_keep_a_fixed_order() {
         modified: 0,
     });
     let names: Vec<String> = (0..40)
-        .map(|i| format!(r"C:\new\report-{i:02}.md"))
-        .chain([r"C:\new\z\report.md".to_owned()])
+        .map(|i| format!("C:/new/report-{i:02}.md"))
+        .chain(["C:/new/z/report.md".to_owned()])
         .collect();
     let build = |order: &mut dyn Iterator<Item = &String>| {
         let mut overlay = Overlay::default();
@@ -59,7 +59,7 @@ fn overlay_ties_keep_a_fixed_order() {
     let backward = build(&mut names.iter().rev());
     assert_eq!(forward, backward);
     // The shortest name wins the tie; the rest follow by path.
-    assert_eq!(forward[0], r"C:\new\z\report.md");
+    assert_eq!(forward[0], "C:/new/z/report.md");
     let mut expected = names[..9].to_vec();
     expected.sort();
     assert_eq!(forward[1..], expected[..]);
@@ -77,13 +77,13 @@ fn overlay_adds_and_removes_after_the_build() {
         modified: 0,
     });
     let mut overlay = Overlay::default();
-    overlay.record(PathBuf::from(r"C:\Users\me\new-report.md"), file);
-    overlay.record(PathBuf::from(r"C:\Users\me\Documents\report.docx"), None);
+    overlay.record(PathBuf::from("C:/Users/me/new-report.md"), file);
+    overlay.record(PathBuf::from("C:/Users/me/Documents/report.docx"), None);
     let found = paths(&overlay.apply(find(&index, "report", 50, false), &q("report"), 50, false));
-    assert!(found.contains(&r"C:\Users\me\new-report.md".to_string()));
-    assert!(!found.contains(&r"C:\Users\me\Documents\report.docx".to_string()));
+    assert!(found.contains(&"C:/Users/me/new-report.md".to_string()));
+    assert!(!found.contains(&"C:/Users/me/Documents/report.docx".to_string()));
     // Back again: no longer removed, and not duplicated.
-    overlay.record(PathBuf::from(r"C:\Users\me\Documents\report.docx"), file);
+    overlay.record(PathBuf::from("C:/Users/me/Documents/report.docx"), file);
     let found = paths(&overlay.apply(find(&index, "report", 50, false), &q("report"), 50, false));
     assert_eq!(
         found
@@ -93,12 +93,12 @@ fn overlay_adds_and_removes_after_the_build() {
         1
     );
     // Folder gone: everything under it is gone.
-    overlay.record(PathBuf::from(r"C:\Users\me\Pictures"), None);
+    overlay.record(PathBuf::from("C:/Users/me/Pictures"), None);
     let found = paths(&overlay.apply(find(&index, "cover", 50, false), &q("cover"), 50, false));
     assert!(found.is_empty(), "{found:?}");
     // The folder condition applies to added items too.
     let found = paths(&overlay.apply(Vec::new(), &q(r"me\new"), 50, false));
-    assert_eq!(found, [r"C:\Users\me\new-report.md"]);
+    assert_eq!(found, ["C:/Users/me/new-report.md"]);
     assert!(
         overlay
             .apply(Vec::new(), &q(r"docs\new"), 50, false)
@@ -106,7 +106,7 @@ fn overlay_adds_and_removes_after_the_build() {
     );
     // Rebuild finished: records from before it started are dropped.
     let at = overlay.seq();
-    overlay.record(PathBuf::from(r"C:\later.txt"), file);
+    overlay.record(PathBuf::from("C:/later.txt"), file);
     overlay.prune_before(at);
     assert_eq!(overlay.len(), 1);
 }
@@ -119,16 +119,16 @@ fn overlay_adds_and_removes_after_the_build() {
 fn merging_the_overlay_matches_a_fresh_walk() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\docs",
+        "C:/docs",
         vec![file("a.txt"), file("b.txt"), file("Case.md")],
     );
-    fs.insert_dir(r"C:\old\deep", vec![file("y.txt")]);
-    fs.add_file(Path::new(r"C:\old"), "x.txt", 1);
-    fs.insert_dir(r"C:\proj\node_modules", vec![file("lib.js")]);
+    fs.insert_dir("C:/old/deep", vec![file("y.txt")]);
+    fs.add_file(Path::new("C:/old"), "x.txt", 1);
+    fs.insert_dir("C:/proj/node_modules", vec![file("lib.js")]);
     let walk = |fs: &FakeFs| {
         Index::build(
             fs,
-            &[PathBuf::from(r"C:\")],
+            &[PathBuf::from("C:/")],
             2,
             &AtomicBool::new(false),
             &BuildProgress::default(),
@@ -150,33 +150,33 @@ fn merging_the_overlay_matches_a_fresh_walk() {
         overlay.record(path, seen);
     };
     // A file inside a folder recorded before the folder was deleted: gone with it.
-    record(r"C:\old\deep\y.txt", &fs);
-    fs.remove(Path::new(r"C:\"), "old");
-    record(r"C:\old", &fs);
-    fs.add_file(Path::new(r"C:\docs"), "c.txt", 7);
-    record(r"C:\docs\c.txt", &fs);
-    fs.remove(Path::new(r"C:\docs"), "a.txt");
-    record(r"C:\docs\a.txt", &fs);
-    fs.add_file(Path::new(r"C:\docs"), "b.txt", 99);
-    record(r"C:\docs\b.txt", &fs);
-    fs.remove(Path::new(r"C:\docs"), "Case.md");
-    fs.add_file(Path::new(r"C:\docs"), "case.md", 1);
-    record(r"C:\docs\Case.md", &fs);
-    record(r"C:\docs\case.md", &fs);
+    record("C:/old/deep/y.txt", &fs);
+    fs.remove(Path::new("C:/"), "old");
+    record("C:/old", &fs);
+    fs.add_file(Path::new("C:/docs"), "c.txt", 7);
+    record("C:/docs/c.txt", &fs);
+    fs.remove(Path::new("C:/docs"), "a.txt");
+    record("C:/docs/a.txt", &fs);
+    fs.add_file(Path::new("C:/docs"), "b.txt", 99);
+    record("C:/docs/b.txt", &fs);
+    fs.remove(Path::new("C:/docs"), "Case.md");
+    fs.add_file(Path::new("C:/docs"), "case.md", 1);
+    record("C:/docs/Case.md", &fs);
+    record("C:/docs/case.md", &fs);
     // Moved in: the folder and its contents (as record_tree does), deepest last.
-    fs.insert_dir(r"C:\moved\sub", vec![file("deep-report.txt")]);
-    fs.add_file(Path::new(r"C:\moved"), "report.txt", 3);
+    fs.insert_dir("C:/moved/sub", vec![file("deep-report.txt")]);
+    fs.add_file(Path::new("C:/moved"), "report.txt", 3);
     for p in [
-        r"C:\moved",
-        r"C:\moved\report.txt",
-        r"C:\moved\sub",
-        r"C:\moved\sub\deep-report.txt",
+        "C:/moved",
+        "C:/moved/report.txt",
+        "C:/moved/sub",
+        "C:/moved/sub/deep-report.txt",
     ] {
         record(p, &fs);
     }
     // Inside a folder the index skips: can't be placed.
-    fs.add_file(Path::new(r"C:\proj\node_modules"), "new.js", 1);
-    record(r"C:\proj\node_modules\new.js", &fs);
+    fs.add_file(Path::new("C:/proj/node_modules"), "new.js", 1);
+    record("C:/proj/node_modules/new.js", &fs);
 
     let merged = base
         .merged(
@@ -190,7 +190,7 @@ fn merging_the_overlay_matches_a_fresh_walk() {
         .unwrap();
     assert_eq!(
         merged.unplaced,
-        [PathBuf::from(r"C:\proj\node_modules\new.js")]
+        [PathBuf::from("C:/proj/node_modules/new.js")]
     );
     let fresh = walk(&fs);
     assert_eq!(all_paths(&merged.index), all_paths(&fresh));
@@ -206,7 +206,7 @@ fn merging_the_overlay_matches_a_fresh_walk() {
     // Still searchable, and parents still come before children (folder sizes rely on it).
     assert_eq!(
         paths(&find(&merged.index, "deep-report", 5, false)),
-        [r"C:\moved\sub\deep-report.txt"]
+        ["C:/moved/sub/deep-report.txt"]
     );
     for (i, node) in merged.index.nodes.iter().enumerate() {
         assert!(node.parent() == NO_PARENT || (node.parent() as usize) < i);

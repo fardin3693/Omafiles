@@ -11,7 +11,7 @@ fn passive_mode_only_reads_the_cache() {
     let (_, cache, _tmp) = temp_cache("passive");
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\nas",
+        "C:/nas",
         vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],
     );
     {
@@ -28,10 +28,10 @@ fn passive_mode_only_reads_the_cache() {
         || {},
     );
     wait("cache loaded", || ready(&svc));
-    assert_eq!(found(&svc, "report"), [r"C:\nas\old-report.txt"]);
+    assert_eq!(found(&svc, "report"), ["C:/nas/old-report.txt"]);
     std::thread::sleep(Duration::from_millis(100));
     assert_eq!(fs.read_dir_calls(), 0, "no walk");
-    assert_eq!(fs.watcher_count(Path::new(r"C:\")), 0, "no watch");
+    assert_eq!(fs.watcher_count(Path::new("C:/")), 0, "no watch");
     drop(svc);
 }
 
@@ -42,7 +42,7 @@ fn a_fresh_cache_is_used_without_rescanning() {
     let cache = dir.join("index.bin");
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\old",
+        "C:/old",
         vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],
     );
     {
@@ -53,20 +53,20 @@ fn a_fresh_cache_is_used_without_rescanning() {
     // rebuild).
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\new",
+        "C:/new",
         vec![Entry::new("new-report.txt", EntryKind::File, 1, None, 0)],
     );
     let mut options = opts(Some(cache.clone()));
     options.refresh_after = Duration::from_hours(24);
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, options, || {});
     wait("cache loaded", || ready(&svc));
-    assert_eq!(found(&svc, "report"), [r"C:\old\old-report.txt"]);
+    assert_eq!(found(&svc, "report"), ["C:/old/old-report.txt"]);
     assert_eq!(fs.read_dir_calls(), 0, "no walk");
     // Manual rebuild: the mapped file can't be overwritten, so write the alternate, switch,
     // delete the old.
     svc.rebuild();
     wait("rebuild done", || {
-        found(&svc, "report") == [r"C:\new\new-report.txt"]
+        found(&svc, "report") == ["C:/new/new-report.txt"]
     });
     wait("switched to alt file", || {
         dir.join("index.alt.bin").exists() && !cache.exists()
@@ -77,7 +77,7 @@ fn a_fresh_cache_is_used_without_rescanning() {
     options.refresh_after = Duration::from_hours(24);
     let svc = IndexService::start(FakeFs::new(), options, || {});
     wait("new cache loaded", || ready(&svc));
-    assert_eq!(found(&svc, "report"), [r"C:\new\new-report.txt"]);
+    assert_eq!(found(&svc, "report"), ["C:/new/new-report.txt"]);
     drop(svc);
 }
 
@@ -85,12 +85,12 @@ fn a_fresh_cache_is_used_without_rescanning() {
 fn older_and_newer() -> (Index, Index) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\old",
+        "C:/old",
         vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],
     );
     let older = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -106,7 +106,7 @@ fn older_and_newer() -> (Index, Index) {
         size: 1,
         modified: 0,
     };
-    overlay.record(PathBuf::from(r"C:\old\new-report.txt"), Some(seen));
+    overlay.record(PathBuf::from("C:/old/new-report.txt"), Some(seen));
     let newer = older
         .merged(&overlay, &BuildRules::default(), &AtomicBool::new(false))
         .unwrap()
@@ -145,7 +145,7 @@ fn loads_the_newer_saved_file_by_its_header() {
     wait("newer loaded", || ready(&svc));
     let mut hits = found(&svc, "report");
     hits.sort();
-    assert_eq!(hits, [r"C:\old\new-report.txt", r"C:\old\old-report.txt"]);
+    assert_eq!(hits, ["C:/old/new-report.txt", "C:/old/old-report.txt"]);
     assert!(!cache.exists(), "the older one is deleted");
     drop(svc);
     let _ = std::fs::remove_dir_all(&dir);
@@ -174,7 +174,7 @@ fn falls_back_to_the_older_file_when_the_newer_is_damaged() {
 
     let svc = start_fresh(&cache);
     wait("older loaded", || ready(&svc));
-    assert_eq!(found(&svc, "report"), [r"C:\old\old-report.txt"]);
+    assert_eq!(found(&svc, "report"), ["C:/old/old-report.txt"]);
     drop(svc);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -186,12 +186,12 @@ fn an_index_saved_in_the_previous_format_is_rebuilt() {
     let cache = dir.join("index.bin");
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\docs",
+        "C:/docs",
         vec![Entry::new("report.txt", EntryKind::File, 1, None, 0)],
     );
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\")],
+        &[PathBuf::from("C:/")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -210,7 +210,7 @@ fn an_index_saved_in_the_previous_format_is_rebuilt() {
     wait("rebuilt", || ready(&svc));
     assert_eq!(svc.last_rebuild(), Some(Rebuild::Unreadable));
     assert!(fs.read_dir_calls() > walked, "walked again");
-    assert_eq!(found(&svc, "report"), [r"C:\docs\report.txt"]);
+    assert_eq!(found(&svc, "report"), ["C:/docs/report.txt"]);
     wait("saved in the current format", || {
         Index::read_header(&cache).is_ok()
     });

@@ -14,7 +14,7 @@ fn sized(name: &str, size: u64) -> Entry {
 fn size_tree() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\w",
+        "C:/w",
         vec![
             dir("app"),
             dir("docs"),
@@ -24,7 +24,7 @@ fn size_tree() -> Arc<FakeFs> {
         ],
     );
     fs.insert_dir(
-        r"C:\w\app",
+        "C:/w/app",
         vec![
             sized("Cargo.toml", 10),
             dir("src"),
@@ -37,15 +37,15 @@ fn size_tree() -> Arc<FakeFs> {
         ],
     );
     fs.insert_dir(
-        r"C:\w\app\src",
+        "C:/w/app/src",
         vec![sized("main.rs", 100), sized("lib.rs", 200)],
     );
-    fs.insert_dir(r"C:\w\app\target", vec![sized("app.exe", 1000)]);
-    fs.insert_dir(r"C:\w\app\node_modules", vec![sized("x.js", 3000)]);
-    fs.insert_dir(r"C:\w\app\sys", vec![sized("s.bin", 7)]);
-    fs.insert_dir(r"C:\w\docs", vec![sized("a.pdf", 50), dir("old")]);
-    fs.insert_dir(r"C:\w\docs\old", vec![sized("b.pdf", 60)]);
-    fs.insert_dir(r"C:\w\$Recycle.Bin", vec![sized("gone", 9)]);
+    fs.insert_dir("C:/w/app/target", vec![sized("app.exe", 1000)]);
+    fs.insert_dir("C:/w/app/node_modules", vec![sized("x.js", 3000)]);
+    fs.insert_dir("C:/w/app/sys", vec![sized("s.bin", 7)]);
+    fs.insert_dir("C:/w/docs", vec![sized("a.pdf", 50), dir("old")]);
+    fs.insert_dir("C:/w/docs/old", vec![sized("b.pdf", 60)]);
+    fs.insert_dir("C:/w/$Recycle.Bin", vec![sized("gone", 9)]);
     fs
 }
 
@@ -83,7 +83,7 @@ fn usage_from_the_index_matches_a_walk() {
     let fs = size_tree();
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\w")],
+        &[PathBuf::from("C:/w")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -93,7 +93,7 @@ fn usage_from_the_index_matches_a_walk() {
     let cancel = AtomicBool::new(false);
     let cluster = 4096;
     let (direct, children) = index
-        .usage_below(Path::new(r"C:\w"), &Overlay::default(), cluster, &cancel)
+        .usage_below(Path::new("C:/w"), &Overlay::default(), cluster, &cancel)
         .unwrap();
     let mut total = direct;
     let mut sizes: Vec<(String, u64)> = Vec::new();
@@ -121,7 +121,7 @@ fn usage_from_the_index_matches_a_walk() {
     sizes.sort();
     let walk = crate::dirsize::usage(
         fs.as_ref(),
-        Path::new(r"C:\w"),
+        Path::new("C:/w"),
         cluster,
         &cancel,
         &mut |_| {},
@@ -149,7 +149,7 @@ fn usage_from_the_index_counts_files_changed_since_the_build() {
     let fs = size_tree();
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\w")],
+        &[PathBuf::from("C:/w")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -165,11 +165,11 @@ fn usage_from_the_index_counts_files_changed_since_the_build() {
         modified: 0,
     };
     let mut overlay = Overlay::default();
-    overlay.record(PathBuf::from(r"C:\w\download.iso"), Some(seen(2_000)));
-    overlay.record(PathBuf::from(r"C:\w\top.txt"), Some(seen(50)));
+    overlay.record(PathBuf::from("C:/w/download.iso"), Some(seen(2_000)));
+    overlay.record(PathBuf::from("C:/w/top.txt"), Some(seen(50)));
     let cancel = AtomicBool::new(false);
     let (direct, _) = index
-        .usage_below(Path::new(r"C:\w"), &overlay, 4096, &cancel)
+        .usage_below(Path::new("C:/w"), &overlay, 4096, &cancel)
         .unwrap();
     assert_eq!(direct.files, 2, "top.txt once, plus the download");
     assert_eq!(direct.bytes, 2_050);
@@ -180,11 +180,11 @@ fn usage_from_the_index_counts_files_changed_since_the_build() {
 fn skipped_tree() -> Arc<FakeFs> {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\w",
+        "C:/w",
         vec![dir("app"), dir("docs"), dir("vm"), sized("top.txt", 5)],
     );
     fs.insert_dir(
-        r"C:\w\app",
+        "C:/w/app",
         vec![
             sized("Cargo.toml", 10),
             dir("src"),
@@ -193,51 +193,51 @@ fn skipped_tree() -> Arc<FakeFs> {
             Entry::new("sys", EntryKind::Dir, 0, None, 0x6),
         ],
     );
-    fs.insert_dir(r"C:\w\app\src", vec![sized("main.rs", 100)]);
+    fs.insert_dir("C:/w/app/src", vec![sized("main.rs", 100)]);
     fs.insert_dir(
-        r"C:\w\app\target",
+        "C:/w/app/target",
         vec![
             sized("app.exe", 1000),
             dir("debug"),
             Entry::new("locked", EntryKind::Dir, 0, None, 0x6),
         ],
     );
-    fs.insert_dir(r"C:\w\app\target\debug", vec![sized("app.pdb", 4000)]);
-    fs.insert_dir(r"C:\w\app\target\locked", vec![sized("l.bin", 11)]);
+    fs.insert_dir("C:/w/app/target/debug", vec![sized("app.pdb", 4000)]);
+    fs.insert_dir("C:/w/app/target/locked", vec![sized("l.bin", 11)]);
     fs.insert_dir(
-        r"C:\w\app\node_modules",
+        "C:/w/app/node_modules",
         vec![sized("x.js", 3000), dir("lodash")],
     );
     fs.insert_dir(
-        r"C:\w\app\node_modules\lodash",
+        "C:/w/app/node_modules/lodash",
         vec![sized("l.js", 20), dir("node_modules")],
     );
     fs.insert_dir(
-        r"C:\w\app\node_modules\lodash\node_modules",
+        "C:/w/app/node_modules/lodash/node_modules",
         vec![sized("n.js", 7)],
     );
-    fs.insert_dir(r"C:\w\app\sys", vec![sized("s.bin", 7)]);
-    fs.insert_dir(r"C:\w\docs", vec![sized("a.pdf", 50)]);
-    fs.insert_dir(r"C:\w\vm", vec![sized("disk.vhdx", 5 << 32), dir("snap")]);
-    fs.insert_dir(r"C:\w\vm\snap", vec![sized("s.avhdx", 300)]);
+    fs.insert_dir("C:/w/app/sys", vec![sized("s.bin", 7)]);
+    fs.insert_dir("C:/w/docs", vec![sized("a.pdf", 50)]);
+    fs.insert_dir("C:/w/vm", vec![sized("disk.vhdx", 5 << 32), dir("snap")]);
+    fs.insert_dir("C:/w/vm/snap", vec![sized("s.avhdx", 300)]);
     fs
 }
 
 /// The index built from a listing of [`skipped_tree`], skipping build folders and `vm`.
 fn listed_skipping(fs: &FakeFs) -> Index {
     let journal = crate::journal::FakeJournal::new(1);
-    journal.set_listing_from(fs, r"C:\w");
+    journal.set_listing_from(fs, "C:/w");
     let list = move |root: &Path, sink: ListSink| journal.list(root, sink);
     Index::build_listed(
         fs,
-        &[PathBuf::from(r"C:\w")],
+        &[PathBuf::from("C:/w")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
         &|| {},
         &BuildRules {
             skip_build_dirs: true,
-            excluded: vec![PathBuf::from(r"C:\w\vm")],
+            excluded: vec![PathBuf::from("C:/w/vm")],
             max_items: None,
         },
         &list,
@@ -249,7 +249,7 @@ fn listed_skipping(fs: &FakeFs) -> Index {
 fn counted(index: &Index, fs: &FakeFs, overlay: &Overlay) -> (crate::dirsize::Usage, Vec<String>) {
     let cancel = AtomicBool::new(false);
     let (mut total, children) = index
-        .usage_below(Path::new(r"C:\w"), overlay, SKIPPED_CLUSTER, &cancel)
+        .usage_below(Path::new("C:/w"), overlay, SKIPPED_CLUSTER, &cancel)
         .unwrap();
     let mut walked = Vec::new();
     for child in children {
@@ -285,7 +285,7 @@ fn skipped_folders_are_counted_from_the_listing() {
     let walk = |fs: &FakeFs| {
         crate::dirsize::usage(
             fs,
-            Path::new(r"C:\w"),
+            Path::new("C:/w"),
             SKIPPED_CLUSTER,
             &cancel,
             &mut |_| {},
@@ -293,7 +293,7 @@ fn skipped_folders_are_counted_from_the_listing() {
         .unwrap()
         .usage
     };
-    let want_walked = [r"C:\w\app\sys", r"C:\w\app\target"];
+    let want_walked = ["C:/w/app/sys", "C:/w/app/target"];
     let (total, walked) = counted(&index, &fs, &Overlay::default());
     assert_eq!(total, walk(&fs), "totals, categories, on disk, folders");
     assert_eq!(walked, want_walked);
@@ -304,7 +304,7 @@ fn skipped_folders_are_counted_from_the_listing() {
         .map(|&id| index.path_of(id).display().to_string())
         .collect();
     skipped.sort();
-    assert_eq!(skipped, [r"C:\w\app\node_modules", r"C:\w\vm"]);
+    assert_eq!(skipped, ["C:/w/app/node_modules", "C:/w/vm"]);
 
     // Saved, read back and mapped.
     let dir = std::env::temp_dir().join(format!("arke-index-skipped-{}", std::process::id()));
@@ -325,10 +325,10 @@ fn skipped_folders_are_counted_from_the_listing() {
     let _ = std::fs::remove_dir_all(&dir);
 
     // A file added after the build, folded in: the totals stay with their folders.
-    fs.add_file(Path::new(r"C:\w\docs"), "new.pdf", 70);
+    fs.add_file(Path::new("C:/w/docs"), "new.pdf", 70);
     let mut overlay = Overlay::default();
     overlay.record(
-        PathBuf::from(r"C:\w\docs\new.pdf"),
+        PathBuf::from("C:/w/docs/new.pdf"),
         Some(Seen {
             is_dir: false,
             hidden: false,
@@ -349,14 +349,14 @@ fn skipped_folders_are_counted_from_the_listing() {
     // Built by walking: nothing counted, the skipped folders are walked.
     let walked_index = Index::build_listed(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\w")],
+        &[PathBuf::from("C:/w")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
         &|| {},
         &BuildRules {
             skip_build_dirs: true,
-            excluded: vec![PathBuf::from(r"C:\w\vm")],
+            excluded: vec![PathBuf::from("C:/w/vm")],
             max_items: None,
         },
         &|_, _| Err(io::ErrorKind::Unsupported.into()),
@@ -367,10 +367,10 @@ fn skipped_folders_are_counted_from_the_listing() {
     assert_eq!(
         walked,
         [
-            r"C:\w\app\node_modules",
-            r"C:\w\app\sys",
-            r"C:\w\app\target",
-            r"C:\w\vm"
+            "C:/w/app/node_modules",
+            "C:/w/app/sys",
+            "C:/w/app/target",
+            "C:/w/vm"
         ]
     );
 }
@@ -380,7 +380,7 @@ fn folder_sizes_from_the_index_match_a_walk() {
     let fs = size_tree();
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\w")],
+        &[PathBuf::from("C:/w")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -388,7 +388,7 @@ fn folder_sizes_from_the_index_match_a_walk() {
         true,
     );
     let none = Overlay::default();
-    let sizes = from_index(&index, &fs, r"C:\w", &none);
+    let sizes = from_index(&index, &fs, "C:/w", &none);
     assert_eq!(
         sizes,
         [
@@ -399,30 +399,30 @@ fn folder_sizes_from_the_index_match_a_walk() {
         "the junction is skipped, as by the walker"
     );
     for (name, bytes, _) in &sizes {
-        assert_eq!(*bytes, walked(&fs, &format!(r"C:\w\{name}")), "{name}");
+        assert_eq!(*bytes, walked(&fs, &format!("C:/w/{name}")), "{name}");
     }
     // Any letter case finds the folder; folders the index has no contents for don't resolve.
-    assert_eq!(from_index(&index, &fs, r"c:\W\APP", &none).len(), 4);
+    assert_eq!(from_index(&index, &fs, "c:/W/APP", &none).len(), 4);
     let cancel = AtomicBool::new(false);
     assert!(
         index
-            .child_dir_sizes(Path::new(r"C:\w\app\node_modules"), &none, &cancel)
+            .child_dir_sizes(Path::new("C:/w/app/node_modules"), &none, &cancel)
             .is_none()
     );
     assert!(
         index
-            .child_dir_sizes(Path::new(r"C:\w\jdocs"), &none, &cancel)
+            .child_dir_sizes(Path::new("C:/w/jdocs"), &none, &cancel)
             .is_none()
     );
     assert!(
         index
-            .child_dir_sizes(Path::new(r"C:\other"), &none, &cancel)
+            .child_dir_sizes(Path::new("C:/other"), &none, &cancel)
             .is_none()
     );
     cancel.store(true, Ordering::Relaxed);
     assert!(
         index
-            .child_dir_sizes(Path::new(r"C:\w"), &none, &cancel)
+            .child_dir_sizes(Path::new("C:/w"), &none, &cancel)
             .is_none()
     );
 }
@@ -432,7 +432,7 @@ fn folder_sizes_follow_the_overlay() {
     let fs = size_tree();
     let index = Index::build(
         fs.as_ref(),
-        &[PathBuf::from(r"C:\w")],
+        &[PathBuf::from("C:/w")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -452,17 +452,17 @@ fn folder_sizes_follow_the_overlay() {
     let mut overlay = Overlay::default();
     // Modified, deleted, a deleted folder, new files in an old and in a new folder, and a
     // change inside a folder that is walked anyway (must not count twice).
-    overlay.record(PathBuf::from(r"C:\w\app\src\main.rs"), file(150));
-    overlay.record(PathBuf::from(r"C:\w\app\src\lib.rs"), None);
-    overlay.record(PathBuf::from(r"C:\w\docs\old"), None);
-    overlay.record(PathBuf::from(r"C:\w\docs\new.pdf"), file(1));
-    overlay.record(PathBuf::from(r"C:\w\fresh\a.txt"), file(2));
-    overlay.record(PathBuf::from(r"C:\w\app\sys\s2.bin"), file(1000));
-    overlay.record(PathBuf::from(r"C:\w\top2.txt"), file(1000));
-    let sub = overlay.under(Path::new(r"C:\w"));
+    overlay.record(PathBuf::from("C:/w/app/src/main.rs"), file(150));
+    overlay.record(PathBuf::from("C:/w/app/src/lib.rs"), None);
+    overlay.record(PathBuf::from("C:/w/docs/old"), None);
+    overlay.record(PathBuf::from("C:/w/docs/new.pdf"), file(1));
+    overlay.record(PathBuf::from("C:/w/fresh/a.txt"), file(2));
+    overlay.record(PathBuf::from("C:/w/app/sys/s2.bin"), file(1000));
+    overlay.record(PathBuf::from("C:/w/top2.txt"), file(1000));
+    let sub = overlay.under(Path::new("C:/w"));
     assert_eq!(sub.len(), overlay.len());
     assert_eq!(
-        from_index(&index, &fs, r"C:\w", &sub),
+        from_index(&index, &fs, "C:/w", &sub),
         [
             ("$Recycle.Bin".to_string(), 9, 1),
             ("app".to_string(), 4317 + 50 - 200, 5),
@@ -474,11 +474,11 @@ fn folder_sizes_follow_the_overlay() {
     assert!(
         index
             .child_dir_sizes(
-                Path::new(r"C:\w\docs\old"),
+                Path::new("C:/w/docs/old"),
                 &overlay,
                 &AtomicBool::new(false)
             )
             .is_none()
     );
-    assert!(overlay.under(Path::new(r"C:\w\docs")).len() < overlay.len());
+    assert!(overlay.under(Path::new("C:/w/docs")).len() < overlay.len());
 }

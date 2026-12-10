@@ -134,10 +134,10 @@ fn big_sizes_round_trip() {
     const GIB4: u64 = 1 << 32;
     let edge = [0, 1, GIB4 - 2, GIB4 - 1, GIB4, GIB4 + 1, 5 << 40, u64::MAX];
     let mut index = Index {
-        roots: vec![PathBuf::from(r"C:\")],
+        roots: vec![PathBuf::from("C:/")],
         ..Index::default()
     };
-    let root = index.push(NO_PARENT, r"C:\", FLAG_DIR, 0, 0).unwrap();
+    let root = index.push(NO_PARENT, "C:/", FLAG_DIR, 0, 0).unwrap();
     // Mixed: a small one after every one of them.
     let mut want = vec![0u64];
     for (i, &size) in edge.iter().enumerate() {
@@ -172,7 +172,7 @@ fn big_sizes_round_trip() {
         found.sort();
         found
     };
-    let named = |i: usize| (format!(r"C:\big{i}.bin"), edge[i]);
+    let named = |i: usize| (format!("C:/big{i}.bin"), edge[i]);
     for query in ["big", "size:>=4gb", "big size:4294967295", "size:4gb..5tb"] {
         let expected = match query {
             "big" => (0..edge.len()).map(named).collect::<Vec<_>>(),

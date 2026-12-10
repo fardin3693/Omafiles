@@ -6,7 +6,7 @@ use crate::index_service::journal::gap_wait;
 #[test]
 fn journal_catches_up_on_changes_made_while_closed() {
     let (_, cache, _tmp) = temp_cache("catchup");
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let fs = FakeFs::new();
     fs.insert_dir(
         me,
@@ -21,7 +21,7 @@ fn journal_catches_up_on_changes_made_while_closed() {
         );
         wait("first build", || ready(&svc));
         wait("journal caught up", || svc.status().live);
-        assert_eq!(fs.watcher_count(Path::new(r"C:\")), 0, "journal, no watch");
+        assert_eq!(fs.watcher_count(Path::new("C:/")), 0, "journal, no watch");
     }
     // While Arke is closed: add one, delete one, move a folder in.
     fs.add_file(me, "new-report.md", 1);
@@ -65,7 +65,7 @@ fn journal_gaps_trigger_a_rebuild() {
     let (_, cache, _tmp) = temp_cache("gap");
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\a",
+        "C:/a",
         vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],
     );
     let journal = FakeJournal::new(1);
@@ -79,7 +79,7 @@ fn journal_gaps_trigger_a_rebuild() {
     }
     // Journal recreated while closed (new ID): saved position doesn't connect, so rebuild.
     journal.recreate(2);
-    fs.add_file(Path::new(r"C:\a"), "unlogged-report.txt", 1);
+    fs.add_file(Path::new("C:/a"), "unlogged-report.txt", 1);
     let svc = IndexService::start(
         Arc::clone(&fs) as Arc<dyn Fs>,
         journal_opts(&cache, &journal),
@@ -90,7 +90,7 @@ fn journal_gaps_trigger_a_rebuild() {
 
     // Journal cleared while running: rebuild too.
     let calls = journal.follow_calls();
-    fs.add_file(Path::new(r"C:\a"), "second-report.txt", 1);
+    fs.add_file(Path::new("C:/a"), "second-report.txt", 1);
     journal.recreate(3);
     wait("second rebuild", || found(&svc, "second-report").len() == 1);
     wait("journal refollowed", || journal.follow_calls() > calls);
@@ -104,7 +104,7 @@ fn journal_gaps_trigger_a_rebuild() {
 fn the_service_going_away_is_followed_again_not_rebuilt() {
     let (_, cache, _tmp) = temp_cache("refollow");
     let fs = FakeFs::new();
-    let a = Path::new(r"C:\a");
+    let a = Path::new("C:/a");
     fs.insert_dir(
         a,
         vec![Entry::new("old-report.txt", EntryKind::File, 1, None, 0)],

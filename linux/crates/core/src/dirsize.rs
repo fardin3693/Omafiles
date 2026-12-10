@@ -912,7 +912,9 @@ mod tests {
     /// A count from the drive's whole-volume listing (the file table) matches a walk: totals,
     /// categories, space on disk, folders, each folder inside, for the drive and a folder on it,
     /// whatever the letter case; links don't count, nor does anything outside the folder.
+    /// Windows-only: reads the NTFS file table through the journal (no Linux equivalent).
     #[test]
+    #[cfg(windows)]
     fn usage_from_the_file_table_matches_a_walk() {
         use crate::journal::{FakeJournal, LISTED_ROOT, Listed};
         let item = |parent: u32, name: &str, dir: bool, size: u64| Listed {
@@ -1016,7 +1018,9 @@ mod tests {
     /// The file table listing has what is in a cloud placeholder folder (OneDrive), which is
     /// still walked as before: nothing in it is counted twice, and the count matches a walk
     /// (#827).
+    /// Windows-only: reads the NTFS file table through the journal (no Linux equivalent).
     #[test]
+    #[cfg(windows)]
     fn cloud_folders_in_the_file_table_count_once() {
         use crate::journal::FakeJournal;
         const CLOUD_DIR: u32 = 0x10 | 0x400 | 0x40_0000;
@@ -1047,7 +1051,9 @@ mod tests {
     /// The service lists other people's profile folders without contents (`Default` too): a
     /// count of the profiles folder or the drive walks them, so what can be read counts and the
     /// rest makes it "at least"; a count inside one is left to a walk. Any letter case.
+    /// Windows-only: reads the NTFS file table through the journal (no Linux equivalent).
     #[test]
+    #[cfg(windows)]
     fn hidden_profiles_are_walked_from_the_file_table() {
         use crate::journal::{FakeJournal, LISTED_ROOT, Listed};
         let item = |parent: u32, name: &str, dir: bool, size: u64| Listed {

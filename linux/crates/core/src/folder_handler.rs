@@ -1018,7 +1018,9 @@ impl BackupStore for FileBackup {
     }
 }
 
-#[cfg(test)]
+/// Windows-only: these tests model the Windows registry (COM verbs, `DelegateExecute`,
+/// command strings that are Windows paths). The Linux port replaces this subsystem in M2.
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

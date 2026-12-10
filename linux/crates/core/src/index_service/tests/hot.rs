@@ -15,7 +15,7 @@ fn table(start: Instant) -> HotFolders {
 fn changes_are_counted_per_folder_with_a_threshold_and_a_maximum() {
     let start = Instant::now();
     let mut hot = table(start);
-    let counts = [(r"C:\a", 50), (r"C:\b", 30), (r"C:\c", 20), (r"C:\d", 5)];
+    let counts = [("C:/a", 50), ("C:/b", 30), ("C:/c", 20), ("C:/d", 5)];
     for (dir, n) in counts {
         for _ in 0..n {
             hot.add(Path::new(dir), start);
@@ -25,14 +25,14 @@ fn changes_are_counted_per_folder_with_a_threshold_and_a_maximum() {
     // Most changed first, only those above the threshold (not equal to it).
     assert_eq!(
         hot.busiest(20, 10, at),
-        [(PathBuf::from(r"C:\a"), 50), (PathBuf::from(r"C:\b"), 30)]
+        [(PathBuf::from("C:/a"), 50), (PathBuf::from("C:/b"), 30)]
     );
     assert_eq!(hot.busiest(19, 10, at).len(), 3);
     assert_eq!(hot.busiest(0, 10, at).len(), 4);
     // At most `max`, keeping the busiest.
     assert_eq!(
         hot.busiest(0, 2, at),
-        [(PathBuf::from(r"C:\a"), 50), (PathBuf::from(r"C:\b"), 30)]
+        [(PathBuf::from("C:/a"), 50), (PathBuf::from("C:/b"), 30)]
     );
     assert!(hot.busiest(0, 0, at).is_empty());
     assert!(hot.busiest(50, 10, at).is_empty());
@@ -42,7 +42,7 @@ fn changes_are_counted_per_folder_with_a_threshold_and_a_maximum() {
 fn old_counts_age_out_of_the_window() {
     let start = Instant::now();
     let mut hot = table(start);
-    let dir = Path::new(r"C:\busy");
+    let dir = Path::new("C:/busy");
     for _ in 0..10 {
         hot.add(dir, start);
     }
@@ -66,12 +66,12 @@ fn old_counts_age_out_of_the_window() {
 fn the_table_stays_small_and_keeps_the_busiest() {
     let start = Instant::now();
     let mut hot = table(start);
-    let busy = Path::new(r"C:\busy");
+    let busy = Path::new("C:/busy");
     for _ in 0..100 {
         hot.add(busy, start);
     }
     for i in 0..HOT_FOLDERS_KEPT * 3 {
-        hot.add(Path::new(&format!(r"C:\once\{i}")), start);
+        hot.add(Path::new(&format!("C:/once/{i}")), start);
         assert!(hot.len() <= HOT_FOLDERS_KEPT);
     }
     assert_eq!(hot.busiest(50, 5, start), [(busy.to_path_buf(), 100)]);
@@ -79,7 +79,7 @@ fn the_table_stays_small_and_keeps_the_busiest() {
 
 #[test]
 fn the_service_counts_what_it_records_but_not_excluded_folders() {
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let (busy, quiet, skipped) = (me.join("busy"), me.join("quiet"), me.join("skipped"));
     let fs = FakeFs::new();
     fs.insert_dir(
@@ -104,7 +104,7 @@ fn the_service_counts_what_it_records_but_not_excluded_folders() {
             let name = format!("file{i}.txt");
             fs.add_file(dir, &name, 1);
             fs.emit(
-                Path::new(r"C:\"),
+                Path::new("C:/"),
                 &WatchEvent::Changed(vec![dir.join(&name)]),
             );
         }
@@ -131,7 +131,7 @@ fn the_service_counts_what_it_records_but_not_excluded_folders() {
 
 #[test]
 fn each_root_has_its_item_count_and_time_of_the_last_change() {
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let fs = FakeFs::new();
     fs.insert_dir(
         me,
@@ -142,7 +142,7 @@ fn each_root_has_its_item_count_and_time_of_the_last_change() {
     );
     fs.insert_dir(Path::new(r"D:\"), Vec::new());
     let options = IndexOptions {
-        roots: vec![PathBuf::from(r"C:\"), PathBuf::from(r"D:\")],
+        roots: vec![PathBuf::from("C:/"), PathBuf::from(r"D:\")],
         ..opts(None)
     };
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, options, || {});
@@ -152,7 +152,7 @@ fn each_root_has_its_item_count_and_time_of_the_last_change() {
         svc.root_status().iter().all(|r| r.items.is_some())
     });
     let first = svc.root_status();
-    assert_eq!(first[0].root, PathBuf::from(r"C:\"));
+    assert_eq!(first[0].root, PathBuf::from("C:/"));
     assert_eq!(first[1].root, PathBuf::from(r"D:\"));
     let c_items = first[0].items.expect("counted");
     assert!(
@@ -166,7 +166,7 @@ fn each_root_has_its_item_count_and_time_of_the_last_change() {
     // A change under C:\ moves its time (and only its time).
     fs.add_file(me, "c.txt", 1);
     fs.emit(
-        Path::new(r"C:\"),
+        Path::new("C:/"),
         &WatchEvent::Changed(vec![me.join("c.txt")]),
     );
     wait("C changed", || {

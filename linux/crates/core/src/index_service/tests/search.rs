@@ -9,7 +9,7 @@ use crate::index_service::search::{can_narrow, can_store, refines};
 fn cancelled_searches_return_nothing() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\a",
+        "C:/a",
         vec![Entry::new("report.docx", EntryKind::File, 1, None, 0)],
     );
     let svc = IndexService::start(fs, opts(None), || {});
@@ -36,7 +36,7 @@ fn cancelled_searches_return_nothing() {
 fn similar_searches_dont_narrow_from_exact_ones() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\a",
+        "C:/a",
         vec![
             Entry::new("report.txt", EntryKind::File, 1, None, 0),
             Entry::new("r_e_p_o_r_t.txt", EntryKind::File, 1, None, 0),

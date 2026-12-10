@@ -78,37 +78,42 @@ jobs:
         env:
           ARKE_UNPORTED: "1"
         run: cargo build --locked -p arke-app
-      # Test failures surface as ::error:: annotations (readable via the API) because the
-      # sandbox cannot download raw logs (results-receiver host is allowlist-blocked), and
-      # as markdown in the job summary (the run page is public HTML). The annotation carries
-      # every failed test name plus the panic sections cargo prints for them.
+      # Tests run under cargo-nextest with the workspace's `ci` profile: one process per
+      # test (upstream's choice — global-state tests don't race), retries, and a junit.xml
+      # with each failure's output (store-failure-output). Failures surface as an ::error::
+      # annotation (names) plus a "failure report" check run (full messages) — the sandbox
+      # cannot download raw logs (results-receiver host is allowlist-blocked).
+      - name: install nextest
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-nextest
       - name: test portable crates
         run: |
           LOG=/tmp/test-portable.log
-          cargo test --locked \
+          cargo nextest run --locked --profile ci \
             -p arke-core -p arke-formats -p arke-notes -p arke-remote -p arke-platform \
             >"$LOG" 2>&1 && exit 0
           code=$?
-          { echo "### test portable crates FAILED"; echo '```'; tail -250 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -45 | \
-          sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
-            sed 's/^/::error title=portable tests failed::/' ; echo
+          { echo "### portable tests FAILED"; echo '```'; tail -250 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/linux-failure-report.py" \
+            junit.xml portable /tmp/ann-portable.txt /tmp/report-portable.md
+          cat /tmp/ann-portable.txt
           exit "$code"
       - name: app tests (fakes + source checks)
         env:
           ARKE_UNPORTED: "1"
         run: |
           LOG=/tmp/test-app.log
-          cargo test --locked -p arke-app >"$LOG" 2>&1 && exit 0
+          cargo nextest run --locked --profile ci -p arke-app >"$LOG" 2>&1 && exit 0
           code=$?
           { echo "### app tests FAILED"; echo '```'; tail -300 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -E '^test [^ ]+ \.\.\. FAILED$' "$LOG" | head -45 | \
-          sed -e 's/%/%25/g' -e 's/$/%0A/' | tr -d '\n' | \
-            sed 's/^/::error title=app tests failed::/' ; echo
+          python3 "$GITHUB_WORKSPACE/.github/scripts/linux-failure-report.py" \
+            junit.xml app /tmp/ann-app.txt /tmp/report-app.md
+          cat /tmp/ann-app.txt
           exit "$code"
-      # The full failure report (every failed test name + its panic section + log tail) as a
-      # check run: annotations cap at ~4 KB and raw logs are unreachable from the sandbox,
-      # but check-run output is 64 KB and readable through api.github.com.
+      # The full failure report (from the junit.xml parses) as a check run: annotations cap
+      # at ~4 KB and raw logs are unreachable from the sandbox, but check-run output is
+      # 64 KB and readable through api.github.com.
       - name: publish failure report
         if: failure()
         env:
@@ -118,13 +123,12 @@ jobs:
           {
             echo "# linux-migration failure report"
             echo "commit: $GITHUB_SHA  run: $GITHUB_RUN_ID"
-            for spec in "portable:/tmp/test-portable.log" "app:/tmp/test-app.log"; do
-              label=${spec%%:*}; log=${spec#*:}
-              [ -f "$log" ] || continue
-              echo; echo "## $label tests"
-              echo '### failed tests'; grep -E '^test [^ ]+ \.\.\. FAILED$' "$log" || true
-              echo '### panic sections'; awk '/^---- .* stdout ----$/{p=20} p{print; p--}' "$log" || true
-              echo '### log tail'; tail -120 "$log" || true
+            for f in /tmp/report-portable.md /tmp/report-app.md; do
+              [ -f "$f" ] && { echo; cat "$f"; }
+            done
+            echo; echo "## step log tails"
+            for f in /tmp/test-portable.log /tmp/test-app.log; do
+              [ -f "$f" ] && { echo "### $f"; tail -60 "$f"; }
             done
           } > "$REPORT"
           # Keep under the 64 KB output.summary limit.

@@ -305,7 +305,8 @@ mod tests {
             fresh > 2.8 && fresh < 3.0,
             "three visits in two days: {fresh}"
         );
-        // Another letter case is the same item.
+        // Another letter case is the same item — Windows path identity only.
+        #[cfg(windows)]
         assert!((f.value(Path::new(r"c:\WORK\Report.docx"), NOW + 2 * DAY) - fresh).abs() < 1e-9);
         let later = f.value(p, NOW + 2 * DAY + HALF_LIFE);
         assert!((later - fresh / 2.0).abs() < 1e-9);
@@ -357,7 +358,10 @@ mod tests {
         );
     }
 
+    /// Windows-only: merges visits that differ only in letter case (`C:\fresh` == `C:\FRESH`),
+    /// which is Windows path identity; `path::key` is case-sensitive on Linux by design.
     #[test]
+    #[cfg(windows)]
     fn loading_drops_faded_and_broken_items() {
         let visit = |path: &str, weight: f64, last: u64| Visit {
             path: PathBuf::from(path),
@@ -378,7 +382,9 @@ mod tests {
         assert!((f.value(Path::new(r"C:\fresh"), NOW) - 2.0).abs() < 1e-9);
     }
 
+    /// Windows-only: `C:\a` and `C:\A` are the same item on Windows, not on Linux.
     #[test]
+    #[cfg(windows)]
     fn absorbing_adds_visits_made_while_loading() {
         let mut saved = Frecency::default();
         saved.record(Path::new(r"C:\a"), true, NOW);
@@ -391,7 +397,9 @@ mod tests {
         assert!((saved.value(Path::new(r"C:\b"), NOW + 60) - 1.0).abs() < 1e-9);
     }
 
+    /// Windows-only: the snapshot is looked up with a differently-cased key (`c:\two`).
     #[test]
+    #[cfg(windows)]
     fn snapshot_lists_strongest_first() {
         let mut f = Frecency::default();
         f.record(Path::new(r"C:\one"), true, NOW);

@@ -6,19 +6,19 @@ use crate::fs::WatchEvent;
 #[test]
 fn builds_in_background_then_follows_changes() {
     let fs = FakeFs::new();
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     fs.insert_dir(
         me,
         vec![Entry::new("report.docx", EntryKind::File, 1, None, 0)],
     );
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, opts(None), || {});
     wait("index built", || ready(&svc));
-    assert_eq!(found(&svc, "report"), [r"C:\Users\me\report.docx"]);
+    assert_eq!(found(&svc, "report"), ["C:/Users/me/report.docx"]);
 
     // Created: watch event -> background stat -> searchable.
     fs.add_file(me, "new-report.md", 1);
     fs.emit(
-        Path::new(r"C:\"),
+        Path::new("C:/"),
         &WatchEvent::Changed(vec![me.join("new-report.md")]),
     );
     wait("new file appears", || found(&svc, "new-report").len() == 1);
@@ -26,7 +26,7 @@ fn builds_in_background_then_follows_changes() {
     // Deleted: no longer found.
     fs.remove(me, "report.docx");
     fs.emit(
-        Path::new(r"C:\"),
+        Path::new("C:/"),
         &WatchEvent::Changed(vec![me.join("report.docx")]),
     );
     wait("deleted file gone", || {
@@ -37,8 +37,8 @@ fn builds_in_background_then_follows_changes() {
 
     // Changes inside the recycle bin are ignored.
     fs.emit(
-        Path::new(r"C:\"),
-        &WatchEvent::Changed(vec![PathBuf::from(r"C:\$Recycle.Bin\S-1\$R1.docx")]),
+        Path::new("C:/"),
+        &WatchEvent::Changed(vec![PathBuf::from("C:/$Recycle.Bin/S-1/$R1.docx")]),
     );
     std::thread::sleep(Duration::from_millis(50));
     assert!(found(&svc, "$R1").is_empty());
@@ -50,7 +50,7 @@ fn builds_in_background_then_follows_changes() {
 #[test]
 fn watched_changes_are_found_after_a_restart() {
     let (dir, cache, _tmp) = temp_cache("watched");
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let fs = FakeFs::new();
     fs.insert_dir(
         me,
@@ -62,7 +62,7 @@ fn watched_changes_are_found_after_a_restart() {
     };
     let add = |name: &str| {
         fs.add_file(me, name, 1);
-        fs.emit(Path::new(r"C:\"), &WatchEvent::Changed(vec![me.join(name)]));
+        fs.emit(Path::new("C:/"), &WatchEvent::Changed(vec![me.join(name)]));
     };
     {
         let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, fresh(), || {});
@@ -83,9 +83,9 @@ fn watched_changes_are_found_after_a_restart() {
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, fresh(), || {});
     wait("loaded", || ready(&svc));
     assert_eq!(svc.last_rebuild(), None, "the saved index, as is, no walk");
-    assert_eq!(found(&svc, "new-report"), [r"C:\Users\me\new-report.md"]);
-    assert_eq!(found(&svc, "late-note"), [r"C:\Users\me\late-note.txt"]);
-    assert_eq!(found(&svc, "report.docx"), [r"C:\Users\me\report.docx"]);
+    assert_eq!(found(&svc, "new-report"), ["C:/Users/me/new-report.md"]);
+    assert_eq!(found(&svc, "late-note"), ["C:/Users/me/late-note.txt"]);
+    assert_eq!(found(&svc, "report.docx"), ["C:/Users/me/report.docx"]);
 }
 
 /// Temporary files made and deleted since the build leave no removal records behind; a file
@@ -94,7 +94,7 @@ fn watched_changes_are_found_after_a_restart() {
 #[test]
 fn removals_of_what_the_index_never_had_are_dropped() {
     let fs = FakeFs::new();
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     fs.insert_dir(
         me,
         vec![Entry::new("report.docx", EntryKind::File, 1, None, 0)],
@@ -102,7 +102,7 @@ fn removals_of_what_the_index_never_had_are_dropped() {
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, opts(None), || {});
     wait("index built", || ready(&svc));
     let removed = || svc.shared.overlay.lock().removed_count();
-    let emit = |paths: Vec<PathBuf>| fs.emit(Path::new(r"C:\"), &WatchEvent::Changed(paths));
+    let emit = |paths: Vec<PathBuf>| fs.emit(Path::new("C:/"), &WatchEvent::Changed(paths));
 
     // A folder made after the build, with a file in it, then removed: its record stays, so the
     // file inside isn't found.
@@ -152,7 +152,7 @@ fn removals_of_what_the_index_never_had_are_dropped() {
 #[test]
 fn a_case_only_rename_is_found_under_its_new_name() {
     let fs = FakeFs::new();
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     fs.insert_dir(
         me,
         vec![Entry::new("report.docx", EntryKind::File, 1, None, 0)],
@@ -162,11 +162,11 @@ fn a_case_only_rename_is_found_under_its_new_name() {
     fs.remove(me, "report.docx");
     fs.add_file(me, "Report.docx", 1);
     fs.emit(
-        Path::new(r"C:\"),
+        Path::new("C:/"),
         &WatchEvent::Changed(vec![me.join("report.docx")]),
     );
     wait("the new spelling", || {
-        found(&svc, "report") == [r"C:\Users\me\Report.docx"]
+        found(&svc, "report") == ["C:/Users/me/Report.docx"]
     });
 }
 
@@ -177,7 +177,7 @@ fn a_case_only_rename_is_found_under_its_new_name() {
 #[test]
 fn a_folder_replaced_at_the_same_path_leaves_nothing_behind() {
     let (_, cache, _tmp) = temp_cache("replaced");
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let build = me.join("build");
     let app = me.join("app");
     let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
@@ -263,7 +263,7 @@ fn a_folder_replaced_at_the_same_path_leaves_nothing_behind() {
 fn lost_watch_events_soon_after_a_rebuild_are_caught_up_later() {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"C:\a",
+        "C:/a",
         vec![Entry::new("report.docx", EntryKind::File, 1, None, 0)],
     );
     let mut o = opts(None);
@@ -271,8 +271,8 @@ fn lost_watch_events_soon_after_a_rebuild_are_caught_up_later() {
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, o, || {});
     wait("first build", || ready(&svc));
     // A change the watcher missed, then its overflow, right after the build.
-    fs.add_file(Path::new(r"C:\a"), "missed-report.txt", 1);
-    fs.emit(Path::new(r"C:\"), &WatchEvent::Rescan);
+    fs.add_file(Path::new("C:/a"), "missed-report.txt", 1);
+    fs.emit(Path::new("C:/"), &WatchEvent::Rescan);
     wait("caught up once the gap is up", || {
         found(&svc, "missed-report").len() == 1
     });
@@ -284,7 +284,7 @@ fn lost_watch_events_soon_after_a_rebuild_are_caught_up_later() {
 /// still found once the wait is over.
 #[test]
 fn a_folder_changing_all_the_time_is_listed_once_per_wait() {
-    let me = Path::new(r"C:\Users\me");
+    let me = Path::new("C:/Users/me");
     let big = me.join("big");
     let file = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
     let fs = FakeFs::new();
@@ -292,7 +292,7 @@ fn a_folder_changing_all_the_time_is_listed_once_per_wait() {
     fs.insert_dir(&big, vec![file("alpha.txt"), file("beta.txt")]);
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, opts(None), || {});
     wait("index built", || ready(&svc));
-    let folder_changed = || fs.emit(Path::new(r"C:\"), &WatchEvent::Changed(vec![big.clone()]));
+    let folder_changed = || fs.emit(Path::new("C:/"), &WatchEvent::Changed(vec![big.clone()]));
 
     // Gone without a record of its own: found by listing the folder.
     fs.remove(&big, "beta.txt");
