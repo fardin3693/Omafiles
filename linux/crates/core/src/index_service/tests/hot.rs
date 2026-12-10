@@ -140,9 +140,9 @@ fn each_root_has_its_item_count_and_time_of_the_last_change() {
             Entry::new("b.txt", EntryKind::File, 1, None, 0),
         ],
     );
-    fs.insert_dir(Path::new(r"D:\"), Vec::new());
+    fs.insert_dir(Path::new("D:/"), Vec::new());
     let options = IndexOptions {
-        roots: vec![PathBuf::from("C:/"), PathBuf::from(r"D:\")],
+        roots: vec![PathBuf::from("C:/"), PathBuf::from("D:/")],
         ..opts(None)
     };
     let svc = IndexService::start(Arc::clone(&fs) as Arc<dyn Fs>, options, || {});
@@ -153,13 +153,13 @@ fn each_root_has_its_item_count_and_time_of_the_last_change() {
     });
     let first = svc.root_status();
     assert_eq!(first[0].root, PathBuf::from("C:/"));
-    assert_eq!(first[1].root, PathBuf::from(r"D:\"));
+    assert_eq!(first[1].root, PathBuf::from("D:/"));
     let c_items = first[0].items.expect("counted");
     assert!(
         c_items >= 4,
-        "C:\\ holds Users, me and two files: {c_items}"
+        "C:/ holds Users, me and two files: {c_items}"
     );
-    assert!(first[1].items.expect("counted") <= 1, "D:\\ is empty");
+    assert!(first[1].items.expect("counted") <= 1, "D:/ is empty");
     let built = first[0].changed_at.expect("an index was built");
     assert_eq!(first[1].changed_at, Some(built), "nothing changed since");
 
@@ -173,7 +173,7 @@ fn each_root_has_its_item_count_and_time_of_the_last_change() {
         svc.root_status()[0].changed_at.is_some_and(|at| at > built)
     });
     let after = svc.root_status();
-    assert_eq!(after[1].changed_at, Some(built), "D:\\ didn't change");
+    assert_eq!(after[1].changed_at, Some(built), "D:/ didn't change");
     assert_eq!(
         after[0].items,
         Some(c_items),

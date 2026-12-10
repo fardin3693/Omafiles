@@ -670,7 +670,7 @@ fn the_path_bar_lists_the_drives_before_the_first_segment(cx: &mut TestAppContex
     use arke_core::format::format_size;
     let fs = FakeFs::new();
     fs.insert_dir("C:/a", vec![file("x.txt", 1)]);
-    fs.insert_dir(r"D:\e", vec![file("y.txt", 1)]);
+    fs.insert_dir("D:/e", vec![file("y.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().extend([
         Place {
@@ -688,7 +688,7 @@ fn the_path_bar_lists_the_drives_before_the_first_segment(cx: &mut TestAppContex
         },
         Place {
             label: "Data (D:)".into(),
-            path: std::path::PathBuf::from(r"D:\"),
+            path: std::path::PathBuf::from("D:/"),
             kind: PlaceKind::Drive {
                 remote: false,
                 space: None,
@@ -729,7 +729,7 @@ fn the_path_bar_lists_the_drives_before_the_first_segment(cx: &mut TestAppContex
     assert_eq!((at, lit), (Some(2), false), "on the drive, not lit");
 
     cx.simulate_keystrokes("down enter");
-    wait_until(cx, &view, "the other drive", loaded(r"D:\"));
+    wait_until(cx, &view, "the other drive", loaded("D:/"));
     assert!(view.update(cx, |v, _| v.path_popup_for_test().is_none()));
 
     // From D:, three rows up is Home.

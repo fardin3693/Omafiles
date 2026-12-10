@@ -274,7 +274,7 @@ fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {
     cx.update(|_, cx| {
         FolderViewStore::global(cx).update(cx, |s, cx| {
             for n in 0..MAX_FOLDERS {
-                s.record(Path::new(&format!(r"D:\other{n}")), icons, cx);
+                s.record(Path::new(&format!("D:/other{n}")), icons, cx);
             }
         });
     });

@@ -22,7 +22,7 @@ fn folders() -> Arc<FakeFs> {
     );
     fs.insert_dir("C:/work/sub", vec![file("deep.txt", 1)]);
     fs.insert_dir("C:/other", vec![file("x.txt", 1)]);
-    fs.insert_dir(r"E:\backup", vec![file("old.zip", 1)]);
+    fs.insert_dir("E:/backup", vec![file("old.zip", 1)]);
     fs
 }
 
@@ -68,7 +68,7 @@ impl api::Env for TestEnv {
 
     fn probe(&self, path: &Path) -> Probe {
         match path.to_str() {
-            Some("C:/work" | "C:/other" | r"E:\backup") => Probe::Folder,
+            Some("C:/work" | "C:/other" | "E:/backup") => Probe::Folder,
             Some("C:/work/a.txt") => Probe::File,
             _ => Probe::Missing,
         }
@@ -103,9 +103,9 @@ fn state_lists_tabs_and_both_sides_of_a_split(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let right = ws.update(cx, |ws, _| ws.pane_views()[1].clone());
     right.update(cx, |e, cx| {
-        e.navigate(PathBuf::from(r"E:\backup"), NavKind::New, cx);
+        e.navigate(PathBuf::from("E:/backup"), NavKind::New, cx);
     });
-    wait_until(cx, &right, "backup", loaded(r"E:\backup"));
+    wait_until(cx, &right, "backup", loaded("E:/backup"));
     // A second tab, which is the active one.
     ws.update_in(cx, |ws, window, cx| {
         let at = ws.tab_views().count();
@@ -137,7 +137,7 @@ fn state_lists_tabs_and_both_sides_of_a_split(cx: &mut TestAppContext) {
     );
     assert_eq!(
         split[1]["location"],
-        json!({ "kind": "folder", "path": r"E:\backup" })
+        json!({ "kind": "folder", "path": "E:/backup" })
     );
     assert_eq!(split[1]["selection"], json!([]));
 
@@ -227,7 +227,7 @@ fn an_unchanged_window_is_not_published_again(cx: &mut TestAppContext) {
 #[gpui::test]
 fn open_with_select_selects_once_listed(cx: &mut TestAppContext) {
     let (ws, cx) = start(cx);
-    let (reply, action) = answer(r#"{"v":1,"cmd":"open","path":"C:\\other","select":["x.txt"]}"#);
+    let (reply, action) = answer(r#"{"v":1,"cmd":"open","path":"C:/other","select":["x.txt"]}"#);
     assert_eq!(reply, json!({ "v": 1, "ok": true }));
     let Some(Action::Open {
         path,
@@ -250,7 +250,7 @@ fn open_with_select_selects_once_listed(cx: &mut TestAppContext) {
     assert_eq!(ws.update(cx, |ws, _| ws.tab_views().count()), 1);
 
     // A file: its folder, with it selected, here in a new tab.
-    let (_, action) = answer(r#"{"v":1,"cmd":"open","path":"C:\\work\\a.txt","new_tab":true}"#);
+    let (_, action) = answer(r#"{"v":1,"cmd":"open","path":"C:/work/a.txt","new_tab":true}"#);
     let Some(Action::Open {
         path,
         new_tab,
@@ -284,7 +284,7 @@ fn open_with_select_selects_once_listed(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(view.read_with(cx, |v, _| selected_names(v)), vec!["b.txt"]);
 
-    let (reply, action) = answer(r#"{"v":1,"cmd":"open","path":"C:\\nowhere"}"#);
+    let (reply, action) = answer(r#"{"v":1,"cmd":"open","path":"C:/nowhere"}"#);
     assert_eq!(reply["error"]["code"], "not_found");
     assert!(action.is_none());
 }

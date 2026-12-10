@@ -150,12 +150,12 @@ fn a_drive_plugged_in_shows_in_the_sidebar(cx: &mut TestAppContext) {
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/d");
     cx.run_until_parked();
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    let has_usb = |v: &Explorer| v.places.iter().any(|p| p.path == Path::new(r"E:\"));
+    let has_usb = |v: &Explorer| v.places.iter().any(|p| p.path == Path::new("E:/"));
     assert!(!view.update(cx, |v, _| has_usb(v)));
 
     shell.extra_places.lock().push(Place {
         label: "USB Drive (E:)".into(),
-        path: PathBuf::from(r"E:\"),
+        path: PathBuf::from("E:/"),
         kind: PlaceKind::Drive {
             remote: false,
             space: None,

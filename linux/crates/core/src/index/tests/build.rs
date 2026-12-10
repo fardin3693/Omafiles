@@ -39,11 +39,11 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
     journal.set_listing("C:/", listing);
     let fs = FakeFs::new();
     // Only D:\ is walked; FakeFs has nothing for C:\, so anything there came from the listing.
-    fs.insert_dir(r"D:\", vec![file("walked.txt")]);
+    fs.insert_dir("D:/", vec![file("walked.txt")]);
     let build = |list: Lister| {
         Index::build_listed(
             fs.as_ref(),
-            &[PathBuf::from("C:/"), PathBuf::from(r"D:\")],
+            &[PathBuf::from("C:/"), PathBuf::from("D:/")],
             2,
             &AtomicBool::new(false),
             &BuildProgress::default(),
@@ -75,8 +75,8 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
             "C:/Users/me/proj/src",
             "C:/Users/me/proj/target",
             "C:/pagefile.sys",
-            r"D:\",
-            r"D:\walked.txt",
+            "D:/",
+            "D:/walked.txt",
         ]
     );
     let hits = find(&index, "README", 1, true);
@@ -95,10 +95,10 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
             n < 3 && sink(batch)
         })
     });
-    assert_eq!(all_paths(&index), ["C:/", r"D:\", r"D:\walked.txt"]);
+    assert_eq!(all_paths(&index), ["C:/", "D:/", "D:/walked.txt"]);
     // The name pool shrank too, so dedup never points into the removed span.
     let mut pool = Names::default();
-    for name in ["C:/", r"D:\", "walked.txt"] {
+    for name in ["C:/", "D:/", "walked.txt"] {
         push_entry(&mut pool, name);
     }
     assert_eq!(&*index.names, &*pool);
@@ -456,7 +456,7 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
         out
     };
     let none = Overlay::default();
-    let before = [r"kept\a.txt", r"listed\c.txt"];
+    let before = ["kept/a.txt", "listed/c.txt"];
     assert_eq!(clouds(&index, &none), before);
 
     let mut bytes = Vec::new();
@@ -495,7 +495,7 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
     let mut saved = Vec::new();
     overlay.write_to(&mut saved).unwrap();
     let overlay = Overlay::read_from(&mut saved.as_slice()).unwrap();
-    let after = [r"kept\b.txt", r"listed\c.txt"];
+    let after = ["kept/b.txt", "listed/c.txt"];
     assert_eq!(clouds(&refreshed, &overlay), after, "with the changes");
     let merged = refreshed
         .merged(&overlay, &BuildRules::default(), &cancel)
@@ -584,7 +584,7 @@ fn listing_goes_into_cloud_placeholder_folders() {
     clouds.sort();
     assert_eq!(
         clouds,
-        [r"OneDrive\Reports\q3-summary.docx", r"OneDrive\budget.xlsx"]
+        ["OneDrive/Reports/q3-summary.docx", "OneDrive/budget.xlsx"]
     );
 
     // A walk lists the folders, not what is in them.
@@ -791,5 +791,5 @@ fn skips_watch_events_outside_or_in_system_folders() {
         &roots,
         Path::new("C:/$Recycle.Bin/S-1/$R1.txt")
     ));
-    assert!(!is_indexable(&roots, Path::new(r"D:\a.txt")));
+    assert!(!is_indexable(&roots, Path::new("D:/a.txt")));
 }

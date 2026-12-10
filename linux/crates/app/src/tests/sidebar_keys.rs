@@ -16,8 +16,8 @@ fn fs() -> Arc<FakeFs> {
     fs.insert_dir("C:/work", vec![dir("reports"), file("a.txt", 1)]);
     fs.insert_dir("C:/work/reports", Vec::new());
     fs.insert_dir("C:/music", Vec::new());
-    fs.insert_dir(r"D:\", vec![dir("games")]);
-    fs.insert_dir(r"D:\games", Vec::new());
+    fs.insert_dir("D:/", vec![dir("games")]);
+    fs.insert_dir("D:/games", Vec::new());
     fs
 }
 
@@ -395,7 +395,7 @@ fn the_arrow_keys_switch_drives(cx: &mut TestAppContext) {
     key(cx, "up");
     assert_eq!(cursor(&ws, cx).as_deref(), Some(r"tree-0-D:\"));
     key(cx, "enter");
-    wait_until(cx, &view, "D: open", loaded(r"D:\"));
+    wait_until(cx, &view, "D: open", loaded("D:/"));
     refresh(cx);
     assert_eq!(region(&ws, cx), "list");
     // Back in the sidebar, the cursor is where it was.
@@ -818,8 +818,8 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
         crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
                 |st| {
-                    st.favorites = Some(vec![p("C:/music"), p("C:/work"), p(r"D:\games")]);
-                    st.pinned = vec![p("C:/work/reports"), p(r"D:\")];
+                    st.favorites = Some(vec![p("C:/music"), p("C:/work"), p("D:/games")]);
+                    st.pinned = vec![p("C:/work/reports"), p("D:/")];
                 },
                 cx,
             );
@@ -842,7 +842,7 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     walk_to(cx, music);
 
     key(cx, "alt-shift-down");
-    assert_eq!(tiles(cx), [p("C:/work"), p("C:/music"), p(r"D:\games")]);
+    assert_eq!(tiles(cx), [p("C:/work"), p("C:/music"), p("D:/games")]);
     assert_eq!(
         cursor(&ws, cx).as_deref(),
         Some(music),
@@ -850,16 +850,16 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     );
     assert!(told(cx, &t!("a11y.position", position = "2", count = "3")));
     key(cx, "alt-shift-end");
-    assert_eq!(tiles(cx), [p("C:/work"), p(r"D:\games"), p("C:/music")]);
+    assert_eq!(tiles(cx), [p("C:/work"), p("D:/games"), p("C:/music")]);
     assert!(told(cx, &t!("a11y.position", position = "3", count = "3")));
     key(cx, "alt-shift-down");
     assert_eq!(
         tiles(cx),
-        [p("C:/work"), p(r"D:\games"), p("C:/music")],
+        [p("C:/work"), p("D:/games"), p("C:/music")],
         "already last"
     );
     key(cx, "alt-shift-home");
-    assert_eq!(tiles(cx), [p("C:/music"), p("C:/work"), p(r"D:\games")]);
+    assert_eq!(tiles(cx), [p("C:/music"), p("C:/work"), p("D:/games")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(music));
     assert!(told(cx, &t!("a11y.position", position = "1", count = "3")));
 
@@ -867,17 +867,17 @@ fn shift_alt_arrows_move_a_favorite_in_the_sidebar(cx: &mut TestAppContext) {
     let reports = r"ftree-0-C:\work\reports";
     walk_to(cx, reports);
     key(cx, "alt-shift-down");
-    assert_eq!(settings(cx).pinned, [p(r"D:\"), p("C:/work/reports")]);
+    assert_eq!(settings(cx).pinned, [p("D:/"), p("C:/work/reports")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(reports));
     assert!(told(cx, &t!("a11y.position", position = "2", count = "2")));
     key(cx, "alt-shift-up");
-    assert_eq!(settings(cx).pinned, [p("C:/work/reports"), p(r"D:\")]);
+    assert_eq!(settings(cx).pinned, [p("C:/work/reports"), p("D:/")]);
 
     // A folder under This PC isn't a favorite: nothing moves.
     walk_to(cx, r"tree-1-C:\work");
     key(cx, "alt-shift-up");
-    assert_eq!(tiles(cx), [p("C:/music"), p("C:/work"), p(r"D:\games")]);
-    assert_eq!(settings(cx).pinned, [p("C:/work/reports"), p(r"D:\")]);
+    assert_eq!(tiles(cx), [p("C:/music"), p("C:/work"), p("D:/games")]);
+    assert_eq!(settings(cx).pinned, [p("C:/work/reports"), p("D:/")]);
     assert_eq!(cursor(&ws, cx).as_deref(), Some(r"tree-1-C:\work"));
 }
 

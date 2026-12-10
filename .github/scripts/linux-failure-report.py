@@ -33,8 +33,8 @@ with open(report_out, "w") as fh:
     fh.write("\n## all failed tests\n")
     for name, _ in failures:
         fh.write(f"- {name}\n")
-    fh.write("\n## failure messages (first 15)\n")
-    for name, text in failures[:15]:
+    fh.write("\n## failure messages (first 30)\n")
+    for name, text in failures[:30]:
         fh.write(f"\n## {name}\n```\n{text[:1500]}\n```\n")
 
 # Annotation: names only (GitHub caps annotation messages near 4 KB).

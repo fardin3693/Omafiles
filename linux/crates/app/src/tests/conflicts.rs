@@ -103,7 +103,7 @@ fn each_rows_choice_reaches_the_engine(cx: &mut TestAppContext) {
         rows(&view, cx),
         [
             ("a.txt".to_owned(), true, Choice::KeepBoth),
-            (r"Docs\sub\deep.txt".to_owned(), true, Choice::KeepBoth),
+            ("Docs/sub/deep.txt".to_owned(), true, Choice::KeepBoth),
             ("Report".to_owned(), false, Choice::KeepBoth),
         ]
     );
@@ -121,7 +121,7 @@ fn each_rows_choice_reaches_the_engine(cx: &mut TestAppContext) {
         rows(&view, cx),
         [
             ("a.txt".to_owned(), true, Choice::Replace),
-            (r"Docs\sub\deep.txt".to_owned(), true, Choice::Replace),
+            ("Docs/sub/deep.txt".to_owned(), true, Choice::Replace),
             ("Report".to_owned(), false, Choice::KeepBoth),
         ],
         "Left from Skip is Replace; Report has no Replace"
@@ -302,7 +302,7 @@ fn a_merging_move_asks_inside_and_empties_its_folders(cx: &mut TestAppContext) {
     wait_until(cx, &view, "asks", |v| v.conflict_rows().is_some());
     assert_eq!(
         rows(&view, cx),
-        [(r"Docs\sub\deep.txt".to_owned(), true, Choice::KeepBoth)]
+        [("Docs/sub/deep.txt".to_owned(), true, Choice::KeepBoth)]
     );
     cx.simulate_keystrokes("2 enter");
     wait_until(cx, &view, "runs", |v| v.running.count() == 0);
@@ -389,7 +389,7 @@ fn a_large_conflicting_paste_asks_once_and_applies_to_all(cx: &mut TestAppContex
     wait_until(cx, &view, "asks", |v| v.conflict_rows().is_some());
     let asked = rows(&view, cx);
     assert_eq!(asked.len(), TAKEN, "every taken name, in one question");
-    assert_eq!(asked[0].0, r"Pics\IMG_0000.jpg");
+    assert_eq!(asked[0].0, "Pics/IMG_0000.jpg");
     assert!(asked.iter().all(|(_, replaceable, _)| *replaceable));
     let replace_all = cx
         .debug_bounds("conflict-all-replace")
@@ -666,7 +666,7 @@ fn every_button_of_the_conflict_dialog_works_from_the_keyboard(cx: &mut TestAppC
     cx.simulate_keystrokes("down");
     let (role, name) = reads(cx);
     assert_eq!(role, "ListBoxOption");
-    assert!(name.starts_with(r"Docs\sub\deep.txt"), "{name}");
+    assert!(name.starts_with("Docs/sub/deep.txt"), "{name}");
 
     // Space on Cancel cancels; nothing runs.
     tab_to(cx, "Button", &t!("confirm.cancel"));

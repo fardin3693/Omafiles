@@ -8,7 +8,7 @@ use super::*;
 use crate::settings::SettingsStore;
 use crate::shell::{Place, PlaceKind};
 
-const DRIVE: &str = r"Z:\";
+const DRIVE: &str = "Z:/";
 const SHARE: &str = "//nas/docs";
 /// The names the sidebar gives their rows by default.
 const DRIVE_ROW: &str = r"docs (\\nas) (Z:)";
@@ -341,8 +341,8 @@ fn the_name_shows_wherever_the_drive_does(cx: &mut TestAppContext) {
 
     // Back to the default everywhere.
     rename(&ws, cx, DRIVE, "Backup (Z:)", "");
-    assert_eq!(view.read_with(cx, |v, _| v.tab_title().to_string()), r"Z:\");
-    assert_eq!(cx.window_title().as_deref(), Some(r"Z:\ - Arke"));
+    assert_eq!(view.read_with(cx, |v, _| v.tab_title().to_string()), "Z:/");
+    assert_eq!(cx.window_title().as_deref(), Some("Z:/ - Arke"));
     let crumbs = super::path_bar::crumbs(cx);
     assert_eq!(crumbs, ["Z:"]);
     view.update(cx, |v, cx| {
@@ -351,7 +351,7 @@ fn the_name_shows_wherever_the_drive_does(cx: &mut TestAppContext) {
     wait_until(cx, &view, "back", loaded("C:/a"));
     assert_eq!(
         search_in_drive(cx),
-        t!("filter.search_in_placeholder", name = r"Z:\")
+        t!("filter.search_in_placeholder", name = "Z:/")
     );
 
     // A network place: its share name becomes the name, folders below it keep theirs.
@@ -482,17 +482,17 @@ fn a_drive_menu_has_drive_things(cx: &mut TestAppContext) {
 fn a_disc_menu_has_no_format_or_disk_cleanup(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_many("C:/a", 1);
-    fs.insert_dir(r"E:\", Vec::new());
+    fs.insert_dir("E:/", Vec::new());
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(Place {
         label: "DVD Drive (E:)".into(),
-        path: PathBuf::from(r"E:\"),
+        path: PathBuf::from("E:/"),
         kind: PlaceKind::Drive {
             remote: false,
             space: None,
         },
     });
-    shell.blank_discs.lock().push(PathBuf::from(r"E:\"));
+    shell.blank_discs.lock().push(PathBuf::from("E:/"));
     let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/a");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {

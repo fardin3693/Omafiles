@@ -477,13 +477,13 @@ fn reopening_the_bin_while_it_empties_keeps_it_busy(cx: &mut TestAppContext) {
 /// but the Recycle Bin stays open (it used to close, as if the user had navigated away).
 #[gpui::test]
 fn the_recycle_bin_stays_open_when_its_tabs_drive_is_removed(cx: &mut TestAppContext) {
-    let home = std::env::var_os("USERPROFILE").map_or_else(|| PathBuf::from("C:\\"), PathBuf::from);
+    let home = std::env::var_os("USERPROFILE").map_or_else(|| PathBuf::from("C:/"), PathBuf::from);
     let fs = FakeFs::new();
-    fs.insert_dir(r"E:\photos", vec![file("a.jpg", 1)]);
+    fs.insert_dir("E:/photos", vec![file("a.jpg", 1)]);
     fs.insert_dir(home.clone(), vec![file("b.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"E:\photos");
+    let (ws, cx) = setup_workspace(cx, fs, "E:/photos");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"E:\photos"));
+    wait_until(cx, &view, "load", loaded("E:/photos"));
     open_recycle(cx);
     cx.run_until_parked();
     let shown = shown_page;
@@ -491,7 +491,7 @@ fn the_recycle_bin_stays_open_when_its_tabs_drive_is_removed(cx: &mut TestAppCon
     assert!(bin.is_some(), "the Recycle Bin shows");
 
     cx.cx
-        .update(|cx| crate::workspace::leave_drive_everywhere(Path::new(r"E:\"), cx));
+        .update(|cx| crate::workspace::leave_drive_everywhere(Path::new("E:/"), cx));
     let home_str = home.to_string_lossy().into_owned();
     wait_until(cx, &view, "moved off the drive", loaded(&home_str));
     assert_eq!(shown(cx), bin, "the Recycle Bin is still open");
@@ -501,18 +501,18 @@ fn the_recycle_bin_stays_open_when_its_tabs_drive_is_removed(cx: &mut TestAppCon
 /// with a clean history: nothing of the drive comes along (Back would open a folder that is gone).
 #[gpui::test]
 fn the_recycle_bin_tab_keeps_nothing_of_a_removed_drive(cx: &mut TestAppContext) {
-    let home = std::env::var_os("USERPROFILE").map_or_else(|| PathBuf::from("C:\\"), PathBuf::from);
+    let home = std::env::var_os("USERPROFILE").map_or_else(|| PathBuf::from("C:/"), PathBuf::from);
     let fs = FakeFs::new();
-    fs.insert_dir(r"E:\photos", vec![dir("trip")]);
-    fs.insert_dir(r"E:\photos\trip", vec![file("a.jpg", 1)]);
+    fs.insert_dir("E:/photos", vec![dir("trip")]);
+    fs.insert_dir("E:/photos/trip", vec![file("a.jpg", 1)]);
     fs.insert_dir(home.clone(), vec![file("b.txt", 1)]);
-    let (ws, cx) = setup_workspace(cx, fs, r"E:\photos");
+    let (ws, cx) = setup_workspace(cx, fs, "E:/photos");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
-    wait_until(cx, &view, "load", loaded(r"E:\photos"));
+    wait_until(cx, &view, "load", loaded("E:/photos"));
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"E:\photos\trip"), NavKind::New, cx);
+        v.navigate(PathBuf::from("E:/photos/trip"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "trip", loaded(r"E:\photos\trip"));
+    wait_until(cx, &view, "trip", loaded("E:/photos/trip"));
     assert!(
         view.update(cx, |v, _| v.history.can_go_back()),
         "it has a way back"
@@ -521,7 +521,7 @@ fn the_recycle_bin_tab_keeps_nothing_of_a_removed_drive(cx: &mut TestAppContext)
     cx.run_until_parked();
 
     cx.cx
-        .update(|cx| crate::workspace::leave_drive_everywhere(Path::new(r"E:\"), cx));
+        .update(|cx| crate::workspace::leave_drive_everywhere(Path::new("E:/"), cx));
     let home_str = home.to_string_lossy().into_owned();
     wait_until(cx, &view, "moved off the drive", loaded(&home_str));
     assert!(shown_page(cx).is_some(), "the Recycle Bin is still open");
@@ -1120,7 +1120,7 @@ fn bin_items_dragged_onto_a_folder_are_moved_out_of_the_bin_there(cx: &mut TestA
             Op::Transfer(Transfer::Move),
             "a move, never a copy"
         );
-        assert!(takes(row, Some(r"D:\other")).accepts, "another drive too");
+        assert!(takes(row, Some("D:/other")).accepts, "another drive too");
         assert!(
             !takes(row, Some("sftp://u@h/dir")).accepts,
             "not to a server"
@@ -1148,12 +1148,12 @@ fn bin_items_dragged_onto_a_folder_are_moved_out_of_the_bin_there(cx: &mut TestA
     cx.simulate_keystrokes("ctrl-a");
     let drag = bin_drag(&ws, cx, 0);
     cx.update(|window, cx| {
-        crate::explorer::drop_for_test(&drag, row, Some(PathBuf::from(r"D:\other")), window, cx);
+        crate::explorer::drop_for_test(&drag, row, Some(PathBuf::from("D:/other")), window, cx);
     });
     wait_shell_in(cx, "both restored", || shell.undone.lock().len() == 2);
     assert_eq!(
         shell.undone.lock()[1],
-        put_back(&["b.txt", "c.txt"], r"D:\other")
+        put_back(&["b.txt", "c.txt"], "D:/other")
     );
     wait_screen(cx, "the bin is empty", |cx| bin_rows(cx).is_empty());
     assert!(shell.purged.lock().is_empty());

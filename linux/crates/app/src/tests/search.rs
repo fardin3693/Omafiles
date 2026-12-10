@@ -240,18 +240,18 @@ fn search_subfolders_and_open_location(cx: &mut TestAppContext) {
     wait_until(cx, &view, "search results", |v| final_hits(v).len() == 2);
     let found = view.update(cx, |v, _| final_hits(v));
     assert!(
-        found.contains(&r"docs\inner_report.md".to_string()),
+        found.contains(&"docs/inner_report.md".to_string()),
         "{found:?}"
     );
     assert!(
-        found.contains(&r"src\deep\report_gen.rs".to_string()),
+        found.contains(&"src/deep/report_gen.rs".to_string()),
         "{found:?}"
     );
 
     // Changing only the query doesn't rewalk.
     cx.simulate_input("_g");
     wait_until(cx, &view, "narrowed query", |v| {
-        final_hits(v) == [r"src\deep\report_gen.rs"]
+        final_hits(v) == ["src/deep/report_gen.rs"]
     });
 
     // Down into the list, then Shift+Enter: go to the containing folder and select the item.
@@ -456,7 +456,7 @@ fn content_search_finds_text_inside_documents(cx: &mut TestAppContext) {
                 "letter.docx".to_string(),
                 "Please pay Invoice 12".to_string()
             ),
-            (r"sub\scan.pdf".to_string(), "發票 invoice 13".to_string()),
+            ("sub/scan.pdf".to_string(), "發票 invoice 13".to_string()),
         ]
     );
 }
@@ -594,7 +594,7 @@ fn content_search_on_an_indexed_share_uses_the_index(cx: &mut TestAppContext) {
         });
     });
     wait_until_ticking(cx, &view, "content match from the index", |v| {
-        final_hits(v) == [r"team\memo.txt"]
+        final_hits(v) == ["team/memo.txt"]
     });
     assert_eq!(fs.read_dir_calls(), listed, "the share wasn't walked again");
 }
@@ -1044,7 +1044,7 @@ fn no_filter_match_offers_wider_scopes(cx: &mut TestAppContext) {
         v.set_scope(Scope::Subfolders, cx);
     });
     wait_until(cx, &view, "found in subfolders", |v| {
-        v.scope() == Scope::Subfolders && final_hits(v) == [r"sub\needle.txt"]
+        v.scope() == Scope::Subfolders && final_hits(v) == ["sub/needle.txt"]
     });
     view.update(cx, |v, _| assert_eq!(v.query, "needle"));
 }

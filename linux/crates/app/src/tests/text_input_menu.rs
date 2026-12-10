@@ -238,7 +238,7 @@ fn address_bar_edit_menu_only_while_editing(cx: &mut TestAppContext) {
     // Editing: the edit menu, with the typed text to work on.
     cx.simulate_keystrokes("ctrl-l");
     assert!(super::path_bar::editing_path(cx));
-    cx.simulate_input(r"D:\x");
+    cx.simulate_input("D:/x");
     cx.run_until_parked();
     let input = path_input(&view, cx);
     right_click_at(&input, 2, cx);
@@ -251,7 +251,7 @@ fn address_bar_edit_menu_only_while_editing(cx: &mut TestAppContext) {
     click_item(E::SelectAll, cx);
     right_click_at(&input, 2, cx);
     click_item(E::Copy, cx);
-    assert_eq!(clipboard(cx).as_deref(), Some(r"D:\x"));
+    assert_eq!(clipboard(cx).as_deref(), Some("D:/x"));
     assert!(super::path_bar::editing_path(cx), "still editing");
 
     // Undo takes the typing back.

@@ -251,7 +251,7 @@ fn a_folder_replaced_at_the_same_path_leaves_nothing_behind() {
     assert!(
         !found(&svc, "report")
             .iter()
-            .any(|p| p.ends_with(r"build\new-report.txt")),
+            .any(|p| p.ends_with("build/new-report.txt")),
         "the previous contents are gone live too"
     );
     drop(svc);

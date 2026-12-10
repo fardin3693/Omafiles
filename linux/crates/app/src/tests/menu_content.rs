@@ -121,7 +121,7 @@ fn windows_rows_arke_has_leave_more_options(cx: &mut TestAppContext) {
             vec![shell_item(50, "Folder", Some("NewFolder"))],
         ),
     ];
-    let background = r"Directory\Background".to_owned();
+    let background = "Directory/Background".to_owned();
     *shell.packaged_types.lock() = vec![
         (TERMINAL.into(), vec![background.clone()]),
         (SCANNER.into(), vec![background]),

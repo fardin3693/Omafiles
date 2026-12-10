@@ -584,14 +584,14 @@ fn a_shortcut_shows_its_target(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     shell.shortcuts.lock().push((
         PathBuf::from("C:/p/go.lnk"),
-        PathBuf::from(r"D:\tools\app.exe"),
+        PathBuf::from("D:/tools/app.exe"),
         false,
     ));
     let (view, cx) = props(cx, &fs, &shell, &[("C:/p/go.lnk", false)]);
     ready(cx, &view);
     assert_eq!(
         info(cx, "Target").as_deref(),
-        Some(r"D:\tools\app.exe"),
+        Some("D:/tools/app.exe"),
         "a link to where it points"
     );
     assert!(cx.debug_bounds("props-target").is_some());
@@ -612,13 +612,13 @@ fn a_link_shows_where_it_points(cx: &mut TestAppContext) {
             0,
         )],
     );
-    fs.insert_link("C:/p/jump", r"D:\real\place");
+    fs.insert_link("C:/p/jump", "D:/real/place");
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = props(cx, &fs, &shell, &[("C:/p/jump", true)]);
     ready(cx, &view);
     assert_eq!(
         info(cx, "Link target").as_deref(),
-        Some(r"D:\real\place"),
+        Some("D:/real/place"),
         "where the junction points"
     );
     assert!(cx.debug_bounds("props-link-target").is_some());

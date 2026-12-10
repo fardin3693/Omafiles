@@ -763,7 +763,9 @@ pub fn target_key(target: &Target) -> String {
     }
 }
 
-#[cfg(test)]
+/// Windows-only: Explorer takeover (command lines, drive routing, hand-off).
+/// The Linux port has no Explorer to hand folders to; revisit with M2 shell parity.
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

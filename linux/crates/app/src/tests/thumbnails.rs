@@ -804,7 +804,7 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
     );
     fs.set_content(
         "C:/art274/Team/desktop.ini",
-        b"[.ShellClassInfo]\r\nIconFile=\"D:\\icons\\team.ico\"\r\nIconIndex=2\r\n".to_vec(),
+        b"[.ShellClassInfo]\r\nIconFile=\"D:/icons/team.ico\"\r\nIconIndex=2\r\n".to_vec(),
     );
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/art274");
@@ -832,7 +832,7 @@ fn customized_folders_show_their_own_icon(cx: &mut TestAppContext) {
     assert!(
         asked
             .iter()
-            .any(|(file, index, _)| file == Path::new(r"D:\icons\team.ico") && *index == 2),
+            .any(|(file, index, _)| file == Path::new("D:/icons/team.ico") && *index == 2),
         "{asked:?}"
     );
     assert!(
@@ -1012,7 +1012,7 @@ fn folders_show_the_pictures_they_hold(cx: &mut TestAppContext) {
     });
     draw_frames(cx, 20);
     assert_eq!(
-        picture_reads("C:\\album324"),
+        picture_reads("C:/album324"),
         [
             PathBuf::from("C:/album324/Empty"),
             PathBuf::from("C:/album324/Trip"),
@@ -1063,7 +1063,7 @@ fn folder_pictures_follow_the_thumbnail_setting_and_the_icon_size(cx: &mut TestA
     cx.simulate_keystrokes("ctrl-shift-2");
     draw_frames(cx, 30);
     assert!(
-        picture_reads("C:\\gate324").is_empty(),
+        picture_reads("C:/gate324").is_empty(),
         "thumbnails are off"
     );
 
@@ -1072,11 +1072,11 @@ fn folder_pictures_follow_the_thumbnail_setting_and_the_icon_size(cx: &mut TestA
     draw_frames(cx, 5);
     thumbnails(cx, true);
     draw_frames(cx, 30);
-    assert!(picture_reads("C:\\gate324").is_empty(), "small icons");
+    assert!(picture_reads("C:/gate324").is_empty(), "small icons");
 
     cx.simulate_keystrokes("ctrl-shift-3");
     draw_until(cx, "medium icons read the folder", |_| {
-        !picture_reads("C:\\gate324").is_empty()
+        !picture_reads("C:/gate324").is_empty()
     });
 }
 
@@ -1086,15 +1086,15 @@ fn folder_pictures_follow_the_thumbnail_setting_and_the_icon_size(cx: &mut TestA
 fn network_folders_are_not_read_for_pictures(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(
-        r"D:\net324",
+        "D:/net324",
         vec![picture_folder("Trip", 1), file("p.png", 100)],
     );
-    fs.insert_dir(r"D:\net324\Trip", vec![file("a.png", 100)]);
-    fs.set_content(r"D:\net324\p.png", png_bytes(30, 30));
-    fs.set_content(r"D:\net324\Trip\a.png", png_bytes(30, 30));
+    fs.insert_dir("D:/net324/Trip", vec![file("a.png", 100)]);
+    fs.set_content("D:/net324/p.png", png_bytes(30, 30));
+    fs.set_content("D:/net324/Trip/a.png", png_bytes(30, 30));
     let shell = Arc::new(FakeShell::default());
-    let (view, cx) = setup(cx, fs, shell, r"D:\net324");
-    wait_until(cx, &view, "load", loaded(r"D:\net324"));
+    let (view, cx) = setup(cx, fs, shell, "D:/net324");
+    wait_until(cx, &view, "load", loaded("D:/net324"));
     cx.update(|_, cx| {
         crate::settings::SettingsStore::global(cx)
             .update(cx, |s, cx| s.update(|st| st.network_thumbnails = true, cx));
@@ -1103,11 +1103,11 @@ fn network_folders_are_not_read_for_pictures(cx: &mut TestAppContext) {
     // The picture next to the folder is thumbnailed (so the setting works here) ...
     draw_until(cx, "the network thumbnail", |cx| {
         view.update(cx, |v, cx| v.media.read(cx).loaded())
-            .contains(&(PathBuf::from(r"D:\net324\p.png"), MediaKind::Thumbnail))
+            .contains(&(PathBuf::from("D:/net324/p.png"), MediaKind::Thumbnail))
     });
     draw_frames(cx, 30);
     // ... and the folder is never read.
-    assert!(picture_reads("D:\\net324").is_empty());
+    assert!(picture_reads("D:/net324").is_empty());
     assert!(
         cx.debug_bounds("folder-pictures").is_none(),
         "the plain folder icon"
@@ -1139,15 +1139,15 @@ fn only_visible_folders_are_read_and_scrolling_cancels_the_rest(cx: &mut TestApp
 
     cx.simulate_keystrokes("ctrl-shift-2");
     draw_until(cx, "the first read", |_| {
-        !picture_reads("C:\\many324").is_empty()
+        !picture_reads("C:/many324").is_empty()
     });
     cx.simulate_keystrokes("end");
     let last = PathBuf::from(format!("C:/many324/f{:03}", COUNT - 1));
     draw_until(cx, "the last folder", |_| {
-        picture_reads("C:\\many324").contains(&last)
+        picture_reads("C:/many324").contains(&last)
     });
     draw_frames(cx, 20);
-    let reads = picture_reads("C:\\many324");
+    let reads = picture_reads("C:/many324");
     assert!(
         reads.len() < COUNT / 2,
         "{} of {COUNT} folders read",
@@ -1171,7 +1171,7 @@ fn a_changed_folder_gets_its_picture(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded("C:/change324"));
     cx.simulate_keystrokes("ctrl-shift-2");
     draw_until(cx, "the first read", |_| {
-        picture_reads("C:\\change324").len() == 1
+        picture_reads("C:/change324").len() == 1
     });
     draw_frames(cx, 20);
     assert!(
@@ -1191,5 +1191,5 @@ fn a_changed_folder_gets_its_picture(cx: &mut TestAppContext) {
     draw_until(cx, "the picture", |cx| {
         view.update(cx, |v, cx| v.media.read(cx).loaded()) == expected
     });
-    assert_eq!(picture_reads("C:\\change324").len(), 2, "read again once");
+    assert_eq!(picture_reads("C:/change324").len(), 2, "read again once");
 }

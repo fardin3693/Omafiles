@@ -473,8 +473,8 @@ fn link_target_column_and_go_to_target(cx: &mut TestAppContext) {
             file("plain.txt", 1),
         ],
     );
-    fs.insert_link("C:/l/proj", r"D:\code\proj");
-    fs.insert_dir(r"D:\code", vec![dir("proj"), file("other.txt", 1)]);
+    fs.insert_link("C:/l/proj", "D:/code/proj");
+    fs.insert_dir("D:/code", vec![dir("proj"), file("other.txt", 1)]);
     let (view, cx) = setup(cx, fs, Arc::default(), "C:/l");
     wait_until(cx, &view, "load", loaded("C:/l"));
     change_settings(cx, |st| st.show_link_target = true);
@@ -513,7 +513,7 @@ fn link_target_column_and_go_to_target(cx: &mut TestAppContext) {
     );
     run_command(&view, cx, MenuCommand::GoToLinkTarget);
     wait_until(cx, &view, "target folder with the target selected", |v| {
-        loaded(r"D:\code")(v) && selected_names(v) == ["proj"]
+        loaded("D:/code")(v) && selected_names(v) == ["proj"]
     });
 }
 

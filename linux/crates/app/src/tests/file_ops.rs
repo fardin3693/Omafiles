@@ -669,7 +669,7 @@ fn disk_space_updates_after_file_operations(cx: &mut TestAppContext) {
         },
         Place {
             label: "Network Drive (X:)".into(),
-            path: PathBuf::from(r"X:\"),
+            path: PathBuf::from("X:/"),
             kind: PlaceKind::Drive {
                 remote: true,
                 space: None,
@@ -682,7 +682,7 @@ fn disk_space_updates_after_file_operations(cx: &mut TestAppContext) {
     });
     shell.disk_free.lock().extend([
         (PathBuf::from("C:/"), (60, 100)),
-        (PathBuf::from(r"X:\"), (1, 2)),
+        (PathBuf::from("X:/"), (1, 2)),
     ]);
     right_click(&view, cx, None);
     run_command(&view, cx, MenuCommand::NewFolder);
@@ -700,7 +700,7 @@ fn disk_space_updates_after_file_operations(cx: &mut TestAppContext) {
             })
     });
     assert_eq!(
-        view.update(cx, |v, _| space(v, r"X:\")),
+        view.update(cx, |v, _| space(v, "X:/")),
         Some(PlaceKind::Drive {
             remote: true,
             space: None
@@ -829,7 +829,7 @@ fn shortcut_names_follow_windows_and_never_overwrite() {
     );
     assert!(second.to_string_lossy().ends_with(" (2).lnk"), "{second:?}");
     let drive =
-        crate::shell::shortcut_path_named(Path::new(r"D:\"), Path::new("C:/d"), label, |_| false);
+        crate::shell::shortcut_path_named(Path::new("D:/"), Path::new("C:/d"), label, |_| false);
     assert!(
         drive
             .file_name()
@@ -964,10 +964,10 @@ fn redo_replays_what_the_operation_actually_did() {
 
     let moved = FileOp::Move {
         sources: vec![PathBuf::from("C:/a/1"), PathBuf::from("C:/a/2")],
-        dest: PathBuf::from(r"D:\b"),
+        dest: PathBuf::from("D:/b"),
     };
     let reached_one = Undo::PutBack(vec![PutBack {
-        now: r"D:\b\1".into(),
+        now: "D:/b/1".into(),
         parent: PathBuf::from("C:/a"),
         name: "1".into(),
     }]);
@@ -975,7 +975,7 @@ fn redo_replays_what_the_operation_actually_did() {
         redo_of(&moved, &reached_one),
         Some(FileOp::Move {
             sources: vec![PathBuf::from("C:/a/1")],
-            dest: PathBuf::from(r"D:\b"),
+            dest: PathBuf::from("D:/b"),
         })
     );
     let purge = FileOp::Delete {
@@ -990,14 +990,14 @@ fn redo_replays_what_the_operation_actually_did() {
 
     let copy = FileOp::Copy {
         sources: vec![PathBuf::from("C:/a/x"), PathBuf::from("C:/a/y")],
-        dest: PathBuf::from(r"E:\"),
+        dest: PathBuf::from("E:/"),
     };
-    let copied_x = Undo::Remove(vec![PathBuf::from(r"E:\x")]);
+    let copied_x = Undo::Remove(vec![PathBuf::from("E:/x")]);
     assert_eq!(
         redo_of(&copy, &copied_x),
         Some(FileOp::Copy {
             sources: vec![PathBuf::from("C:/a/x")],
-            dest: PathBuf::from(r"E:\"),
+            dest: PathBuf::from("E:/"),
         })
     );
 }

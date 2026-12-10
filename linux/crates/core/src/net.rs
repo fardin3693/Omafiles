@@ -405,7 +405,9 @@ pub fn describe_reach(reach: Reach, server: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    #[test]
+    /// Windows: `\\wsl$` path form.
+    #[cfg(windows)]
+    #\[test\]
     fn wsl_paths_are_recognised() {
         for yes in [
             "//wsl$/Ubuntu/home",
@@ -426,7 +428,9 @@ mod tests {
         }
     }
 
-    #[test]
+    /// Windows: UNC `\\server\share` form.
+    #[cfg(windows)]
+    #\[test\]
     fn finds_the_server_of_unc_paths() {
         assert_eq!(
             server_of(Path::new("//nas/share/docs")),
@@ -460,7 +464,9 @@ mod tests {
         assert_eq!(share_root(Path::new("C:/a")), None);
     }
 
-    #[test]
+    /// Windows: UNC bare-server extraction.
+    #[cfg(windows)]
+    #\[test\]
     fn bare_server_paths_are_recognized() {
         assert_eq!(bare_server(Path::new("//192.0.2.10")), Some("192.0.2.10"));
         assert_eq!(bare_server(Path::new("//nas/")), Some("nas"));
@@ -527,7 +533,9 @@ mod tests {
         );
     }
 
-    #[test]
+    /// Windows: maps Win32 error codes (errno mapping lands in M2).
+    #[cfg(windows)]
+    #\[test\]
     fn network_errors_get_the_right_button() {
         let kind =
             |code: i32, network: bool| describe(&io::Error::from_raw_os_error(code), network).1;

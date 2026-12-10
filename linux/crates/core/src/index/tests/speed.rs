@@ -228,7 +228,7 @@ fn index_bench_from_paths() {
         .unwrap_or("x")
         .to_owned();
     let threads = std::thread::available_parallelism().map_or(4, std::num::NonZero::get);
-    for text in ["a", "png", longest.as_str(), "報告", r"windows\dll"] {
+    for text in ["a", "png", longest.as_str(), "報告", "windows/dll"] {
         let query = q(text);
         let hits = index.find(&query, 100, false, threads);
         let mut listed = String::new();
@@ -739,7 +739,7 @@ fn real_drive_index() {
         "cargo.toml",
         "rprt",
         "notepad",
-        r"system32\drivers\etc",
+        "system32/drivers/etc",
         "zzzzqq",
         "ext:pdf size:>10mb",
         "dm:7d",

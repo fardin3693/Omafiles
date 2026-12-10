@@ -1195,7 +1195,7 @@ fn keys_held_while_dragging_from_another_program_decide_the_drop(cx: &mut TestAp
     let fs = FakeFs::new();
     fs.insert_dir("C:/a", vec![]);
     fs.insert_dir("C:/src", vec![file("near.txt", 1)]);
-    fs.insert_dir(r"D:\src", vec![file("far.txt", 1)]);
+    fs.insert_dir("D:/src", vec![file("far.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
     wait_until(cx, &view, "load", loaded("C:/a"));
@@ -1207,8 +1207,8 @@ fn keys_held_while_dragging_from_another_program_decide_the_drop(cx: &mut TestAp
     };
 
     let cases = [
-        (r"D:\src\far.txt", keys(false, true), DropEffect::Move),
-        (r"D:\src\far.txt", keys(false, false), DropEffect::Copy),
+        ("D:/src/far.txt", keys(false, true), DropEffect::Move),
+        ("D:/src/far.txt", keys(false, false), DropEffect::Copy),
         ("C:/src/near.txt", keys(false, false), DropEffect::Move),
         ("C:/src/near.txt", keys(true, false), DropEffect::Copy),
     ];
@@ -1225,7 +1225,7 @@ fn keys_held_while_dragging_from_another_program_decide_the_drop(cx: &mut TestAp
         assert_eq!(shell.ops()[n], expected, "{path} with {modifiers:?}");
     }
 
-    let shown = drop_from_another_program(cx, &view, &[r"D:\src\far.txt"], keys(true, true));
+    let shown = drop_from_another_program(cx, &view, &["D:/src/far.txt"], keys(true, true));
     assert_eq!(shown, Some(Some(DropEffect::Link)));
     wait_shell_in(cx, "the shortcut", || {
         !shell.shortcuts_made.lock().is_empty()
@@ -1233,7 +1233,7 @@ fn keys_held_while_dragging_from_another_program_decide_the_drop(cx: &mut TestAp
     assert_eq!(
         *shell.shortcuts_made.lock(),
         [(
-            vec![PathBuf::from(r"D:\src\far.txt")],
+            vec![PathBuf::from("D:/src/far.txt")],
             PathBuf::from("C:/a")
         )]
     );
@@ -1256,7 +1256,7 @@ fn a_stale_alt_does_not_open_the_menu_for_a_drop_from_another_program(cx: &mut T
     let fs = FakeFs::new();
     fs.insert_dir("C:/a", vec![]);
     fs.insert_dir("C:/src", vec![file("near.txt", 1)]);
-    fs.insert_dir(r"D:\src", vec![file("far.txt", 1)]);
+    fs.insert_dir("D:/src", vec![file("far.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/a");
     wait_until(cx, &view, "load", loaded("C:/a"));
@@ -1285,13 +1285,13 @@ fn a_stale_alt_does_not_open_the_menu_for_a_drop_from_another_program(cx: &mut T
 
     // From another drive it copies, the same way.
     cx.simulate_modifiers_change(alt);
-    let shown = drop_from_another_program(cx, &view, &[r"D:\src\far.txt"], Modifiers::default());
+    let shown = drop_from_another_program(cx, &view, &["D:/src/far.txt"], Modifiers::default());
     assert_eq!(shown, Some(Some(DropEffect::Copy)), "the cursor");
     wait_shell_in(cx, "the copy", || shell.ops().len() > 1);
     assert_eq!(menu_labels(&view, cx), None, "no copy/move menu");
 
     // Alt really held with the drag: it asks, and does nothing until answered.
-    let _ = drop_from_another_program(cx, &view, &[r"D:\src\far.txt"], alt);
+    let _ = drop_from_another_program(cx, &view, &["D:/src/far.txt"], alt);
     assert_eq!(menu_labels(&view, cx).map(|l| l.len()), Some(5));
     assert_eq!(shell.ops().len(), 2, "nothing was done yet");
 }

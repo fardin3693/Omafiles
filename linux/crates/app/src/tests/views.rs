@@ -862,7 +862,7 @@ fn tree_copy_relative_path(cx: &mut TestAppContext) {
     wait_shell("relative path", || shell.clipboard_text.lock().is_some());
     assert_eq!(
         shell.clipboard_text.lock().take().as_deref(),
-        Some(r"alpha\inner\deep.md")
+        Some("alpha/inner/deep.md")
     );
 
     // Two items, one at the top: one per line, the top one by its name.
@@ -1261,18 +1261,18 @@ fn search_results_sort_by_header_clicks(cx: &mut TestAppContext) {
     assert_eq!(
         hits(cx),
         [
-            r"docs\report_big.txt",
+            "docs/report_big.txt",
             "report_mid.txt",
-            r"src\report_small.txt"
+            "src/report_small.txt"
         ]
     );
     click_drawn(cx, "search-header-size");
     assert_eq!(
         hits(cx),
         [
-            r"src\report_small.txt",
+            "src/report_small.txt",
             "report_mid.txt",
-            r"docs\report_big.txt"
+            "docs/report_big.txt"
         ]
     );
     // A third click is back to the order the search gave.
@@ -1284,9 +1284,9 @@ fn search_results_sort_by_header_clicks(cx: &mut TestAppContext) {
     assert_eq!(
         hits(cx),
         [
-            r"docs\report_big.txt",
+            "docs/report_big.txt",
             "report_mid.txt",
-            r"src\report_small.txt"
+            "src/report_small.txt"
         ]
     );
     // Location: the folder searched itself first, then docs, then src.
@@ -1295,8 +1295,8 @@ fn search_results_sort_by_header_clicks(cx: &mut TestAppContext) {
         hits(cx),
         [
             "report_mid.txt",
-            r"docs\report_big.txt",
-            r"src\report_small.txt"
+            "docs/report_big.txt",
+            "src/report_small.txt"
         ]
     );
     // The sort ends with the search: a new one starts in relevance order again.

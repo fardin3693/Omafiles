@@ -4,8 +4,8 @@
 use super::*;
 
 const HOME: &str = "C:/bd";
-const DISC: &str = r"E:\";
-const OTHER: &str = r"D:\";
+const DISC: &str = "E:/";
+const OTHER: &str = "D:/";
 
 fn open_drive(cx: &mut VisualTestContext, view: &Entity<Explorer>, root: &str) {
     view.update(cx, |v, cx| {

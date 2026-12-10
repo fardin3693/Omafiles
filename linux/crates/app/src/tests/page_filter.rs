@@ -58,7 +58,7 @@ fn ctrl_f_on_the_recycle_bin_filters_it_by_name_and_location(cx: &mut TestAppCon
     *shell.recycled.lock() = vec![
         recycled("report.docx", "C:/Users/me/Documents", 300),
         recycled("photo.jpg", "C:/Users/me/Pictures", 200),
-        recycled("notes.txt", r"D:\work", 100),
+        recycled("notes.txt", "D:/work", 100),
     ];
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/o");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());

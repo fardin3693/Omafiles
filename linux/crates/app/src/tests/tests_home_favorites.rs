@@ -406,17 +406,17 @@ fn the_collapsed_sidebar_shows_a_favorites_custom_icon(cx: &mut TestAppContext) 
 fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir("C:/w", vec![dir("a")]);
-    fs.insert_dir(r"E:\", Vec::new());
+    fs.insert_dir("E:/", Vec::new());
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().push(Place {
         label: "USB Drive (E:)".into(),
-        path: PathBuf::from(r"E:\"),
+        path: PathBuf::from("E:/"),
         kind: PlaceKind::Drive {
             remote: false,
             space: Some((1, 2)),
         },
     });
-    shell.ejectable.lock().push(PathBuf::from(r"E:\"));
+    shell.ejectable.lock().push(PathBuf::from("E:/"));
     let (ws, cx) = setup_workspace_with(cx, fs, Arc::clone(&shell), "C:/w");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", |v| {
@@ -462,6 +462,6 @@ fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     wait_for(cx, &|cx| cx.debug_bounds("toast-notice-action-1").is_some());
     press(cx, "toast-notice-action-1");
     wait_for(cx, &|_| !shell.windows_ejects.lock().is_empty());
-    assert_eq!(*shell.windows_ejects.lock(), [PathBuf::from(r"E:\")]);
+    assert_eq!(*shell.windows_ejects.lock(), [PathBuf::from("E:/")]);
     assert_eq!(shell.ejects.lock().len(), 2, "Arke didn't try again itself");
 }

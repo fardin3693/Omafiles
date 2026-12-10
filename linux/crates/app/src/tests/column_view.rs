@@ -712,12 +712,12 @@ fn a_drive_root_lists_the_drives(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir("C:/", vec![file("c.txt", 1)]);
     fs.insert_dir("C:/Users", vec![file("u.txt", 1)]);
-    fs.insert_dir(r"D:\", vec![file("d.txt", 1)]);
+    fs.insert_dir("D:/", vec![file("d.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     shell.extra_places.lock().extend([
         drive("Local Disk (C:)", "C:/", false),
-        drive("Data (D:)", r"D:\", false),
-        drive("Share (Z:)", r"Z:\", true),
+        drive("Data (D:)", "D:/", false),
+        drive("Share (Z:)", "Z:/", true),
     ]);
     let (ws, cx) = setup_workspace_with(cx, fs, shell, "C:/");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
@@ -729,8 +729,8 @@ fn a_drive_root_lists_the_drives(cx: &mut TestAppContext) {
     redraw(cx);
     let roots = vec![
         PathBuf::from("C:/"),
-        PathBuf::from(r"D:\"),
-        PathBuf::from(r"Z:\"),
+        PathBuf::from("D:/"),
+        PathBuf::from("Z:/"),
     ];
     assert_eq!(
         view.update(cx, |v, _| v.parent_column_drives()),
@@ -743,7 +743,7 @@ fn a_drive_root_lists_the_drives(cx: &mut TestAppContext) {
     );
     let d = centre(cx, "parent-drive-1");
     cx.simulate_click(d, Modifiers::none());
-    wait_until(cx, &view, "on D:", loaded(r"D:\"));
+    wait_until(cx, &view, "on D:", loaded("D:/"));
     redraw(cx);
     view.update(cx, |v, _| {
         assert_eq!(

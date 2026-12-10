@@ -278,7 +278,7 @@ fn the_name_is_saved_and_loaded(cx: &mut TestAppContext) {
     assert_eq!(read, session);
     assert!(text.contains(r#""name":"Docs""#), "{text}");
     let old: SessionTab =
-        serde_json::from_str(r#"{"panes":["C:\\p"],"pinned":true}"#).expect("an old file loads");
+        serde_json::from_str(r#"{"panes":["C:/p"],"pinned":true}"#).expect("an old file loads");
     assert_eq!(old.name, None);
 
     let services = Services {

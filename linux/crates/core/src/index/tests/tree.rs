@@ -67,7 +67,7 @@ fn items_under_a_folder_include_changes_and_leave_out_hidden_ones() {
         items(true),
         own(&[
             (".cache", 0),
-            (r".cache\c.bin", 1),
+            (".cache/c.bin", 1),
             ("a.txt", 7),
             ("new.txt", 7)
         ])
@@ -110,7 +110,7 @@ fn items_under_stream_and_stop_when_asked() {
         collect_under(&index, Path::new("C:/small"), &overlay, false, &cancel).unwrap();
     items.sort_by(|a, b| a.0.cmp(&b.0));
     let rels: Vec<&str> = items.iter().map(|(rel, _)| rel.as_str()).collect();
-    assert_eq!(rels, ["one.txt", "sub", r"sub\two.txt"]);
+    assert_eq!(rels, ["one.txt", "sub", "sub/two.txt"]);
     assert!(unindexed.is_empty());
 
     let mut seen = 0;
@@ -328,11 +328,11 @@ fn a_folder_is_found_through_the_table() {
     fs.insert_dir("C:/a", vec![dir("deep"), file("top.txt")]);
     fs.insert_dir("C:/a/deep", vec![dir("deeper")]);
     fs.insert_dir("C:/a/deep/deeper", vec![file("x.txt"), file("y.txt")]);
-    fs.insert_dir(r"D:\b", vec![dir("Shallow")]);
-    fs.insert_dir(r"D:\b\Shallow", vec![file("z.txt")]);
+    fs.insert_dir("D:/b", vec![dir("Shallow")]);
+    fs.insert_dir("D:/b/Shallow", vec![file("z.txt")]);
     let built = Index::build(
         fs.as_ref(),
-        &[PathBuf::from("C:/a"), PathBuf::from(r"D:\b")],
+        &[PathBuf::from("C:/a"), PathBuf::from("D:/b")],
         2,
         &AtomicBool::new(false),
         &BuildProgress::default(),
@@ -363,12 +363,12 @@ fn a_folder_is_found_through_the_table() {
         names(&table, "C:/A/DEEP"),
         Some(vec![
             "deeper".to_owned(),
-            r"deeper\x.txt".to_owned(),
-            r"deeper\y.txt".to_owned()
+            "deeper/x.txt".to_owned(),
+            "deeper/y.txt".to_owned()
         ])
     );
     assert_eq!(
-        names(&table, r"d:\b\shallow"),
+        names(&table, "d:/b/shallow"),
         Some(vec!["z.txt".to_owned()])
     );
     assert_eq!(
@@ -442,7 +442,7 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
         [
             ("#snapshot".to_owned(), EntryKind::Dir),
             ("docs".to_owned(), EntryKind::Dir),
-            (r"docs\a.txt".to_owned(), EntryKind::File),
+            ("docs/a.txt".to_owned(), EntryKind::File),
             ("node_modules".to_owned(), EntryKind::Dir),
             ("swap".to_owned(), EntryKind::Dir),
         ]
@@ -478,7 +478,7 @@ fn children_of_finds_each_folder_once() {
         PathBuf::from("C:/Users/missing"),
         PathBuf::from("C:/Users/notes.txt"),
         PathBuf::from("C:/Users/link"),
-        PathBuf::from(r"D:\elsewhere"),
+        PathBuf::from("D:/elsewhere"),
     ];
     let got = index.children_of(&dirs, &AtomicBool::new(false));
     let names = |d: &str| -> Option<Vec<(String, bool)>> {

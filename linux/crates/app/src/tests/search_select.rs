@@ -50,9 +50,9 @@ fn four_hits() -> Arc<FakeFs> {
     fs
 }
 
-const ALPHA: &str = r"a\alpha_x.txt";
-const BETA: &str = r"b\beta_x.txt";
-const DELTA: &str = r"b\deep\delta_x.txt";
+const ALPHA: &str = "a/alpha_x.txt";
+const BETA: &str = "b/beta_x.txt";
+const DELTA: &str = "b/deep/delta_x.txt";
 const GAMMA: &str = "gamma_x.txt";
 
 /// The same name in two folders, and one more hit: `docs\report.txt`, `notes\report.txt`,
@@ -112,7 +112,7 @@ fn select_both_reports(view: &Entity<Explorer>, cx: &mut VisualTestContext) {
     click(cx, r"location:notes\report.txt", Modifiers::control());
     assert_eq!(
         selected(view, cx),
-        [r"docs\report.txt", r"notes\report.txt"]
+        ["docs/report.txt", "notes/report.txt"]
     );
 }
 
@@ -276,13 +276,13 @@ fn the_menu_and_drag_take_a_selection_from_two_folders(cx: &mut TestAppContext) 
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = search(cx, same_names(), Arc::clone(&shell), "report", 3);
     select_both_reports(&view, cx);
-    let notes = hit_index(&view, cx, r"notes\report.txt");
+    let notes = hit_index(&view, cx, "notes/report.txt");
     let top = hit_index(&view, cx, "report_top.txt");
 
     right_click(&view, cx, Some(notes));
     assert_eq!(
         selected(&view, cx),
-        [r"docs\report.txt", r"notes\report.txt"]
+        ["docs/report.txt", "notes/report.txt"]
     );
     wait_until(cx, &view, "more options loaded", |v| {
         v.context_menu
@@ -333,8 +333,8 @@ fn a_drop_on_results_goes_only_into_a_folder_found(cx: &mut TestAppContext) {
     fs.insert_dir("C:/s/sub/x_folder", vec![]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = search(cx, fs, Arc::clone(&shell), "x_", 3);
-    let folder = hit_index(&view, cx, r"sub\x_folder");
-    let low = hit_index(&view, cx, r"sub\x_low.txt");
+    let folder = hit_index(&view, cx, "sub/x_folder");
+    let low = hit_index(&view, cx, "sub/x_low.txt");
     let top = hit_index(&view, cx, "x_top.txt");
     view.update(cx, |v, _| {
         assert_eq!(
@@ -429,7 +429,7 @@ fn double_click_on_location_opens_the_folder(cx: &mut TestAppContext) {
         view.update(cx, |v, _| v.search.mode),
         "a click only selects"
     );
-    assert_eq!(selected(&view, cx), [r"docs\plan.txt"]);
+    assert_eq!(selected(&view, cx), ["docs/plan.txt"]);
     past_double_click_time(cx);
 
     double_click(cx, "name:plan.txt");
@@ -457,7 +457,7 @@ fn a_result_menu_has_open_file_location(cx: &mut TestAppContext) {
     let here = t!("menu.open_file_location").into_owned();
     let new_tab = t!("menu.open_file_location_new_tab").into_owned();
     let (view, cx) = search(cx, same_names(), Arc::default(), "report", 3);
-    let docs = hit_index(&view, cx, r"docs\report.txt");
+    let docs = hit_index(&view, cx, "docs/report.txt");
 
     right_click(&view, cx, Some(docs));
     let labels = menu_labels(&view, cx).expect("a menu is open");
@@ -478,7 +478,7 @@ fn several_results_offer_only_the_new_tab_location(cx: &mut TestAppContext) {
     let new_tab = t!("menu.open_file_location_new_tab").into_owned();
     let (view, cx) = search(cx, same_names(), Arc::default(), "report", 3);
     select_both_reports(&view, cx);
-    let notes = hit_index(&view, cx, r"notes\report.txt");
+    let notes = hit_index(&view, cx, "notes/report.txt");
     right_click(&view, cx, Some(notes));
     let labels = menu_labels(&view, cx).expect("a menu is open");
     assert!(!labels.contains(&here), "{labels:?}");
@@ -497,7 +497,7 @@ fn open_file_location_in_new_tab_opens_each_folder(cx: &mut TestAppContext) {
     wait_until(cx, &view, "search results", |v| final_hits(v).len() == 3);
     cx.simulate_keystrokes("down ctrl-a");
     assert_eq!(selected(&view, cx).len(), 3);
-    let notes = hit_index(&view, cx, r"notes\report.txt");
+    let notes = hit_index(&view, cx, "notes/report.txt");
 
     right_click(&view, cx, Some(notes));
     run_command(&view, cx, MenuCommand::OpenHitLocationInNewTab);

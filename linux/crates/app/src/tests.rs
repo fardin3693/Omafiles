@@ -1358,7 +1358,7 @@ impl Shell for FakeShell {
         assert!(!arke_core::fs::is_ui_thread());
         Some(
             if background {
-                r"Directory\Background"
+                "Directory/Background"
             } else {
                 ".txt"
             }

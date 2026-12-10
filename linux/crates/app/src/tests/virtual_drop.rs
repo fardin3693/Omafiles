@@ -411,7 +411,7 @@ fn zip_folder_items_are_taken_like_a_drop() {
 
     for (inner, expect) in [
         ("readme.txt", vec![("readme.txt", b"read me".to_vec())]),
-        ("2026", vec![(r"2026\photo.bin", photo)]),
+        ("2026", vec![("2026/photo.bin", photo)]),
     ] {
         let dragged = data_of(inner);
         let paths = gpui_windows::drop_paths(&dragged);

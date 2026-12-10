@@ -72,6 +72,6 @@ fn narrowing_only_follows_plain_extensions() {
     assert!(can_store("cargo toml"));
     assert!(can_narrow("cargo t"), "can search within cargo results");
     assert!(!can_narrow("ext:rs"));
-    assert!(!can_narrow(r"src\main"));
+    assert!(!can_narrow("src/main"));
     assert!(!can_narrow("!test"));
 }

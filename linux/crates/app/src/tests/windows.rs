@@ -856,7 +856,7 @@ fn settings_file(name: &str, json: &str) -> (PathBuf, tempfile::TempDir) {
 /// quitting before it is read leave the file as it was, instead of the defaults.
 #[gpui::test]
 fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) {
-    let saved = r#"{"show_hidden": true, "recent": ["C:\\old"]}"#;
+    let saved = r#"{"show_hidden": true, "recent": ["C:/old"]}"#;
     let (path, _guard) = settings_file("unread", saved);
     let store = cx.update(|cx| SettingsStore::reading_slowly(path.clone(), cx));
     store.update(cx, |s, cx| {
@@ -876,7 +876,7 @@ fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) 
 /// after (the write at quit is for a change newer than any written).
 #[gpui::test]
 fn folders_visited_before_the_file_is_read_are_written_with_it(cx: &mut TestAppContext) {
-    let (path, _guard) = settings_file("late", r#"{"show_hidden": true, "recent": ["C:\\old"]}"#);
+    let (path, _guard) = settings_file("late", r#"{"show_hidden": true, "recent": ["C:/old"]}"#);
     let store = cx.update(|cx| SettingsStore::reading_slowly(path.clone(), cx));
     store.update(cx, |s, cx| {
         s.update(|st| st.remember(Path::new("C:/new")), cx);

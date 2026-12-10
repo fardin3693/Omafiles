@@ -64,7 +64,7 @@ fn ranks_highlights_hidden_and_folder_queries() {
     );
     // "folder\name": the last segment matches the name, the rest the containing folder.
     assert_eq!(
-        paths(&find(&index, r"pict\report", 10, false)),
+        paths(&find(&index, "pict/report", 10, false)),
         ["C:/Users/me/Pictures/report-cover.png"]
     );
     assert!(find(&index, "", 10, false).is_empty());
@@ -330,8 +330,8 @@ fn the_first_pass_over_names_finds_the_same() {
         "季報告",
         "longlong",
         "index.js",
-        r"proj3\report",
-        r"sub\docx",
+        "proj3/report",
+        "sub/docx",
         "report ext:txt",
         "ext:vhdx",
         "report size:>1010",
@@ -412,7 +412,7 @@ fn broad_short_queries_match_item_by_item() {
     // Nearly every generated name has an `e` (report-…, index.js, package.json, secret-…).
     assert!(!pays("e"));
     assert!(!pays("re"));
-    assert!(!pays(r"proj\e"));
+    assert!(!pays("proj/e"));
     // Rare letters, and terms long enough to match fuzzily.
     assert!(pays("z"));
     assert!(pays("vh"));
@@ -427,7 +427,7 @@ fn broad_short_queries_match_item_by_item() {
     assert_eq!(passed, sampled - 1);
     assert_eq!(big.mask_share(Needle::new("z")).0, 0);
 
-    for text in ["e", "re", "E", "e ext:txt", "e !txt", "z", r"proj3\e", "季"] {
+    for text in ["e", "re", "E", "e ext:txt", "e !txt", "z", "proj3/e", "季"] {
         for names in [NameMatch::Any, NameMatch::Exact, NameMatch::Similar] {
             let mut query = q(text);
             query.names = names;
@@ -503,15 +503,15 @@ fn exact_and_similar_searches_split_the_fuzzy_matches() {
     assert!(with("va", NameMatch::Similar).is_empty());
     // The folder part as typed for exact matches, fuzzily for similar ones.
     assert_eq!(
-        with(r"tools\validrive", NameMatch::Exact),
+        with("tools/validrive", NameMatch::Exact),
         ["C:/tools/ValiDrive-manual.pdf", "C:/tools/validrive.exe"]
     );
-    assert!(with(r"tls\validrive", NameMatch::Exact).is_empty());
+    assert!(with("tls/validrive", NameMatch::Exact).is_empty());
     assert_eq!(
-        with(r"tls\validrive", NameMatch::Similar),
+        with("tls/validrive", NameMatch::Similar),
         ["C:/tools/ValiDrive-manual.pdf", "C:/tools/validrive.exe"]
     );
-    assert!(with(r"tools\validrive", NameMatch::Similar).is_empty());
+    assert!(with("tools/validrive", NameMatch::Similar).is_empty());
     // Filters alone have no similar matches.
     assert!(with("ext:exe", NameMatch::Similar).is_empty());
     assert_eq!(with("ext:exe", NameMatch::Exact).len(), 2);

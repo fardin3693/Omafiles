@@ -88,7 +88,7 @@ fn overlay_adds_and_removes_after_the_build() {
     assert_eq!(
         found
             .iter()
-            .filter(|p| p.ends_with(r"Documents\report.docx"))
+            .filter(|p| p.ends_with("Documents/report.docx"))
             .count(),
         1
     );
@@ -97,11 +97,11 @@ fn overlay_adds_and_removes_after_the_build() {
     let found = paths(&overlay.apply(find(&index, "cover", 50, false), &q("cover"), 50, false));
     assert!(found.is_empty(), "{found:?}");
     // The folder condition applies to added items too.
-    let found = paths(&overlay.apply(Vec::new(), &q(r"me\new"), 50, false));
+    let found = paths(&overlay.apply(Vec::new(), &q("me/new"), 50, false));
     assert_eq!(found, ["C:/Users/me/new-report.md"]);
     assert!(
         overlay
-            .apply(Vec::new(), &q(r"docs\new"), 50, false)
+            .apply(Vec::new(), &q("docs/new"), 50, false)
             .is_empty()
     );
     // Rebuild finished: records from before it started are dropped.

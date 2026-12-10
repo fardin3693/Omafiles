@@ -335,7 +335,9 @@ pub fn volume_key(path: &Path) -> Option<String> {
     })
 }
 
-#[cfg(test)]
+/// Windows-only: volume watches over ReadDirectoryChangesW with `\\?\` keys.
+/// Replaced by inotify in M3.
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

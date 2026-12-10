@@ -187,7 +187,7 @@ fn subfolder_search_lists_similar_names_after_exact_ones(cx: &mut TestAppContext
     let listed = fs.read_dir_calls();
     view.update(cx, Explorer::toggle_similar);
     wait_until(cx, &view, "similar results", |v| {
-        final_hits(v) == ["notes.txt", r"sub\n_o_t_e_s.md"]
+        final_hits(v) == ["notes.txt", "sub/n_o_t_e_s.md"]
     });
     view.update(cx, |v, _| {
         assert_eq!(v.similar_row(), Some((1, SimilarRow::Open)));
@@ -207,7 +207,7 @@ fn subfolder_search_lists_similar_names_after_exact_ones(cx: &mut TestAppContext
     cx.simulate_input("validrive");
     view.update(cx, |v, _| assert_eq!(v.query, "validrive"));
     wait_until(cx, &view, "similar results", |v| {
-        final_hits(v) == [r"sub\vacation_list_drive.txt"]
+        final_hits(v) == ["sub/vacation_list_drive.txt"]
     });
     view.update(cx, |v, _| {
         assert_eq!(v.similar_row(), Some((0, SimilarRow::Only)));
@@ -278,7 +278,7 @@ fn the_similar_results_row_is_a_keyboard_stop(cx: &mut TestAppContext) {
     assert_eq!(at(&view, cx), (Some(2), false), "the first similar hit");
     assert_eq!(
         view.update(cx, |v, _| final_hits(v)[2].clone()),
-        r"sub\n_o_t_e_s.md"
+        "sub/n_o_t_e_s.md"
     );
     press(cx, "up");
     assert_eq!(at(&view, cx), (None, true));

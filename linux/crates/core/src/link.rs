@@ -101,7 +101,9 @@ mod tests {
         assert_eq!(target.as_os_str().encode_wide().collect::<Vec<u16>>(), want);
     }
 
-    #[test]
+    /// Windows: `\\?\` verbatim prefix.
+    #[cfg(windows)]
+    #\[test\]
     fn targets_lose_the_verbatim_prefix() {
         let link = Path::new("C:/work/link");
         assert_eq!(

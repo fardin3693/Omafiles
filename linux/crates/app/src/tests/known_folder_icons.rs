@@ -93,12 +93,12 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
         "C:/Users/kf915/Music/desktop.ini",
         utf16("[.ShellClassInfo]\r\nIconResource=note.ico,0\r\n"),
     );
-    fs.insert_dir(r"D:\", vec![folder("Other", 0x10), folder("文档", 0x10)]);
+    fs.insert_dir("D:/", vec![folder("Other", 0x10), folder("文档", 0x10)]);
     let shell = shell_with(&[
         ("C:/Users/kf915/Downloads", KnownFolder::Downloads),
         ("C:/Users/kf915/Music", KnownFolder::Music),
         ("C:/Users/kf915/Pictures", KnownFolder::Pictures),
-        (r"D:\文档", KnownFolder::Documents),
+        ("D:/文档", KnownFolder::Documents),
     ]);
     let (view, cx) = setup(cx, Arc::clone(&fs), shell, "C:/Users/kf915");
     wait_until(cx, &view, "load", loaded("C:/Users/kf915"));
@@ -155,9 +155,9 @@ fn the_user_s_known_folders_get_their_own_icon_where_they_are(cx: &mut TestAppCo
 
     // Moved to another drive.
     view.update(cx, |v, cx| {
-        v.navigate(PathBuf::from(r"D:\"), NavKind::New, cx);
+        v.navigate(PathBuf::from("D:/"), NavKind::New, cx);
     });
-    wait_until(cx, &view, "load D", loaded(r"D:\"));
+    wait_until(cx, &view, "load D", loaded("D:/"));
     wait_for_icon(cx, "文档", Some(KnownFolder::Documents));
     assert_eq!(known_icon(cx, "Other"), None);
 }
