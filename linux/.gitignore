@@ -1,0 +1,5 @@
+/target
+*.pdb
+/dist
+/dist-fast
+junit.xml
