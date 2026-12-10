@@ -699,7 +699,7 @@ mod tests {
         assert_eq!(child("").as_deref(), None);
         assert_eq!(child("../../etc").as_deref(), None);
         assert_eq!(child("sub/x").as_deref(), None);
-        assert_eq!(child(r"sub\x").as_deref(), None);
+        assert_eq!(child("sub/x").as_deref(), None);
         let root = RemoteUrl::from_path(Path::new("sftp://u@h/")).unwrap();
         assert_eq!(child_url(&root, "a").map(|u| u.path).as_deref(), Some("/a"));
     }

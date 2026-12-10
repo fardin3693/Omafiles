@@ -437,7 +437,7 @@ mod tests {
             PathBuf::from("D:/Art/Covers/cover.ico")
         );
         assert_eq!(
-            icon_file(dir, r"..\shared\a.ico", expand),
+            icon_file(dir, "../shared/a.ico", expand),
             PathBuf::from("D:/Art/Covers/../shared/a.ico")
         );
         assert_eq!(

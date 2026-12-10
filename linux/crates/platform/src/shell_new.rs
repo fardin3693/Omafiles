@@ -454,56 +454,56 @@ mod tests {
     fn machine() -> Fake {
         let mut f = Fake::default();
         f.text(".txt", "", "txtfile")
-            .text(r".txt\ShellNew", "NullFile", "")
-            .text(r".txt\ShellNew", "ItemName", "@notepad.exe,-470");
+            .text(".txt/ShellNew", "NullFile", "")
+            .text(".txt/ShellNew", "ItemName", "@notepad.exe,-470");
         // Word: under the extension's class, with a template.
         f.text(".docx", "", "Word.Document.12").text(
-            r".docx\Word.Document.12\ShellNew",
+            ".docx/Word.Document.12/ShellNew",
             "FileName",
             "winword12.docx",
         );
         f.templates.push("winword12.docx".into());
         // A zip: its bytes.
         f.text(".zip", "", "CompressedFolder").set(
-            r".zip\CompressedFolder\ShellNew",
+            ".zip/CompressedFolder/ShellNew",
             "Data",
             RegData::Bytes(vec![0x50, 0x4b, 0x05, 0x06, 0, 0]),
         );
         // A text-typed `Data`.
         f.text(".rtf", "", "rtffile")
-            .text(r".rtf\ShellNew", "Data", "{\\rtf1}");
+            .text(".rtf/ShellNew", "Data", "{\\rtf1}");
         // The shortcut: its wizard, and no renaming.
-        f.text(r".lnk\ShellNew", "NullFile", "")
+        f.text(".lnk/ShellNew", "NullFile", "")
             .text(
-                r".lnk\ShellNew",
+                ".lnk/ShellNew",
                 "Command",
                 r"%SystemRoot%\system32\rundll32.exe appwiz.cpl,NewLinkHere %1",
             )
-            .text(r".lnk\ShellNew", "MenuText", "@shell32.dll,-30318")
-            .text(r".lnk\ShellNew", "ItemName", "@shell32.dll,-30397")
-            .text(r".lnk\ShellNew\Config", "DontRename", "");
+            .text(".lnk/ShellNew", "MenuText", "@shell32.dll,-30318")
+            .text(".lnk/ShellNew", "ItemName", "@shell32.dll,-30397")
+            .text(".lnk/ShellNew/Config", "DontRename", "");
         // Left out: a handler alone, no class, a missing template, a folder type, no name, a
         // wizard type.
         f.text(".only", "", "onlyfile").text(
-            r".only\ShellNew",
+            ".only/ShellNew",
             "Handler",
             "{11111111-2222-3333-4444-555555555555}",
         );
         f.text(
-            r".contact\ShellNew",
+            ".contact/ShellNew",
             "command",
             r#""%programFiles%\Windows Mail\Wab.exe" /CreateContact "%1""#,
         );
         f.text(".gone", "", "gonefile")
-            .text(r".gone\ShellNew", "FileName", "missing.gone");
+            .text(".gone/ShellNew", "FileName", "missing.gone");
         f.text(".bfc", "", "bfcfile")
-            .text(r".bfc\ShellNew", "NullFile", "")
-            .text(r".bfc\ShellNew\Config", "IsFolder", "");
+            .text(".bfc/ShellNew", "NullFile", "")
+            .text(".bfc/ShellNew/Config", "IsFolder", "");
         f.text(".noname", "", "nonamefile")
-            .text(r".noname\ShellNew", "NullFile", "");
-        f.text(r".url\ShellNew", "NullFile", "");
+            .text(".noname/ShellNew", "NullFile", "");
+        f.text(".url/ShellNew", "NullFile", "");
         // Not an extension at all.
-        f.text(r"Folder\ShellNew", "NullFile", "");
+        f.text("Folder/ShellNew", "NullFile", "");
         for (ext, name) in [
             ("txt", "Text Document"),
             ("docx", "Microsoft Word Document"),
@@ -567,10 +567,10 @@ mod tests {
     fn a_type_is_named_by_its_class() {
         let mut f = Fake::default();
         f.text(".xls", "", "ET.Xls.6")
-            .text(r".xls\ET.Xls.6\ShellNew", "NullFile", "")
+            .text(".xls/ET.Xls.6/ShellNew", "NullFile", "")
             .text("ET.Xls.6", "", "XLS worksheet");
         f.text(".ppt", "", "WPP.PPT.6")
-            .text(r".ppt\WPP.PPT.6\ShellNew", "NullFile", "")
+            .text(".ppt/WPP.PPT.6/ShellNew", "NullFile", "")
             .text("WPP.PPT.6", "", "PPT file")
             .text("WPP.PPT.6", "FriendlyTypeName", "@shell32.dll,-30318");
         f.names.insert("xls".into(), "ET.Xls.6".into());
@@ -599,17 +599,17 @@ mod tests {
     fn a_type_has_the_icon_its_class_gives() {
         let mut f = Fake::default();
         f.text(".xls", "", "ET.Xls.6")
-            .text(r".xls\ET.Xls.6\ShellNew", "NullFile", "")
+            .text(".xls/ET.Xls.6/ShellNew", "NullFile", "")
             .text("ET.Xls.6", "", "XLS worksheet")
-            .text(r"ET.Xls.6\DefaultIcon", "", "C:/suite/icons.dll,18");
+            .text("ET.Xls.6/DefaultIcon", "", "C:/suite/icons.dll,18");
         f.text(".contact", "", "contact")
-            .text(r".contact\ShellNew", "NullFile", "")
-            .text(r".contact\ShellNew", "IconPath", r#""C:\Mail\wab.exe",-1"#)
+            .text(".contact/ShellNew", "NullFile", "")
+            .text(".contact/ShellNew", "IconPath", r#""C:\Mail\wab.exe",-1"#)
             .text("contact", "", "Contact");
         f.text(".lnkish", "", "lnkish")
-            .text(r".lnkish\ShellNew", "NullFile", "")
+            .text(".lnkish/ShellNew", "NullFile", "")
             .text("lnkish", "", "Per file")
-            .text(r"lnkish\DefaultIcon", "", "%1");
+            .text("lnkish/DefaultIcon", "", "%1");
         let icons: Vec<(String, Option<(PathBuf, i32)>)> = scan(&f)
             .types
             .into_iter()
@@ -642,14 +642,14 @@ mod tests {
         let mut f = Fake::default();
         f.text(".lnk", "", "lnkfile")
             .text(
-                r".lnk\ShellNew",
+                ".lnk/ShellNew",
                 "Handler",
                 "{ceefea1b-3e29-4ef1-b34c-fec79c4f70af}",
             )
-            .text(r".lnk\ShellNew", "ItemName", "@shell32.dll,-30397")
-            .text(r".lnk\ShellNew", "MenuText", "@shell32.dll,-30318")
-            .text(r".lnk\ShellNew", "NullFile", "")
-            .key(r".lnk\ShellNew\Config");
+            .text(".lnk/ShellNew", "ItemName", "@shell32.dll,-30397")
+            .text(".lnk/ShellNew", "MenuText", "@shell32.dll,-30318")
+            .text(".lnk/ShellNew", "NullFile", "")
+            .key(".lnk/ShellNew/Config");
         let shortcut = scan(&f).shortcut.expect("the shortcut");
         assert_eq!(shortcut.fill, NewFill::Command(LINK_WIZARD.into()));
         assert_eq!(shortcut.item_name.as_deref(), Some("New Shortcut"));

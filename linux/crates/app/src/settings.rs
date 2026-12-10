@@ -3458,7 +3458,7 @@ mod tests {
                 synced: true,
                 home: false,
                 page: Some(SessionPage::Recycle),
-                expanded: vec![vec!["src".to_owned(), r"src\app".to_owned()], Vec::new()],
+                expanded: vec![vec!["src".to_owned(), "src/app".to_owned()], Vec::new()],
                 other: serde_json::Map::new(),
             }],
             active: 0,

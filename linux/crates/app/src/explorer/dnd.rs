@@ -2587,7 +2587,7 @@ mod tests {
             "Build.BAT",
             "run.cmd",
             "Editor.lnk",
-            r"sub\tool.EXE",
+            "sub/tool.EXE",
         ] {
             assert!(runs_dropped_files(name), "{name}");
         }

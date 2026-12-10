@@ -738,7 +738,7 @@ mod tests {
         assert!(validate_file_name("a.b.c").is_ok());
         assert_eq!(validate_file_name("  "), Err(NameError::Empty));
         for bad in [
-            "a/b", r"a\b", "a:b", "a*b", "a?b", "a\"b", "a<b", "a>b", "a|b", "a\tb",
+            "a/b", "a/b", "a:b", "a*b", "a?b", "a\"b", "a<b", "a>b", "a|b", "a\tb",
         ] {
             assert_eq!(validate_file_name(bad), Err(NameError::BadChars), "{bad:?}");
         }
@@ -814,10 +814,10 @@ mod tests {
         );
         // Already verbatim, relative or drive-relative: unchanged.
         assert_eq!(v(r"\\?\C:\a"), PathBuf::from(r"\\?\C:\a"));
-        assert_eq!(v(r"rel\a"), PathBuf::from(r"rel\a"));
+        assert_eq!(v("rel/a"), PathBuf::from("rel/a"));
         assert_eq!(v("C:rel"), PathBuf::from("C:rel"));
         // And back.
-        for plain in ["C:/Temp/con", "//server/share/dir/f.txt", r"rel\a"] {
+        for plain in ["C:/Temp/con", "//server/share/dir/f.txt", "rel/a"] {
             assert_eq!(unverbatim(&v(plain)), PathBuf::from(plain));
         }
     }

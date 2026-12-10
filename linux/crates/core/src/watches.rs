@@ -390,7 +390,7 @@ mod tests {
             volume_key(Path::new("//NAS/Share/docs")).as_deref(),
             Some("//nas/share")
         );
-        assert_eq!(volume_key(Path::new(r"relative\path")), None);
+        assert_eq!(volume_key(Path::new("relative/path")), None);
     }
 
     #[test]

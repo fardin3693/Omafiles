@@ -1217,8 +1217,8 @@ mod tests {
         assert_eq!(reg.text(WIN_E_CMD, "DelegateExecute").as_deref(), Some(""));
         for (key, _, _) in reg.snapshot() {
             assert!(
-                key.starts_with(r"software\classes\folder")
-                    || key.starts_with(r"software\classes\clsid"),
+                key.starts_with("software/classes/folder")
+                    || key.starts_with("software/classes/clsid"),
                 "{key} is outside the Folder verbs and the Win+E class"
             );
             assert!(
@@ -1689,9 +1689,9 @@ mod tests {
         let keys: Vec<String> = reg.snapshot().into_iter().map(|(k, _, _)| k).collect();
         assert!(
             keys.iter()
-                .all(|k| k.starts_with(r"software\classes\folder"))
+                .all(|k| k.starts_with("software/classes/folder"))
         );
-        assert!(keys.contains(&r"software\classes\folder\shell\other\command".into()));
+        assert!(keys.contains(&"software/classes/folder/shell/other/command".into()));
         assert!(reg.text(OPEN_CMD, "DelegateExecute").is_none());
         assert!(reg.text(OPEN_CMD, "").is_none());
         // Nothing to do at all is fine too.

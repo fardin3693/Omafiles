@@ -494,7 +494,7 @@ mod tests {
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("workspaces.json");
         let mut split = tab(&["C:/left", "D:/right"]);
-        split.expanded = vec![vec!["src".into(), r"src\app".into()], Vec::new()];
+        split.expanded = vec![vec!["src".into(), "src/app".into()], Vec::new()];
         let mut w = Workspaces::default();
         w.save("Tree", vec![split.clone()], 0).unwrap();
         save(&path, w.list()).unwrap();

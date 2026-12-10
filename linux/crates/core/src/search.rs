@@ -1057,16 +1057,16 @@ mod tests {
         // A new query does not rewalk.
         let g = svc.set_query("notes", Clock::default());
         let r = settle(&rx, g);
-        assert_eq!(rels(&r), [r"docs\notes.md"]);
+        assert_eq!(rels(&r), ["docs/notes.md"]);
 
         // Name only: a file whose path happens to contain s-r-c does not count.
         let g = svc.set_query("src", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["src"]);
         // Path matching only with a separator.
-        let g = svc.set_query(r"src\exp", Clock::default());
+        let g = svc.set_query("src/exp", Clock::default());
         let mut found = rels(&settle(&rx, g));
         found.sort();
-        assert_eq!(found, [r"src\deep\explorer_test.rs", r"src\explorer.rs"]);
+        assert_eq!(found, ["src/deep/explorer_test.rs", "src/explorer.rs"]);
 
         // Blank query shows nothing.
         let g = svc.set_query("", Clock::default());
@@ -1124,7 +1124,7 @@ mod tests {
             query("validrive", NameMatch::Exact),
         );
         let r = settle(&rx, g);
-        assert_eq!(rels(&r), [r"tools\validrive.exe"]);
+        assert_eq!(rels(&r), ["tools/validrive.exe"]);
         assert_eq!((r.similar, r.matched), (0, 1));
         let listed = fs.read_dir_calls();
 
@@ -1132,25 +1132,25 @@ mod tests {
         let r = settle(&rx, g);
         assert_eq!(
             rels(&r),
-            [r"tools\validrive.exe", "vacation_list_drive.txt"]
+            ["tools/validrive.exe", "vacation_list_drive.txt"]
         );
         assert_eq!(r.similar, 1);
         // Back to exact.
         let g = svc.set_parsed(query("validrive", NameMatch::Exact));
-        assert_eq!(rels(&settle(&rx, g)), [r"tools\validrive.exe"]);
+        assert_eq!(rels(&settle(&rx, g)), ["tools/validrive.exe"]);
         assert_eq!(fs.read_dir_calls(), listed, "no rewalk");
 
         // Short terms are substrings for both: nothing similar. A path query matches the path.
         let g = svc.set_parsed(query("va", NameMatch::Similar));
         let r = settle(&rx, g);
         assert_eq!(r.similar, 0, "{:?}", rels(&r));
-        let g = svc.set_parsed(query(r"tls\valid", NameMatch::Exact));
+        let g = svc.set_parsed(query("tls/valid", NameMatch::Exact));
         assert!(settle(&rx, g).hits.is_empty());
-        let g = svc.set_parsed(query(r"tls\valid", NameMatch::Similar));
+        let g = svc.set_parsed(query("tls/valid", NameMatch::Similar));
         let r = settle(&rx, g);
         assert_eq!(
             (rels(&r), r.similar),
-            (vec![r"tools\validrive.exe".to_owned()], 1)
+            (vec!["tools/validrive.exe".to_owned()], 1)
         );
     }
 
@@ -1217,7 +1217,7 @@ mod tests {
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
         let g = svc.start(PathBuf::from("//nas/dad"), false, "plan", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), [r"docs\plan.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), ["docs/plan.txt"]);
         let g = svc.set_query("#snapshot", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["#snapshot"]);
         let g = svc.start(
@@ -1227,7 +1227,7 @@ mod tests {
             Clock::default(),
         );
         let r = settle(&rx, g);
-        assert_eq!((rels(&r), r.read), (vec![r"docs\plan.txt".to_owned()], 1));
+        assert_eq!((rels(&r), r.read), (vec!["docs/plan.txt".to_owned()], 1));
     }
 
     /// Below a folder an index covers, a search takes the items from the index: nothing is
@@ -1246,8 +1246,8 @@ mod tests {
         let items = || {
             vec![
                 ("docs", dir("docs")),
-                (r"docs\plan.txt", file("plan.txt")),
-                (r"docs\pic.jpg", file("pic.jpg")),
+                ("docs/plan.txt", file("plan.txt")),
+                ("docs/pic.jpg", file("pic.jpg")),
             ]
         };
         let asked = Arc::new(AtomicU32::new(0));
@@ -1262,7 +1262,7 @@ mod tests {
         let (sink, rx) = collect();
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
         let g = svc.start(PathBuf::from("//nas/s"), false, "plan", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), [r"docs\plan.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), ["docs/plan.txt"]);
         let g = svc.start(
             PathBuf::from("//nas/s"),
             false,
@@ -1270,11 +1270,11 @@ mod tests {
             Clock::default(),
         );
         let r = settle(&rx, g);
-        assert_eq!((rels(&r), r.read), (vec![r"docs\plan.txt".to_owned()], 1));
+        assert_eq!((rels(&r), r.read), (vec!["docs/plan.txt".to_owned()], 1));
         assert_eq!(fs.read_dir_calls(), 0, "the share was never listed");
 
         let g = svc.start(PathBuf::from("C:/local"), false, "plan", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), [r"docs\plan.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), ["docs/plan.txt"]);
         assert_eq!(fs.read_dir_calls(), 0, "the local folder was never listed");
         let asked_before = asked.load(Ordering::SeqCst);
         let g = svc.start(
@@ -1284,7 +1284,7 @@ mod tests {
             Clock::default(),
         );
         let r = settle(&rx, g);
-        assert_eq!((rels(&r), r.read), (vec![r"docs\plan.txt".to_owned()], 1));
+        assert_eq!((rels(&r), r.read), (vec!["docs/plan.txt".to_owned()], 1));
         assert_eq!(fs.read_dir_calls(), 0, "nor for a content search");
         assert!(asked.load(Ordering::SeqCst) > asked_before);
 
@@ -1306,7 +1306,7 @@ mod tests {
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
         let g = svc.start(PathBuf::from("C:/big"), false, "plan", Clock::default());
         let r = settle(&rx, g);
-        assert_eq!(sorted(&r), [r"a\plan-a.txt", "plan.txt"]);
+        assert_eq!(sorted(&r), ["a/plan-a.txt", "plan.txt"]);
         assert_eq!(asked.load(Ordering::SeqCst), 1);
         assert_eq!((fs.read_dir_calls(), r.scanned), (2, 3));
     }
@@ -1331,7 +1331,7 @@ mod tests {
         let g = svc.start(PathBuf::from("//nas/s"), false, "plan", Clock::default());
         assert_eq!(
             sorted(&settle(&rx, g)),
-            [r"node_modules\plan-lib.js", "plan.txt"]
+            ["node_modules/plan-lib.js", "plan.txt"]
         );
         assert_eq!(fs.read_dir_calls(), 1, "only the skipped folder is listed");
     }
@@ -1429,7 +1429,7 @@ mod tests {
             "type:folder",
             "file:",
             "ext:md",
-            r"docs\plan",
+            "docs/plan",
             "content:budget",
             "plan content:budget",
         ] {
@@ -1449,7 +1449,7 @@ mod tests {
                 );
                 let placeholder = shown(&from_index)
                     .into_iter()
-                    .find(|(rel, ..)| rel == r"docs\plan-cloud.txt");
+                    .find(|(rel, ..)| rel == "docs/plan-cloud.txt");
                 if query == "plan" {
                     assert!(
                         placeholder.as_ref().is_some_and(|(_, _, cloud, _)| *cloud),
@@ -1582,7 +1582,7 @@ mod tests {
         fs.release_all();
         let mut found = rels(&settle(&rx, g));
         found.sort();
-        assert_eq!(found, [r"a\one.txt", r"b\two.txt", r"slow\late.txt"]);
+        assert_eq!(found, ["a/one.txt", "b/two.txt", "slow/late.txt"]);
     }
 
     #[test]
@@ -1601,14 +1601,14 @@ mod tests {
             "cat type:image",
             Clock::default(),
         );
-        assert_eq!(rels(&settle(&rx, g)), [r"pics\cat.jpg"]);
+        assert_eq!(rels(&settle(&rx, g)), ["pics/cat.jpg"]);
         let walks = fs.read_dir_calls();
         // Filters alone list everything that passes them.
         let g = svc.set_query("type:image", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), [r"pics\cat.jpg"]);
+        assert_eq!(rels(&settle(&rx, g)), ["pics/cat.jpg"]);
         assert_eq!(fs.read_dir_calls(), walks, "same filters: no rewalk");
         let g = svc.set_query("cat ext:txt", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), [r"pics\cat.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), ["pics/cat.txt"]);
         assert!(fs.read_dir_calls() > walks, "new filters walk again");
     }
 
@@ -1648,14 +1648,14 @@ mod tests {
             found,
             [
                 ("b.txt".to_string(), "Invoice 42 due".to_string()),
-                (r"sub\deep.md".to_string(), "see INVOICE list".to_string()),
+                ("sub/deep.md".to_string(), "see INVOICE list".to_string()),
             ],
             "the big file and the cloud placeholder are never read"
         );
         assert_eq!(r.read, 3);
         // Name text narrows which files are opened.
         let g = svc.set_query("deep content:invoice", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), [r"sub\deep.md"]);
+        assert_eq!(rels(&settle(&rx, g)), ["sub/deep.md"]);
     }
 
     #[test]
@@ -1729,7 +1729,7 @@ mod tests {
         let g = svc.start(PathBuf::from("C:/r"), true, "keep", Clock::default());
         let mut found = rels(&settle(&rx, g));
         found.sort();
-        assert_eq!(found, ["keep.txt", r"secret\keep_hidden.txt"]);
+        assert_eq!(found, ["keep.txt", "secret/keep_hidden.txt"]);
     }
 
     /// Content search over a few hundred generated documents on disk, timed. Run with

@@ -1065,7 +1065,7 @@ mod tests {
             "C:/Users/me/AppData/Roaming",
             "C:/Users/Arke",
             r"Arke",
-            r"AppData\Arke",
+            "AppData/Arke",
             "C:/Users/me/AppData/Roaming/Arke/..",
             "C:/Users/me/AppData/Roaming/Arkey",
         ] {
@@ -1148,7 +1148,7 @@ mod tests {
             after_restore(Step::DeleteData(data.clone()), true),
             Step::DeleteData(data)
         );
-        assert!(label(&Step::KeepForRetry(settings.clone())).contains(r"Roaming\Arke"));
+        assert!(label(&Step::KeepForRetry(settings.clone())).contains("Roaming/Arke"));
         assert!(matches!(
             run_step(&Step::KeepForRetry(settings), Path::new("C:/x/arke.exe")),
             Outcome::Skipped(_)

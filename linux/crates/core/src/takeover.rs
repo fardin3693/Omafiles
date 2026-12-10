@@ -1182,7 +1182,7 @@ mod tests {
             "/idlist,:1234:5678",
             "/root,/idlist,:1234:5678",
             "docs",
-            r".\docs",
+            "./docs",
             "C:/Program Files",
             "C:/a,b",
             r#""C:\unclosed"#,
@@ -1205,7 +1205,7 @@ mod tests {
             r#""/select,C:\dir\x.txt""#,
             // Relative, drive-relative and UNC forms Arke can't name for certain.
             ".",
-            r"..\dir",
+            "../dir",
             "C:dir",
             "/dir",
             "//",

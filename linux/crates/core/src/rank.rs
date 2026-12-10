@@ -523,7 +523,7 @@ mod tests {
         assert!(frecent_hits(&snap, &q("ext:md"), false, 10, covers, stat).is_empty());
         // Folder part.
         assert_eq!(
-            frecent_hits(&snap, &q(r"me\notes"), false, 10, covers, stat).len(),
+            frecent_hits(&snap, &q("me/notes"), false, 10, covers, stat).len(),
             1
         );
     }

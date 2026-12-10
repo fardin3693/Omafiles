@@ -245,7 +245,7 @@ mod tests {
                     ("..", Node::file(b"x")),
                     ("", Node::file(b"x")),
                     ("a/b", Node::file(b"x")),
-                    (r"..\..\c", Node::file(b"x")),
+                    ("../../c", Node::file(b"x")),
                     ("d\0e", Node::file(b"x")),
                 ]),
             )]),

@@ -674,7 +674,7 @@ mod tests {
         assert!(scan.merges);
         assert_eq!(
             rels(&scan),
-            ["a.txt", r"Docs\pics", r"Docs\sub\deep.txt", "Report"]
+            ["a.txt", "Docs/pics", "Docs/sub/deep.txt", "Report"]
         );
         let replaceable: Vec<bool> = scan.conflicts.iter().map(|c| c.replaceable).collect();
         assert_eq!(replaceable, [true, false, true, false]);
@@ -786,7 +786,7 @@ mod tests {
         let fs = tree();
         let op = moving(&["C:/src/Docs"], "C:/dst");
         let scan = scanned(&fs, &op);
-        assert_eq!(rels(&scan), [r"Docs\pics", r"Docs\sub\deep.txt"]);
+        assert_eq!(rels(&scan), ["Docs/pics", "Docs/sub/deep.txt"]);
         let settled = settle(&scan, &[Choice::Skip, Choice::Replace]).unwrap();
         assert_eq!(
             settled.emptied,
@@ -883,7 +883,7 @@ mod tests {
         let op = moving(&["C:/src/Skill"], "C:/dst");
         let scan = scanned(&fs, &op);
         assert!(scan.merges);
-        assert_eq!(rels(&scan), [r"Skill\SKILL.md"]);
+        assert_eq!(rels(&scan), ["Skill/SKILL.md"]);
         assert!(scan.conflicts[0].replaceable);
         let settled = settle(&scan, &[Choice::Replace]).unwrap();
         assert_eq!(

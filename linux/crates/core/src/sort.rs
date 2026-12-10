@@ -1563,10 +1563,10 @@ mod tests {
     fn search_results_sort_by_each_column_and_keep_ties_in_relevance_order() {
         // In relevance order.
         let hits = vec![
-            hit(r"b\file10.txt", 5, Some(30)),
-            hit(r"a\file2.txt", 9, Some(10)),
+            hit("b/file10.txt", 5, Some(30)),
+            hit("a/file2.txt", 9, Some(10)),
             hit(r"file1.txt", 5, None),
-            hit(r"a\sub\x.txt", 1, Some(20)),
+            hit("a/sub/x.txt", 1, Some(20)),
         ];
         let by = |column, ascending| sort_search_hits(&hits, SearchSort { column, ascending });
         let name = by(SearchColumn::Name, true);
@@ -1574,22 +1574,22 @@ mod tests {
             rels(&name),
             [
                 r"file1.txt",
-                r"a\file2.txt",
-                r"b\file10.txt",
-                r"a\sub\x.txt"
+                "a/file2.txt",
+                "b/file10.txt",
+                "a/sub/x.txt"
             ]
         );
         let name = by(SearchColumn::Name, false);
-        assert_eq!(rels(&name)[0], r"a\sub\x.txt");
+        assert_eq!(rels(&name)[0], "a/sub/x.txt");
         // Files in no folder come first; "a" before "a\sub" before "b".
         let place = by(SearchColumn::Location, true);
         assert_eq!(
             rels(&place),
             [
                 r"file1.txt",
-                r"a\file2.txt",
-                r"a\sub\x.txt",
-                r"b\file10.txt"
+                "a/file2.txt",
+                "a/sub/x.txt",
+                "b/file10.txt"
             ]
         );
         // Unknown dates are the oldest.
@@ -1597,9 +1597,9 @@ mod tests {
         assert_eq!(
             rels(&date),
             [
-                r"b\file10.txt",
-                r"a\sub\x.txt",
-                r"a\file2.txt",
+                "b/file10.txt",
+                "a/sub/x.txt",
+                "a/file2.txt",
                 r"file1.txt"
             ]
         );
@@ -1608,20 +1608,20 @@ mod tests {
         assert_eq!(
             rels(&small),
             [
-                r"a\sub\x.txt",
-                r"b\file10.txt",
+                "a/sub/x.txt",
+                "b/file10.txt",
                 r"file1.txt",
-                r"a\file2.txt"
+                "a/file2.txt"
             ]
         );
         let big = by(SearchColumn::Size, false);
         assert_eq!(
             rels(&big),
             [
-                r"a\file2.txt",
-                r"b\file10.txt",
+                "a/file2.txt",
+                "b/file10.txt",
                 r"file1.txt",
-                r"a\sub\x.txt"
+                "a/sub/x.txt"
             ]
         );
     }

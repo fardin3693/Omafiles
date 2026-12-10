@@ -2064,8 +2064,8 @@ pub(crate) mod tests {
             listed,
             [
                 ("DCIM", true, None),
-                (r"DCIM\a.jpg", false, Some(10)),
-                (r"DCIM\b.jpg", false, Some(15)),
+                ("DCIM/a.jpg", false, Some(10)),
+                ("DCIM/b.jpg", false, Some(15)),
                 ("a.jpg", false, Some(10)),
             ]
         );

@@ -129,7 +129,7 @@ mod tests {
     fn relative_targets_resolve_from_the_link_folder() {
         let link = Path::new("C:/work/sub/link");
         assert_eq!(
-            resolve_target(link, Path::new(r"..\other\file.txt")),
+            resolve_target(link, Path::new("../other/file.txt")),
             PathBuf::from("C:/work/other/file.txt")
         );
         assert_eq!(

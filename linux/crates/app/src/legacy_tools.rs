@@ -426,7 +426,7 @@ mod tests {
             find_quicklook_with(sb.env(), none, |_| panic!("no shortcut yet")),
             None
         );
-        let exe = sb.file(r"D-Apps\QuickLook\QuickLook.exe");
+        let exe = sb.file("D-Apps/QuickLook/QuickLook.exe");
         let link = sb.file(r"roaming\Microsoft\Windows\Start Menu\Programs\QuickLook.lnk");
         let target = |l: &Path| (l == link).then(|| exe.clone());
         assert_eq!(
@@ -434,20 +434,20 @@ mod tests {
             Some(exe.clone())
         );
         // A shortcut to something else doesn't count.
-        let other = sb.file(r"D-Apps\Other\Other.exe");
+        let other = sb.file("D-Apps/Other/Other.exe");
         assert_eq!(
             find_quicklook_with(sb.env(), none, |_| Some(other.clone())),
             None
         );
         // The default folder comes first.
-        let default = sb.file(r"local\Programs\QuickLook\QuickLook.exe");
+        let default = sb.file("local/Programs/QuickLook/QuickLook.exe");
         assert_eq!(find_quicklook_with(sb.env(), none, target), Some(default));
     }
 
     #[test]
     fn quicklooks_setup_install_location_is_used() {
         let sb = Sandbox::new("arp");
-        let exe = sb.file(r"Tools\QuickLook\QuickLook.exe");
+        let exe = sb.file("Tools/QuickLook/QuickLook.exe");
         let dir = exe.parent().expect("dir").display().to_string();
         let no_link = |_: &Path| -> Option<PathBuf> { panic!("the uninstall entry was enough") };
         assert_eq!(
