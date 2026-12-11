@@ -41,8 +41,8 @@ The agent sandbox blocks `static.rust-lang.org` and `index.crates.io`, so it can
 Rust locally. Verification is done by **GitHub Actions**:
 
 ```bash
-git push origin arena/dd24b906-omafiles     # triggers .github/workflows/linux-migration.yml
-gh run watch   # or: gh run view --log-failed
+git push origin "$(git branch --show-current)"  # triggers .github/workflows/linux-migration.yml
+gh run watch   # or inspect the `failure report` check run
 ```
 
 CI runs `cargo check`, `cargo build -p arke-app` and the portable-crate tests on Ubuntu with

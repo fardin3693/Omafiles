@@ -1,63 +1,39 @@
 # Next agent prompt — continue the Arke → Linux (Omarchy) migration
 
-You are taking over an in-progress migration. Read this file first, then the
-instruction files it points to. Do not re-discover the project from scratch.
+## Your task
 
-## Your task this turn
+Make the Linux app test suite green, then continue M0. Portable tests were fixed in the
+preceding session and passed on the source commits; verify them on the current branch.
+The app suite ran for the first time and reported 188 failures. Do not start M0 until both
+suites pass. The detailed test names and ordered work list are in `NEXT.md` and
+`app-test-failures.md`.
 
-**Goal: make the `linux/` workspace's test suite green on CI, then start M0.**
+## Read in this order
 
-1. Get `test portable crates` to 0 failures (currently **26**, grouped with
-   per-group diagnoses in `linux/NEXT.md` — work them in that table's order).
-2. Then run/triage the **app tests** (they have never run yet — the step is
-   gated behind portable). Expect a fresh batch; same fix loop.
-3. When both are green, start **M0** per `linux/plan/01-m0.md`: drop
-   `ARKE_UNPORTED`, native-Linux `build.rs`, `sys.rs` (LANG/locale,
-   `/proc/mounts` roots), first `LinShell` 21 methods, log first removals.
-4. Update `linux/HISTORY.md` (append), `linux/CHANGELOG.md` (version-style
-   entries in **all three** changelogs or none), `linux/removed-features.md`,
-   and rewrite `linux/NEXT.md` for the agent after you.
+1. `AGENTS.md` — hard rules and scope.
+2. `NEXT.md` — current state and immediate work.
+3. `HISTORY.md` (latest entry) — what changed and what remains.
+4. `MIGRATION.md`, `plan/00-roadmap.md`, `plan/01-m0.md`, `README.md`.
 
-## Instruction files (read in this order)
+## Context
 
-| File | What it gives you |
-|------|-------------------|
-| `linux/AGENTS.md` | Hard rules: scope, `linux/`-only, UI frozen, doc line caps, safety/locale requirements |
-| `linux/NEXT.md` | Current state + the 26-failure group table + "rules learned the hard way" — your working list |
-| `linux/HISTORY.md` (last entries) | Root-cause categories, conversion/gating recipes, CI plumbing, past mistakes to not repeat |
-| `linux/MIGRATION.md` | Master plan: M0–M4 scope, port surface, what's skipped vs replaced |
-| `linux/plan/00-roadmap.md` | Milestone table with status column |
-| `linux/plan/01-m0.md` | M0 phase spec (entry/exit, work items) |
-| `linux/README.md` | Workspace layout and commands |
+Arke is a GPU-accelerated Windows file explorer (Rust + GPUI). `linux/` is the isolated
+Omarchy migration workspace; the repository root remains the Windows reference. Keep UI,
+UX, and locale keys frozen. Prefer Linux equivalents to removals. All migration work stays
+in `linux/`, except CI-only changes to `.github/workflows/linux-migration.yml`.
 
-## Project context (one paragraph)
+## Current branch and verification
 
-Arke is a GPU-accelerated **Windows** file explorer (Rust + GPUI, fork of
-Koimsurai/Arke v0.12.3, AGPL-3.0). The user wants it running on **Omarchy
-Linux**. All migration work happens in `linux/` (self-contained copy of the
-workspace); the repo root stays a pristine Windows reference. UI/UX is frozen;
-the inner core/platform layer is being replaced. Final acceptance is the
-user's test on real Omarchy hardware — build and test as close to Omarchy as
-possible in CI/sandbox along the way.
+Work only on `arena/a537230e-omafiles`; do not switch or push another branch. CI is the
+compiler because this sandbox has no Rust toolchain. Push this branch, check `gh run list
+--branch arena/a537230e-omafiles`, and read the `failure report` check run. The workflow
+runs portable tests, then app tests, with an optional app-test filter for diagnosis. Always
+finish with an unfiltered app suite. Never use `--workspace` or the `lint` alias.
 
-## How to verify (the sandbox has no Rust toolchain)
+## After both suites pass
 
-- GitHub Actions **is** the compiler: `git push origin arena/dd24b906-omafiles`
-  triggers `.github/workflows/linux-migration.yml` (path-filtered to
-  `linux/**`). Then `gh run watch <id>` / `gh run list`.
-- Read failures from the **failure report** check run (raw logs are
-  unreachable from the sandbox):
-  `gh api /repos/fardin3693/Omafiles/commits/<sha>/check-runs --jq
-  '.check_runs[] | select(.name=="failure report") | .output.summary'`
-- Green means: check portable ✓ check app ✓ build app ✓ test portable ✓
-  test app ✓. Never build/test with `--workspace` or the `lint` alias
-  (indexd is Windows-only).
-
-## State at handoff
-
-- Branch `arena/dd24b906-omafiles`, based on `fee31a86d3b8536dde133b3450a63165eec6b056` of `main`.
-- CI checks/builds green; **portable tests: 26 failures** (index 10,
-  service 5, search 5, index_service 3, types 2, highlight 1).
-- App tests not yet reached. M0 code work not started.
-- Nextest `profile.ci` + failure-report check run are the debug loop —
-  do not regress them.
+Follow `plan/01-m0.md`: make `build.rs` accept Linux without `ARKE_UNPORTED`, implement
+Linux locale and `/proc/mounts` roots in `sys`, and add the first `LinShell` implementation.
+Log real removals in `removed-features.md`, append to `HISTORY.md`, keep all three
+changelogs' version headings aligned if adding changelog entries, update the roadmap, and
+rewrite `NEXT.md` for the next handoff. Do not claim M0 done until CI is green.

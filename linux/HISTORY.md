@@ -125,3 +125,32 @@ a truncating write once emptied 20+ files (reverted `5817d33`), and `gate()`
 once emitted `#\[test\]` (fixed `ef8a5d8`) — both recipes now guard against it.
 **State: 26 failures** (index 10, service 5, search 5, index_service 3, types 2,
 highlight 1) with per-group next actions in `NEXT.md`.
+
+## 2026-12-11 — Portable fixes and first app-test triage — arena/a537230e
+
+**Did:**
+- Continued the 26-failure repair using Linux-native fake-path and index/tree fixture
+  corrections, exclusion/case behavior, service/network handling, and portable type and
+  highlighting expectations.
+- Improved Linux test infrastructure: CI now runs on `arena/*`, reports formatting
+  diagnostics, and supports an optional app-test filter while retaining a full default run.
+- Enabled previously gated app tests where their behavior is not Windows-only, and fixed
+  Unix-specific fake icon/share path assumptions and test formatting.
+- Rewrote `NEXT.md` and `next-agent-prompt.md` to hand off the newly exposed app-suite work.
+
+**Found:**
+- The source commits passed 590 portable tests in CI, but this branch still needs its own
+  verification run.
+- The first full app run (run `48728442440`, commit `0b90df4`) had 188 failures. Initial
+  diagnostics cluster around Windows drive/UNC paths used as fake Linux `PathBuf`s, Windows
+  case-insensitive identity, Windows command-pipe conventions, and NTFS/Recycle Bin tests.
+  A few failures also expose Linux-specific contracts such as `Path::is_absolute`.
+- No Linux native build, `sys`, or `LinShell` code has been started; no features were removed.
+
+**Decisions:**
+- Do not start M0 until both test suites pass, as required by the phase prompt.
+- Do not weaken Linux path semantics or add broad Windows-only test gates just to obtain a
+  green count. Prefer native Linux fixtures, real platform behavior, or narrow gates for
+  behavior with no Linux meaning.
+- No changelog entries yet: this session is test/CI groundwork, and version-style entries
+  must keep all three locale changelogs aligned. `removed-features.md` remains unchanged.
