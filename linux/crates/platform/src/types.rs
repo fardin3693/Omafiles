@@ -972,7 +972,7 @@ mod tests {
     /// duplicate, and a move into its own folder has nothing to do.
     #[test]
     fn an_unchecked_operation_lands_every_item_under_its_own_name() {
-        let op = copy(&["C:/s/a.txt", "C:/pf/b.txt"], "C:/PF");
+        let op = copy(&["C:/s/a.txt", "C:/PF/b.txt"], "C:/PF");
         assert_eq!(
             SettledOp::unchecked(op).items,
             [
