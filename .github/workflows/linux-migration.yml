@@ -148,8 +148,12 @@ jobs:
               [ -f "$f" ] && { echo; cat "$f"; }
             done
             echo; echo "## step log tails"
-            for f in /tmp/format.log /tmp/test-portable.log /tmp/test-app.log; do
-              [ -f "$f" ] && { echo "### $f"; tail -300 "$f"; }
+            if [ -f /tmp/format.log ]; then
+              echo "### /tmp/format.log"
+              cat /tmp/format.log
+            fi
+            for f in /tmp/test-portable.log /tmp/test-app.log; do
+              [ -f "$f" ] && { echo "### $f"; tail -60 "$f"; }
             done
           } > "$REPORT"
           # Keep under the 64 KB output.summary limit.
