@@ -648,6 +648,7 @@ fn ctrl_arrows_move_the_cursor_without_selecting(cx: &mut TestAppContext) {
 }
 
 /// The profile folder under This PC is named after the account, so it isn't a second "Home".
+#[cfg(windows)]
 #[test]
 fn profile_folder_is_named_after_the_account() {
     assert_eq!(
