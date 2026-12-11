@@ -304,10 +304,7 @@ fn a_folder_to_exclude_is_found_by_name(cx: &mut TestAppContext) {
     use crate::settings::SettingsStore;
     let fs = FakeFs::new();
     let dir = |name: &str| Entry::new(name, EntryKind::Dir, 0, None, 0);
-    fs.insert_dir(
-        "C:/",
-        vec![dir("Games"), dir("Work"), file("steam.txt", 1)],
-    );
+    fs.insert_dir("C:/", vec![dir("Games"), dir("Work"), file("steam.txt", 1)]);
     fs.insert_dir("C:/Games", vec![dir("steamapps")]);
     fs.insert_dir("C:/Games/steamapps", vec![dir("steamcache")]);
     fs.insert_dir("C:/Games/steamapps/steamcache", vec![]);
