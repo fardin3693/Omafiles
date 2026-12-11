@@ -177,10 +177,7 @@ fn images_arke_cant_decode_ask_windows(cx: &mut TestAppContext) {
     );
     fs.set_content("C:/pics824/huge.png", png_claiming(40_000, 40_000));
     for name in ["broken.png", "print.tif"] {
-        fs.set_content(
-            format!("C:/pics824/{name}"),
-            b"nothing Arke knows".to_vec(),
-        );
+        fs.set_content(format!("C:/pics824/{name}"), b"nothing Arke knows".to_vec());
     }
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), "C:/pics824");
@@ -1000,14 +997,8 @@ fn folders_show_the_pictures_they_hold(cx: &mut TestAppContext) {
 
     cx.simulate_keystrokes("ctrl-shift-2");
     let expected = vec![
-        (
-            PathBuf::from("C:/album324/Trip"),
-            MediaKind::FolderPictures,
-        ),
-        (
-            PathBuf::from("C:/album324/Tune"),
-            MediaKind::FolderPictures,
-        ),
+        (PathBuf::from("C:/album324/Trip"), MediaKind::FolderPictures),
+        (PathBuf::from("C:/album324/Tune"), MediaKind::FolderPictures),
     ];
     draw_until(cx, "the folders' pictures", |cx| {
         view.update(cx, |v, cx| v.media.read(cx).loaded()) == expected
@@ -1064,10 +1055,7 @@ fn folder_pictures_follow_the_thumbnail_setting_and_the_icon_size(cx: &mut TestA
     thumbnails(cx, false);
     cx.simulate_keystrokes("ctrl-shift-2");
     draw_frames(cx, 30);
-    assert!(
-        picture_reads("C:/gate324").is_empty(),
-        "thumbnails are off"
-    );
+    assert!(picture_reads("C:/gate324").is_empty(), "thumbnails are off");
 
     // Small icons first, then thumbnails on: a frame drawn at large icons with them on would read.
     cx.simulate_keystrokes("ctrl-shift-4");
