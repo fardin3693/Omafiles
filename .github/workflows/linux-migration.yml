@@ -64,7 +64,12 @@ jobs:
       # third_party GPUI copies) before saving, so GPUI would rebuild every run.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: format
-        run: cargo fmt --all --check
+        run: |
+          LOG=/tmp/format.log
+          cargo fmt --all --check >"$LOG" 2>&1 && exit 0
+          code=$?
+          cat "$LOG"
+          exit "$code"
       - name: check portable crates
         run: |
           LOG=/tmp/check-portable.log
@@ -143,8 +148,8 @@ jobs:
               [ -f "$f" ] && { echo; cat "$f"; }
             done
             echo; echo "## step log tails"
-            for f in /tmp/test-portable.log /tmp/test-app.log; do
-              [ -f "$f" ] && { echo "### $f"; tail -60 "$f"; }
+            for f in /tmp/format.log /tmp/test-portable.log /tmp/test-app.log; do
+              [ -f "$f" ] && { echo "### $f"; tail -300 "$f"; }
             done
           } > "$REPORT"
           # Keep under the 64 KB output.summary limit.
