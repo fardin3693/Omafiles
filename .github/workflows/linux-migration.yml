@@ -142,6 +142,7 @@ jobs:
           LOG=/tmp/test-app.log
           cargo nextest run --locked --profile ci -p arke-app >"$LOG" 2>&1 && exit 0
           code=$?
+          grep -m1 -B3 -A40 '^error' "$LOG" | head -4000 | sed 's/^/::error ::/' ; echo
           { echo "### app tests FAILED"; echo '```'; tail -300 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           python3 "$GITHUB_WORKSPACE/.github/scripts/linux-failure-report.py" \
             target/nextest/ci/junit.xml app /tmp/ann-app.txt /tmp/report-app.md
@@ -171,7 +172,10 @@ jobs:
               cat /tmp/format.log
             fi
             for f in /tmp/test-portable.log /tmp/test-app.log; do
-              [ -f "$f" ] && { echo "### $f"; tail -60 "$f"; }
+              if [ -f "$f" ]; then
+                echo "### $f"
+                grep -m1 -B4 -A40 '^error' "$f" || tail -60 "$f"
+              fi
             done
           } > "$REPORT"
           # Keep under the 64 KB output.summary limit.
