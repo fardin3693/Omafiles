@@ -6,7 +6,9 @@ name: linux-migration
 
 on:
   push:
-    branches: [arena/dd24b906-omafiles]
+    # Every agent session works on its own `arena/<id>-omafiles` branch; the paths filter
+    # below keeps this to migration work.
+    branches: ["arena/*"]
     paths:
       - "linux/crates/**"
       - "linux/tools/**"

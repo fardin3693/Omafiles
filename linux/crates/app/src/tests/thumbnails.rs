@@ -23,7 +23,9 @@ fn unknown_types_get_the_registered_icon(cx: &mut TestAppContext) {
     let dwg = (PathBuf::from("*.dwg"), MediaKind::SystemIcon);
     let exe = (PathBuf::from("C:/cad/app.exe"), MediaKind::SystemIcon);
     let deadline = Instant::now() + Duration::from_secs(20);
-    while loaded_media(&view, cx) != [exe.clone(), dwg.clone()] {
+    let mut expected = [exe, dwg];
+    expected.sort_by(|a, b| a.0.cmp(&b.0));
+    while loaded_media(&view, cx) != expected {
         assert!(Instant::now() < deadline, "{:?}", loaded_media(&view, cx));
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();

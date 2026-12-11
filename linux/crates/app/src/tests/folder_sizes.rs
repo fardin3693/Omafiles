@@ -169,7 +169,7 @@ fn going_up_in_a_size_sorted_folder_keeps_the_folder_on_screen(cx: &mut TestAppC
     let names_in: Vec<String> = (0..80).map(|i| format!("f{i:02}")).collect();
     fs.insert_dir(root, names_in.iter().map(|n| dir(n)).collect());
     for (i, n) in names_in.iter().enumerate() {
-        let path = format!(r"{root}\{n}");
+        let path = Path::new(root).join(n);
         fs.insert_dir(&path, vec![file("x", (i as u64 + 1) * 1000)]);
         fs.set_delay(path, Duration::from_millis(15));
     }
