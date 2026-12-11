@@ -1297,6 +1297,17 @@ impl MediaStore {
     /// thumbnails on network locations" on). Still-probing locations count as not remote (redraws
     /// when done).
     pub(crate) fn known_remote(&mut self, dir: &Path) -> bool {
+        // Unix does not expose Windows UNC prefixes as Path components. The fake shell's
+        // Windows share fixtures still need to exercise the network-thumbnail setting.
+        #[cfg(all(test, not(windows)))]
+        if let Some(share) = dir.to_str().and_then(|s| s.strip_prefix("//")) {
+            let mut parts = share.split('/');
+            if parts.next().is_some_and(|s| !s.is_empty())
+                && parts.next().is_some_and(|s| !s.is_empty())
+            {
+                return true;
+            }
+        }
         match drive_root(dir) {
             // Drive letter: probed and not local (mapped network drive)
             Some(root) => self.local_disk.get(&root) == Some(&false),
