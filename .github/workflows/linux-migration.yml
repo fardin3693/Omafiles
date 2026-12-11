@@ -6,7 +6,9 @@ name: linux-migration
 
 on:
   push:
-    branches: [arena/a07e12fd-omafiles]
+    # Every agent session works on its own `arena/<id>-omafiles` branch; the paths filter
+    # below keeps this to migration work.
+    branches: ["arena/*"]
     paths:
       - "linux/crates/**"
       - "linux/tools/**"
@@ -16,6 +18,12 @@ on:
       - "linux/rust-toolchain.toml"
       - ".github/workflows/linux-migration.yml"
   workflow_dispatch:
+    inputs:
+      app_test_filter:
+        description: "Optional nextest filter expression for app-test debugging; leave blank for the full suite."
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -63,6 +71,28 @@ jobs:
       # sccache keeps what rust-cache can't: rust-cache drops path dependencies (the
       # third_party GPUI copies) before saving, so GPUI would rebuild every run.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      # Check only Rust files changed from main; the Linux tree also has legacy copies that
+      # aren't formatted yet, and the migration should not churn unrelated files.
+      - name: format
+        run: |
+          LOG=/tmp/format.log
+          : > "$LOG"
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin main
+          base=$(git -C "$GITHUB_WORKSPACE" rev-parse FETCH_HEAD)
+          mapfile -d '' rust_files < <(
+            git -C "$GITHUB_WORKSPACE" diff --name-only -z "$base" "$GITHUB_SHA" -- 'linux/**/*.rs'
+          )
+          if ((${#rust_files[@]} == 0)); then
+            echo "No changed Rust files."
+            exit 0
+          fi
+          code=0
+          (
+            cd "$GITHUB_WORKSPACE"
+            rustfmt --check --edition 2024 --config-path "$GITHUB_WORKSPACE/linux/rustfmt.toml" --config skip_children=true "${rust_files[@]}"
+          ) >"$LOG" 2>&1 || code=$?
+          cat "$LOG"
+          exit "$code"
       - name: check portable crates
         run: |
           LOG=/tmp/check-portable.log
@@ -116,10 +146,18 @@ jobs:
       - name: app tests (fakes + source checks)
         env:
           ARKE_UNPORTED: "1"
+          APP_TEST_FILTER: ${{ inputs.app_test_filter }}
         run: |
           LOG=/tmp/test-app.log
-          cargo nextest run --locked --profile ci -p arke-app >"$LOG" 2>&1 && exit 0
-          code=$?
+          if [[ -n "$APP_TEST_FILTER" ]]; then
+            echo "Debug filter (manual runs only): $APP_TEST_FILTER"
+            cargo nextest run --locked --profile ci -p arke-app -E "$APP_TEST_FILTER" >"$LOG" 2>&1 && exit 0
+            code=$?
+          else
+            cargo nextest run --locked --profile ci -p arke-app >"$LOG" 2>&1 && exit 0
+            code=$?
+          fi
+          grep -m1 -B3 -A40 '^error' "$LOG" | head -4000 | sed 's/^/::error ::/' ; echo
           { echo "### app tests FAILED"; echo '```'; tail -300 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           python3 "$GITHUB_WORKSPACE/.github/scripts/linux-failure-report.py" \
             target/nextest/ci/junit.xml app /tmp/ann-app.txt /tmp/report-app.md
@@ -141,8 +179,18 @@ jobs:
               [ -f "$f" ] && { echo; cat "$f"; }
             done
             echo; echo "## step log tails"
+            for f in /tmp/check-portable.log /tmp/check-app.log /tmp/build-app.log; do
+              [ -f "$f" ] && { echo "### $f"; tail -120 "$f"; }
+            done
+            if [ -f /tmp/format.log ]; then
+              echo "### /tmp/format.log"
+              cat /tmp/format.log
+            fi
             for f in /tmp/test-portable.log /tmp/test-app.log; do
-              [ -f "$f" ] && { echo "### $f"; tail -60 "$f"; }
+              if [ -f "$f" ]; then
+                echo "### $f"
+                grep -m1 -B4 -A40 '^error' "$f" || tail -60 "$f"
+              fi
             done
           } > "$REPORT"
           # Keep under the 64 KB output.summary limit.

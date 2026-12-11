@@ -148,13 +148,13 @@ impl Below {
         let mut removed: HashSet<String> = HashSet::new();
         for (path, (seen, _)) in &overlay.added {
             if let Some(rel) = rel_components(path, dir).filter(|r| !r.is_empty()) {
-                let rel = rel.join("\\");
+                let rel = rel.join(std::path::MAIN_SEPARATOR_STR);
                 added.insert(rel.to_lowercase(), (rel, *seen));
             }
         }
         for path in overlay.removed.keys() {
             if let Some(rel) = rel_components(path, dir) {
-                removed.insert(rel.join("\\").to_lowercase());
+                removed.insert(rel.join(std::path::MAIN_SEPARATOR_STR).to_lowercase());
             }
         }
         let track_hidden = !show_hidden && !added.is_empty();
@@ -184,7 +184,7 @@ impl Below {
         rel.clear();
         if !parent_rel.is_empty() {
             rel.push_str(parent_rel);
-            rel.push('\\');
+            rel.push(std::path::MAIN_SEPARATOR);
         }
         rel.push_str(name);
         // Lowercase only when there are changes to look up (a path per item otherwise).
@@ -326,9 +326,9 @@ impl Index {
 
     /// Everything the index has below `dir`, at any depth, with `overlay`'s changes applied, handed
     /// to `found` one item at a time as they are found (nothing is collected first): each item's
-    /// path relative to `dir` and an entry like a listing gives (attributes: the ones the
-    /// Attributes column shows, and whether a file is a cloud placeholder). Without
-    /// `show_hidden`, hidden items and everything inside hidden folders are left out, as a walk
+    /// path relative to `dir` (with native separators), and an entry like a listing gives the
+    /// attributes the Attributes column shows and whether a file is a cloud placeholder. Hidden
+    /// items and everything inside hidden folders are left out unless `show_hidden`, as a walk
     /// leaves them. Folders below that the index doesn't enter are listed in
     /// [`IndexedTree::unindexed`]. `None` when the index doesn't have `dir`'s contents (not under
     /// a root, a folder it doesn't enter, gone since the build), before anything is handed over;

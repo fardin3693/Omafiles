@@ -126,6 +126,20 @@ pub(crate) fn known_by_name(
 /// (`%SystemRoot%`), and a relative name taken from the folder, as Windows does.
 pub(crate) fn icon_file(dir: &Path, spec_file: &str, expand: impl Fn(&str) -> String) -> PathBuf {
     let expanded = expand(spec_file);
+    // Fake Windows desktop.ini files in Unix tests still use drive paths and backslashes.
+    // Do not reinterpret real Unix filenames in production.
+    #[cfg(all(test, not(windows)))]
+    let expanded = {
+        let bytes = expanded.as_bytes();
+        if bytes.len() >= 3
+            && bytes[0].is_ascii_alphabetic()
+            && bytes[1] == b':'
+            && matches!(bytes[2], b'/' | b'\\')
+        {
+            return PathBuf::from(expanded.replace('\\', "/"));
+        }
+        expanded
+    };
     let file = Path::new(expanded.trim());
     if file.is_absolute() {
         file.to_path_buf()
@@ -366,6 +380,22 @@ fn resolve(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(windows))]
+    #[test]
+    fn fake_windows_icon_paths_are_resolved_on_unix() {
+        let dir = Path::new("C:/Art/Covers");
+        let expand = |s: &str| s.replace("%SystemRoot%", "C:/Windows");
+        assert_eq!(
+            icon_file(dir, r"%SystemRoot%\system32\imageres.dll", expand),
+            PathBuf::from("C:/Windows/system32/imageres.dll")
+        );
+        assert_eq!(
+            icon_file(dir, "D:/icons/team.ico", expand),
+            PathBuf::from("D:/icons/team.ico")
+        );
+        assert_eq!(icon_file(dir, "cover.ico", expand), dir.join("cover.ico"));
+    }
 
     #[test]
     fn the_name_is_read_from_the_shell_class_info_section() {

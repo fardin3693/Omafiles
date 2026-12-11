@@ -41,10 +41,12 @@ The agent sandbox blocks `static.rust-lang.org` and `index.crates.io`, so it can
 Rust locally. Verification is done by **GitHub Actions**:
 
 ```bash
-git push origin arena/a07e12fd-omafiles     # triggers .github/workflows/linux-migration.yml
-gh run watch   # or: gh run view --log-failed
+git push origin "$(git branch --show-current)"  # triggers .github/workflows/linux-migration.yml
+gh run watch   # or inspect the `failure report` check run
 ```
 
-CI runs `cargo check`, `cargo build -p arke-app` and the portable-crate tests on Ubuntu with
-`ARKE_UNPORTED=1`. A phase is done only when its run is green. Final acceptance is tested by
-the user on a real Omarchy device (`HISTORY.md` records the feedback).
+CI runs formatting, portable/app checks, `cargo build -p arke-app`, portable-crate tests,
+and the full app test suite on Ubuntu with `ARKE_UNPORTED=1` until M0. An optional app-test
+filter is only for debugging; a phase is done only when the unfiltered run is green.
+Final acceptance is tested by the user on a real Omarchy device (`HISTORY.md` records
+feedback).

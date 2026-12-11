@@ -970,7 +970,7 @@ mod tests {
         );
     }
 
-    /// Test probe: paths starting with `\\` are network locations; the test decides reachability.
+    /// Test probe: paths starting with `//` are network locations; the test decides reachability.
     /// The shares answer is the share list or a Windows error code; so is the answer to
     /// reconnecting a mapped drive (`None`: nothing to reconnect), kept with the paths asked.
     struct FakeProbe(

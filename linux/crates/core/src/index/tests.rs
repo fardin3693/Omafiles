@@ -86,6 +86,11 @@ fn paths(hits: &[IndexHit]) -> Vec<String> {
     hits.iter().map(|h| h.path.display().to_string()).collect()
 }
 
+/// Joins relative components the same way the host filesystem does.
+fn relative(parts: &[&str]) -> String {
+    parts.join(std::path::MAIN_SEPARATOR_STR)
+}
+
 fn all_paths(index: &Index) -> Vec<String> {
     let mut out: Vec<String> = (0..index.len())
         .map(|i| index.path_of(i as u32).display().to_string())

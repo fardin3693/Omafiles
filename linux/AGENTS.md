@@ -46,8 +46,8 @@ project's memory. Obey them.
 ## Verification loop (every task)
 
 ```bash
-git push origin arena/a07e12fd-omafiles    # triggers linux-migration.yml
-gh run watch                                # wait; on failure: gh run view --log-failed
+git push origin "$(git branch --show-current)"  # current Arena branch only
+gh run watch                                     # wait; inspect the failure report on red
 ```
 
 The sandbox cannot compile Rust (network allowlist blocks rust-lang.org and crates.io) —

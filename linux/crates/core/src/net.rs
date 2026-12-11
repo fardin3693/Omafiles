@@ -9,7 +9,9 @@
 
 use std::io;
 use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
-use std::path::{Component, Path, PathBuf, Prefix};
+#[cfg(windows)]
+use std::path::{Component, Prefix};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use rust_i18n::t;
@@ -95,28 +97,66 @@ const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
 /// Hidden attribute bit.
 const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
 
-/// The server of a bare server path, `\\server` or `\\server\` (no share). `None` for anything
-/// else, including device paths (`\\?\`, `\\.\`). String handling only.
-pub fn bare_server(path: &Path) -> Option<&str> {
-    let rest = path.to_str()?.strip_prefix(r"\\")?;
-    let server = rest.strip_suffix('\\').unwrap_or(rest);
-    let valid =
-        !server.is_empty() && !server.contains(['\\', '/']) && server != "?" && server != ".";
-    valid.then_some(server)
+/// Takes a slash or backslash UNC prefix off `path`, including the verbatim `\\?\UNC\` form.
+/// Device paths (`\\?\C:` and `\\.\`) aren't network locations.
+fn unc_rest(path: &Path) -> Option<&str> {
+    fn strip_prefix_ascii_case_insensitive<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
+        text.get(..prefix.len())
+            .filter(|head| head.eq_ignore_ascii_case(prefix))
+            .map(|_| &text[prefix.len()..])
+    }
+
+    let text = path.to_str()?;
+    let rest = strip_prefix_ascii_case_insensitive(text, r"\\?\UNC\")
+        .or_else(|| strip_prefix_ascii_case_insensitive(text, "//?/UNC/"))
+        .or_else(|| text.strip_prefix(r"\\"))
+        .or_else(|| text.strip_prefix("//"))?;
+    if rest.starts_with('/') || rest.starts_with('\\') {
+        return None;
+    }
+    let server = rest.split(['/', '\\']).next()?;
+    (!server.is_empty() && server != "?" && server != ".").then_some(rest)
 }
 
-/// `\\server\share` itself (with or without the trailing backslash), not a folder inside it.
+/// Whether `path` is a UNC path: `\\server\share` on Windows or `//server/share` on Unix.
+/// Verbatim UNC paths count; device paths and local paths do not.
+pub fn is_unc(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        matches!(
+            path.components().next(),
+            Some(Component::Prefix(prefix))
+                if matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
+        )
+    }
+    #[cfg(not(windows))]
+    {
+        unc_rest(path).is_some()
+    }
+}
+
+/// The server of a bare server path, `\\server` or `//server` (no share). `None` for anything
+/// else, including device paths. String handling only.
+pub fn bare_server(path: &Path) -> Option<&str> {
+    let rest = unc_rest(path)?;
+    let server = rest
+        .strip_suffix('/')
+        .or_else(|| rest.strip_suffix('\\'))
+        .unwrap_or(rest);
+    (!server.is_empty() && !server.contains(['\\', '/'])).then_some(server)
+}
+
+/// `\\server\share` itself (with or without the trailing separator), not a folder inside it.
 pub fn is_share_root(path: &Path) -> bool {
-    let mut components = path.components();
-    let unc = matches!(
-        components.next(),
-        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::UNC(..))
-    );
-    unc && components.all(|c| c == Component::RootDir)
+    let Some(rest) = unc_rest(path) else {
+        return false;
+    };
+    let mut parts = rest.split(['/', '\\']).filter(|part| !part.is_empty());
+    parts.next().is_some() && parts.next().is_some() && parts.next().is_none()
 }
 
 /// The server of a bare server path whose shares can be listed with `NetShareEnum`: not WSL
-/// (Windows lists its distros like a folder) and not WebDAV (`server@SSL`).
+/// (which lists its distros like a folder) and not WebDAV (`server@SSL`).
 pub fn share_server(path: &Path) -> Option<&str> {
     let server = bare_server(path)?;
     let lower = server.to_ascii_lowercase();
@@ -124,21 +164,15 @@ pub fn share_server(path: &Path) -> Option<&str> {
     (!listed_as_folder).then_some(server)
 }
 
-/// Whether `path` is inside a WSL distro (`\\wsl$\<distro>\...` or `\\wsl.localhost\<distro>\...`).
-/// The 9P share behind it sends no change notifications, so a view of it learns about changes
-/// only by listing again. String handling only.
+/// Whether `path` is inside a WSL distro (`\\wsl$\<distro>\...` or
+/// `\\wsl.localhost\<distro>\...`). The 9P share behind it sends no change notifications, so a
+/// view of it learns about changes only by listing again. String handling only.
 pub fn is_wsl(path: &Path) -> bool {
-    let Some(text) = path.to_str() else {
-        return false;
-    };
-    let rest = text
-        .strip_prefix(r"\\?\UNC\")
-        .or_else(|| text.strip_prefix(r"\\"));
-    let Some(rest) = rest else {
-        return false;
-    };
-    let server = rest.split(['\\', '/']).next().unwrap_or_default();
-    server.eq_ignore_ascii_case("wsl$") || server.eq_ignore_ascii_case("wsl.localhost")
+    unc_rest(path)
+        .and_then(|rest| rest.split(['\\', '/']).next())
+        .is_some_and(|server| {
+            server.eq_ignore_ascii_case("wsl$") || server.eq_ignore_ascii_case("wsl.localhost")
+        })
 }
 
 /// The shares of a server shown as folders, like Explorer: disk shares only (no printers, IPC or
@@ -200,20 +234,10 @@ impl LocationError {
     }
 }
 
-/// Server name of `\\server\share\...` (or a bare `\\server`). WSL, WebDAV and local paths are not
-/// SMB servers and are not probed.
+/// Server name of `\\server\share\...` or `//server/share/...` (or a bare server).
+/// WSL, WebDAV and local paths are not SMB servers and are not probed.
 pub fn server_of(unc: &Path) -> Option<String> {
-    let server = if let Some(server) = bare_server(unc) {
-        server
-    } else {
-        let Some(Component::Prefix(prefix)) = unc.components().next() else {
-            return None;
-        };
-        match prefix.kind() {
-            Prefix::UNC(server, _) | Prefix::VerbatimUNC(server, _) => server.to_str()?,
-            _ => return None,
-        }
-    };
+    let server = unc_rest(unc)?.split(['/', '\\']).next()?;
     let lower = server.to_ascii_lowercase();
     let special = [
         "wsl$",
@@ -227,24 +251,20 @@ pub fn server_of(unc: &Path) -> Option<String> {
     if special.contains(&lower.as_str()) || lower.contains('@') || lower.is_empty() {
         return None;
     }
-    Some(server.to_string())
+    Some(server.to_owned())
 }
 
-/// `\\server\share\a\b` -> `\\server\share` (sign-in targets the share itself).
+/// `\\server\share\a\b` or `//server/share/a/b` -> the share root (sign-in targets it).
 pub fn share_root(unc: &Path) -> Option<PathBuf> {
-    let Some(Component::Prefix(prefix)) = unc.components().next() else {
-        return None;
-    };
-    match prefix.kind() {
-        Prefix::UNC(server, share) => {
-            let mut s = std::ffi::OsString::from(r"\\");
-            s.push(server);
-            s.push(r"\");
-            s.push(share);
-            Some(PathBuf::from(s))
-        }
-        _ => None,
-    }
+    let mut parts = unc_rest(unc)?
+        .split(['/', '\\'])
+        .filter(|part| !part.is_empty());
+    let server = parts.next()?;
+    let share = parts.next()?;
+    let separator = std::path::MAIN_SEPARATOR;
+    Some(PathBuf::from(format!(
+        "{separator}{separator}{server}{separator}{share}"
+    )))
 }
 
 /// Tries the SMB port on `server`. Name resolution gets at most `resolve_budget`, each
@@ -405,6 +425,33 @@ pub fn describe_reach(reach: Reach, server: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn unc_paths_are_parsed_with_either_separator() {
+        for path in [
+            Path::new("//nas/share/docs"),
+            Path::new(r"\\nas\share\docs"),
+        ] {
+            assert!(is_unc(path));
+            assert_eq!(server_of(path), Some("nas".into()));
+        }
+        assert_eq!(bare_server(Path::new("//nas/")), Some("nas"));
+        assert!(is_share_root(Path::new("//nas/share/")));
+        assert!(!is_share_root(Path::new("//nas/share/docs")));
+        assert_eq!(
+            share_root(Path::new("//nas/share/docs/file.txt")),
+            Some(PathBuf::from(format!(
+                "{}{}nas{}share",
+                std::path::MAIN_SEPARATOR,
+                std::path::MAIN_SEPARATOR,
+                std::path::MAIN_SEPARATOR
+            )))
+        );
+        assert!(!is_unc(Path::new("//?/C:/Windows")));
+        assert_eq!(server_of(Path::new("//wsl.localhost/Ubuntu")), None);
+        assert!(is_wsl(Path::new("//wsl.localhost/Ubuntu/home")));
+        assert!(!is_wsl(Path::new("//nas/share/wsl$")));
+    }
+
     /// Windows: `\\wsl$` path form.
     #[cfg(windows)]
     #[test]
@@ -432,10 +479,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn finds_the_server_of_unc_paths() {
-        assert_eq!(
-            server_of(Path::new("//nas/share/docs")),
-            Some("nas".into())
-        );
+        assert_eq!(server_of(Path::new("//nas/share/docs")), Some("nas".into()));
         assert_eq!(
             server_of(Path::new("//10.0.0.5/x")),
             Some("10.0.0.5".into())

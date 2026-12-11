@@ -198,8 +198,7 @@ pub fn is_network_path(path: &Path) -> bool {
     }
     #[cfg(not(windows))]
     {
-        let _ = path;
-        false
+        crate::net::is_unc(path)
     }
 }
 
@@ -608,6 +607,19 @@ mod tests {
             }
         }
         drop(watch);
+    }
+}
+
+#[cfg(all(test, not(windows)))]
+mod network_path_tests {
+    use super::*;
+
+    #[test]
+    fn unix_network_paths_recognise_unc_separators() {
+        assert!(is_network_path(Path::new("//nas/share")));
+        assert!(is_network_path(Path::new(r"\\nas\share")));
+        assert!(!is_network_path(Path::new("/mnt/share")));
+        assert!(!is_network_path(Path::new("sftp://host/share")));
     }
 }
 
