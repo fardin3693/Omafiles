@@ -581,7 +581,10 @@ fn drive_root(path: &Path) -> Option<PathBuf> {
         {
             return None;
         }
-        Some(PathBuf::from(format!("{}:/", char::from(bytes[0].to_ascii_uppercase()))))
+        Some(PathBuf::from(format!(
+            "{}:/",
+            char::from(bytes[0].to_ascii_uppercase())
+        )))
     }
 }
 
