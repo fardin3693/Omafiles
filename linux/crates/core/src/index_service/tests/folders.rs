@@ -127,7 +127,10 @@ fn a_search_below_a_local_drive_takes_the_index() {
         found
     };
     let all = [
-        PathBuf::from("docs").join("plan-b.txt").to_string_lossy().into_owned(),
+        PathBuf::from("docs")
+            .join("plan-b.txt")
+            .to_string_lossy()
+            .into_owned(),
         PathBuf::from("node_modules")
             .join("plan-lib.js")
             .to_string_lossy()
@@ -294,10 +297,7 @@ fn usage_below_walks_skipped_folders_together_and_reports() {
     );
     fs.insert_dir("C:/proj/target", vec![file("a.o", 1000), folder("deep")]);
     fs.insert_dir("C:/proj/target/deep", vec![file("b.o", 200)]);
-    fs.insert_dir(
-        "C:/proj/sub",
-        vec![file("s.rs", 5), folder("node_modules")],
-    );
+    fs.insert_dir("C:/proj/sub", vec![file("s.rs", 5), folder("node_modules")]);
     fs.insert_dir("C:/proj/sub/node_modules", vec![file("x.js", 30)]);
     fs.insert_dir("C:/docs", vec![file("a.pdf", 50)]);
     fs.set_delay("C:/proj/target", Duration::from_millis(350));
@@ -380,10 +380,7 @@ fn skipped_build_folders_count_from_the_listing_and_follow_changes() {
     );
     fs.insert_dir("C:/proj/target", vec![file("a.o", 1000), folder("deep")]);
     fs.insert_dir("C:/proj/target/deep", vec![file("b.o", 200)]);
-    fs.insert_dir(
-        "C:/proj/sub",
-        vec![file("s.rs", 5), folder("node_modules")],
-    );
+    fs.insert_dir("C:/proj/sub", vec![file("s.rs", 5), folder("node_modules")]);
     fs.insert_dir("C:/proj/sub/node_modules", vec![file("x.js", 30)]);
     fs.insert_dir("C:/docs", vec![file("a.pdf", 50)]);
     let journal = FakeJournal::new(3);

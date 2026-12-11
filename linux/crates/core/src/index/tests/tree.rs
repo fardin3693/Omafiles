@@ -274,14 +274,8 @@ fn items_under_through_the_table_equals_the_full_pass() {
                 ),
                 1 => {
                     let new_dir = PathBuf::from(d).join(format!("nd{k}"));
-                    overlay.record(
-                        new_dir.clone(),
-                        Some(seen_as(true, k % 2 == 0, 0)),
-                    );
-                    overlay.record(
-                        new_dir.join("in.txt"),
-                        Some(seen_as(false, false, 1)),
-                    );
+                    overlay.record(new_dir.clone(), Some(seen_as(true, k % 2 == 0, 0)));
+                    overlay.record(new_dir.join("in.txt"), Some(seen_as(false, false, 1)));
                 }
                 2 if !files.is_empty() => {
                     let f = &files[next(files.len())];
@@ -504,27 +498,15 @@ fn nested_fresh_items_respect_hidden_and_removed_ancestors() {
     let mut overlay = Overlay::default();
     overlay.record(root.join("incoming"), Some(seen(true, false)));
     overlay.record(root.join("incoming/sub"), Some(seen(true, false)));
-    overlay.record(
-        root.join("incoming/sub/file.txt"),
-        Some(seen(false, false)),
-    );
+    overlay.record(root.join("incoming/sub/file.txt"), Some(seen(false, false)));
     overlay.record(root.join(".hidden"), Some(seen(true, true)));
-    overlay.record(
-        root.join(".hidden/private.txt"),
-        Some(seen(false, false)),
-    );
+    overlay.record(root.join(".hidden/private.txt"), Some(seen(false, false)));
     overlay.record(root.join("gone"), None);
     overlay.record(root.join("gone/lost.txt"), Some(seen(false, false)));
 
     let names = |show_hidden| {
-        let (items, unindexed) = collect_under(
-            &index,
-            root,
-            &overlay,
-            show_hidden,
-            &AtomicBool::new(false),
-        )
-        .unwrap();
+        let (items, unindexed) =
+            collect_under(&index, root, &overlay, show_hidden, &AtomicBool::new(false)).unwrap();
         assert!(unindexed.is_empty());
         let mut items: Vec<_> = items
             .into_iter()
@@ -552,11 +534,7 @@ fn nested_fresh_items_respect_hidden_and_removed_ancestors() {
     assert_eq!(
         names(true),
         [
-            (
-                relative(&[".hidden"]),
-                ".hidden".to_owned(),
-                EntryKind::Dir,
-            ),
+            (relative(&[".hidden"]), ".hidden".to_owned(), EntryKind::Dir,),
             (
                 relative(&[".hidden", "private.txt"]),
                 "private.txt".to_owned(),

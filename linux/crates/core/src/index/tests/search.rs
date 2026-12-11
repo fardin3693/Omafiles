@@ -121,11 +121,7 @@ fn chinese_names_are_found_by_pinyin() {
                 "C:/docs/报告.docx"
             ]
         );
-        assert_eq!(
-            paths(&hits)[0],
-            "C:/docs/bg.png",
-            "the name as typed first"
-        );
+        assert_eq!(paths(&hits)[0], "C:/docs/bg.png", "the name as typed first");
         let report = hits.iter().find(|h| h.path.ends_with("报告.docx")).unwrap();
         assert_eq!(report.highlights, vec![0..6], "报告 highlighted");
         assert_eq!(

@@ -148,10 +148,7 @@ fn skips_build_folders_when_asked() {
     hits.sort();
     assert_eq!(
         hits,
-        [
-            "C:/photos/target/trip-report.jpg",
-            "C:/proj/main-report.rs"
-        ]
+        ["C:/photos/target/trip-report.jpg", "C:/proj/main-report.rs"]
     );
     assert_eq!(found(&svc, "node_modules"), ["C:/proj/node_modules"]);
 
@@ -394,10 +391,7 @@ fn rebuilds_say_why() {
         for i in 0..=OVERLAY_MAX {
             let name = format!("note-{i}.txt");
             fs.add_file(me, &name, 1);
-            fs.emit(
-                Path::new("C:/"),
-                &WatchEvent::Changed(vec![me.join(&name)]),
-            );
+            fs.emit(Path::new("C:/"), &WatchEvent::Changed(vec![me.join(&name)]));
             wait("change recorded", || {
                 svc.merges() > 0 || found(&svc, &format!("note-{i}.txt")).len() == 1
             });

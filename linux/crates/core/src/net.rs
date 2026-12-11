@@ -9,9 +9,9 @@
 
 use std::io;
 use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
-use std::path::{Path, PathBuf};
 #[cfg(windows)]
 use std::path::{Component, Prefix};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use rust_i18n::t;
@@ -148,7 +148,9 @@ pub fn bare_server(path: &Path) -> Option<&str> {
 
 /// `\\server\share` itself (with or without the trailing separator), not a folder inside it.
 pub fn is_share_root(path: &Path) -> bool {
-    let mut parts = unc_rest(path)?.split(['/', '\\']).filter(|part| !part.is_empty());
+    let mut parts = unc_rest(path)?
+        .split(['/', '\\'])
+        .filter(|part| !part.is_empty());
     parts.next()?;
     parts.next()?;
     parts.next().is_none()
@@ -255,11 +257,15 @@ pub fn server_of(unc: &Path) -> Option<String> {
 
 /// `\\server\share\a\b` or `//server/share/a/b` -> the share root (sign-in targets it).
 pub fn share_root(unc: &Path) -> Option<PathBuf> {
-    let mut parts = unc_rest(unc)?.split(['/', '\\']).filter(|part| !part.is_empty());
+    let mut parts = unc_rest(unc)?
+        .split(['/', '\\'])
+        .filter(|part| !part.is_empty());
     let server = parts.next()?;
     let share = parts.next()?;
     let separator = std::path::MAIN_SEPARATOR;
-    Some(PathBuf::from(format!("{separator}{separator}{server}{separator}{share}")))
+    Some(PathBuf::from(format!(
+        "{separator}{separator}{server}{separator}{share}"
+    )))
 }
 
 /// Tries the SMB port on `server`. Name resolution gets at most `resolve_budget`, each
@@ -422,7 +428,10 @@ mod tests {
 
     #[test]
     fn unc_paths_are_parsed_with_either_separator() {
-        for path in [Path::new("//nas/share/docs"), Path::new(r"\\nas\share\docs")] {
+        for path in [
+            Path::new("//nas/share/docs"),
+            Path::new(r"\\nas\share\docs"),
+        ] {
             assert!(is_unc(path));
             assert_eq!(server_of(path), Some("nas".into()));
         }
@@ -471,10 +480,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn finds_the_server_of_unc_paths() {
-        assert_eq!(
-            server_of(Path::new("//nas/share/docs")),
-            Some("nas".into())
-        );
+        assert_eq!(server_of(Path::new("//nas/share/docs")), Some("nas".into()));
         assert_eq!(
             server_of(Path::new("//10.0.0.5/x")),
             Some("10.0.0.5".into())

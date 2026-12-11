@@ -63,11 +63,26 @@ jobs:
       # sccache keeps what rust-cache can't: rust-cache drops path dependencies (the
       # third_party GPUI copies) before saving, so GPUI would rebuild every run.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      # Check only Rust files changed from main; the Linux tree also has legacy copies that
+      # aren't formatted yet, and the migration should not churn unrelated files.
       - name: format
         run: |
           LOG=/tmp/format.log
-          cargo fmt --all --check >"$LOG" 2>&1 && exit 0
-          code=$?
+          : > "$LOG"
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin main
+          base=$(git -C "$GITHUB_WORKSPACE" rev-parse FETCH_HEAD)
+          mapfile -d '' rust_files < <(
+            git -C "$GITHUB_WORKSPACE" diff --name-only -z "$base" "$GITHUB_SHA" -- 'linux/**/*.rs'
+          )
+          if ((${#rust_files[@]} == 0)); then
+            echo "No changed Rust files."
+            exit 0
+          fi
+          code=0
+          (
+            cd "$GITHUB_WORKSPACE"
+            rustfmt --check --edition 2024 --config-path "$GITHUB_WORKSPACE/linux/rustfmt.toml" --config skip_children=true "${rust_files[@]}"
+          ) >"$LOG" 2>&1 || code=$?
           cat "$LOG"
           exit "$code"
       - name: check portable crates

@@ -319,10 +319,7 @@ fn refresh_lists_again_what_it_cannot_trust() {
     first.broken = vec![at("/same")];
     let (old, _, _) = walk_recorded(&first, None);
     let (_, listed, _) = walk_recorded(&Listings::new(refresh_share(false)), Some((&old, &[])));
-    assert!(
-        listed.contains(&at("/same")),
-        "listing broke off last time"
-    );
+    assert!(listed.contains(&at("/same")), "listing broke off last time");
 
     let (old, _, _) = walk_recorded(&Listings::new(refresh_share(false)), None);
     let touched = [PathBuf::from(at("/same"))];
@@ -601,10 +598,7 @@ fn listing_goes_into_cloud_placeholder_folders() {
         false,
     );
     assert!(find(&walked, "q3-summary", 5, false).is_empty());
-    assert_eq!(
-        paths(&find(&walked, "OneDrive", 5, false)),
-        ["C:/OneDrive"]
-    );
+    assert_eq!(paths(&find(&walked, "OneDrive", 5, false)), ["C:/OneDrive"]);
 }
 
 /// A single snapshot can show up outside the snapshot folder (a link on the server, which a
@@ -728,10 +722,7 @@ fn builds_without_entering_links_or_recycle_bin() {
     assert!(!found.iter().any(|p| p.contains("deleted-report")));
     assert!(find(&index, "inside-link", 10, true).is_empty());
     // But the recycle bin and links are still items themselves.
-    assert_eq!(
-        paths(&find(&index, "link", 10, true)),
-        ["C:/Users/me/link"]
-    );
+    assert_eq!(paths(&find(&index, "link", 10, true)), ["C:/Users/me/link"]);
 }
 
 /// A build grows its columns by half, not double; a rebuild sets aside about what the index

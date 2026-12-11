@@ -1127,10 +1127,7 @@ mod tests {
     fn exact_search_then_similar_ones_after_it() {
         let fs = FakeFs::new();
         fs.insert_dir("C:/v", vec![dir("tools"), file("vacation_list_drive.txt")]);
-        fs.insert_dir(
-            "C:/v/tools",
-            vec![file("validrive.exe"), file("other.txt")],
-        );
+        fs.insert_dir("C:/v/tools", vec![file("validrive.exe"), file("other.txt")]);
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
         let query = |text: &str, names: NameMatch| Query {
@@ -1159,7 +1156,10 @@ mod tests {
         assert_eq!(r.similar, 1);
         // Back to exact.
         let g = svc.set_parsed(query("validrive", NameMatch::Exact));
-        assert_eq!(rels(&settle(&rx, g)), [relative(&["tools", "validrive.exe"])]);
+        assert_eq!(
+            rels(&settle(&rx, g)),
+            [relative(&["tools", "validrive.exe"])]
+        );
         assert_eq!(fs.read_dir_calls(), listed, "no rewalk");
 
         // Short terms are substrings for both: nothing similar. A path query matches the path.
@@ -1337,7 +1337,10 @@ mod tests {
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
         let g = svc.start(PathBuf::from("C:/big"), false, "plan", Clock::default());
         let r = settle(&rx, g);
-        assert_eq!(sorted(&r), [relative(&["a", "plan-a.txt"]), "plan.txt".to_owned()]);
+        assert_eq!(
+            sorted(&r),
+            [relative(&["a", "plan-a.txt"]), "plan.txt".to_owned()]
+        );
         assert_eq!(asked.load(Ordering::SeqCst), 1);
         assert_eq!((fs.read_dir_calls(), r.scanned), (2, 3));
     }
@@ -1362,7 +1365,10 @@ mod tests {
         let g = svc.start(PathBuf::from("//nas/s"), false, "plan", Clock::default());
         assert_eq!(
             sorted(&settle(&rx, g)),
-            [relative(&["node_modules", "plan-lib.js"]), "plan.txt".to_owned()]
+            [
+                relative(&["node_modules", "plan-lib.js"]),
+                "plan.txt".to_owned()
+            ]
         );
         assert_eq!(fs.read_dir_calls(), 1, "only the skipped folder is listed");
     }
@@ -1689,7 +1695,10 @@ mod tests {
             found,
             [
                 ("b.txt".to_string(), "Invoice 42 due".to_string()),
-                (relative(&["sub", "deep.md"]), "see INVOICE list".to_string()),
+                (
+                    relative(&["sub", "deep.md"]),
+                    "see INVOICE list".to_string()
+                ),
             ],
             "the big file and the cloud placeholder are never read"
         );
@@ -1772,7 +1781,10 @@ mod tests {
         found.sort();
         assert_eq!(
             found,
-            ["keep.txt".to_owned(), relative(&["secret", "keep_hidden.txt"])]
+            [
+                "keep.txt".to_owned(),
+                relative(&["secret", "keep_hidden.txt"])
+            ]
         );
     }
 

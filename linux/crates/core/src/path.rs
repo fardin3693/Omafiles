@@ -563,10 +563,7 @@ mod tests {
     #[test]
     fn path_moves_between_related_folders() {
         let p = Path::new;
-        assert_eq!(
-            path_move(p("C:/a"), p("C:/a/b/c")),
-            Some(down(&["b", "c"]))
-        );
+        assert_eq!(path_move(p("C:/a"), p("C:/a/b/c")), Some(down(&["b", "c"])));
         assert_eq!(path_move(p("C:/a/b/c"), p("C:/a")), Some(PathMove::Up(2)));
         assert_eq!(path_move(p("C:/a"), p("C:/")), Some(PathMove::Up(1)));
         assert_eq!(path_move(p("C:/"), p("C:/Users")), Some(down(&["Users"])));
@@ -699,10 +696,7 @@ mod tests {
         );
         assert_eq!(parent(Path::new("//nas")), None);
         assert_eq!(parent(Path::new(r"\\?\UNC\nas\docs")), None);
-        assert_eq!(
-            leaf_name(Path::new("//nas/docs/")).as_deref(),
-            Some("docs")
-        );
+        assert_eq!(leaf_name(Path::new("//nas/docs/")).as_deref(), Some("docs"));
         assert_eq!(leaf_name(Path::new("//nas/docs/a")).as_deref(), Some("a"));
         assert_eq!(leaf_name(Path::new("C:/")), None);
     }
