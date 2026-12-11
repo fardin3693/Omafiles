@@ -154,3 +154,16 @@ highlight 1) with per-group next actions in `NEXT.md`.
   behavior with no Linux meaning.
 - No changelog entries yet: this session is test/CI groundwork, and version-style entries
   must keep all three locale changelogs aligned. `removed-features.md` remains unchanged.
+
+## 2026-12-11 — Current-branch CI verification — arena/a537230e
+
+**Did:** Ran `linux-migration.yml` on the active branch after fixing changed-file Rust
+formatting caught by CI.
+
+**Found:** Run `48744400095` (`88745da`) passed formatting, portable/app checks, app build,
+and all 590 portable tests. The full app test job ran and failed with 188 failures; the
+current failure report and names are saved in `app-test-failures.md`. This confirms the
+portable suite is green on this branch, while the overall migration baseline remains red.
+
+**Decisions:** M0 remains blocked by the app suite. Keep the full app test run enabled;
+use filtering only while diagnosing groups, then return to an unfiltered run.

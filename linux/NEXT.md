@@ -5,12 +5,9 @@
 
 ## Current state
 
-- The 26 portable failures were addressed: escaped index/tree fixtures, drive-root
-  indexing, path exclusion/case semantics, network listing behavior, Rust highlighting,
-  and file-operation placement. The equivalent CI run on the source commits passed
-  all 590 portable tests. The current branch still needs its own CI run.
-- App tests were enabled for the first full run. CI check/build passed, but **188 app
-  tests failed** (report from run `48728442440`, commit `0b90df4`). See
+- **Portable tests: 590 passed** on this branch (run `48744400095`, commit `88745da`).
+  Formatting, portable/app checks, and app build also passed.
+- App tests are enabled, but **188 app tests failed** on the same run. See
   [`app-test-failures.md`](app-test-failures.md) for the names and
   `gh api /repos/fardin3693/Omafiles/commits/<sha>/check-runs --jq
   '.check_runs[] | select(.name=="failure report") | .output.summary'` for details.
@@ -22,7 +19,8 @@
 
 ## Next actions (in order)
 
-1. Push this branch and confirm this branch's CI results; portable tests should be green.
+1. Begin with the latest `failure report` from run `48744400095`; portable tests are
+   already confirmed green on this branch.
 2. Work the app failures in coherent groups. The first failure messages show several
    categories: Linux `Path::is_absolute` vs fake `C:/` paths in API tests; drive/UNC
    semantics in fake filesystem and volume tests; Windows case-insensitive identity;

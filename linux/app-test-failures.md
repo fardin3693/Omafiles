@@ -1,6 +1,6 @@
 # App test baseline — 188 failures
 
-Full unfiltered GitHub Actions run `48728442440` at `0b90df497d44e0b57d1996e6a531fcf50e0fafc4`. Portable tests, checks, app build and formatting passed. The first 30 failure messages are in the `failure report` check for that commit. This list records failures, not diagnoses; grouped investigation is still needed.
+Confirmed by unfiltered GitHub Actions run `48744400095` at `88745dac153e1a579672c4442c3f3cdaf769d961` (same 188 failures as initial run `48728442440`). Portable tests (590), checks, app build, and formatting passed. The first 30 failure messages are in the `failure report` check for the current commit. This list records failures, not diagnoses; grouped investigation is still needed.
 
 - arke-app::api::tests::every_error_code
 - arke-app::api::tests::open_queues_the_folder_and_what_to_select
