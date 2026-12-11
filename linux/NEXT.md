@@ -1,6 +1,6 @@
 # Next agent — finish the portable test suite (26 left), then app tests
 
-> **Branch:** `arena/a07e12fd-omafiles` · **Repo:** fardin3693/Omafiles (PUBLIC)
+> **Branch:** `arena/dd24b906-omafiles` · **Repo:** fardin3693/Omafiles (PUBLIC)
 > **Handoff:** 2026-12-10, agent 1 · Read `HISTORY.md` (last 4 entries) first.
 
 ## Where we are

@@ -65,12 +65,12 @@ fn items_under_a_folder_include_changes_and_leave_out_hidden_ones() {
     assert_eq!(items(false), own(&[("a.txt", 7), ("new.txt", 7)]));
     assert_eq!(
         items(true),
-        own(&[
-            (".cache", 0),
-            (".cache/c.bin", 1),
-            ("a.txt", 7),
-            ("new.txt", 7)
-        ])
+        [
+            (".cache".to_owned(), 0),
+            (relative(&[".cache", "c.bin"]), 1),
+            ("a.txt".to_owned(), 7),
+            ("new.txt".to_owned(), 7),
+        ]
     );
     assert!(
         collect_under(
@@ -109,8 +109,15 @@ fn items_under_stream_and_stop_when_asked() {
     let (mut items, unindexed) =
         collect_under(&index, Path::new("C:/small"), &overlay, false, &cancel).unwrap();
     items.sort_by(|a, b| a.0.cmp(&b.0));
-    let rels: Vec<&str> = items.iter().map(|(rel, _)| rel.as_str()).collect();
-    assert_eq!(rels, ["one.txt", "sub", "sub/two.txt"]);
+    let rels: Vec<String> = items.iter().map(|(rel, _)| rel.clone()).collect();
+    assert_eq!(
+        rels,
+        [
+            "one.txt".to_owned(),
+            "sub".to_owned(),
+            relative(&["sub", "two.txt"]),
+        ]
+    );
     assert!(unindexed.is_empty());
 
     let mut seen = 0;
@@ -197,8 +204,12 @@ fn items_under_through_the_table_equals_the_full_pass() {
         let mut queue = vec![root.clone()];
         let mut dirs = vec![root.clone()];
         let mut files = Vec::new();
+        let root_depth = PathBuf::from(&root).components().count();
         while let Some(folder) = queue.pop() {
-            let depth = folder.matches('\\').count();
+            let depth = PathBuf::from(&folder)
+                .components()
+                .count()
+                .saturating_sub(root_depth);
             let mut entries = Vec::new();
             for k in 0..next(7) {
                 let entry = match next(9) {
@@ -220,7 +231,10 @@ fn items_under_through_the_table_equals_the_full_pass() {
                         ..file(&format!("F{k}.Txt"))
                     },
                 };
-                let path = format!(r"{folder}\{}", entry.name);
+                let path = PathBuf::from(&folder)
+                    .join(&*entry.name)
+                    .to_string_lossy()
+                    .into_owned();
                 if entry.kind == EntryKind::Dir {
                     queue.push(path.clone());
                     dirs.push(path);
@@ -255,16 +269,17 @@ fn items_under_through_the_table_equals_the_full_pass() {
             let d = &dirs[next(dirs.len())];
             match next(5) {
                 0 => overlay.record(
-                    PathBuf::from(format!(r"{d}\new{k}.txt")),
+                    PathBuf::from(d).join(format!("new{k}.txt")),
                     Some(seen_as(false, false, 3)),
                 ),
                 1 => {
+                    let new_dir = PathBuf::from(d).join(format!("nd{k}"));
                     overlay.record(
-                        PathBuf::from(format!(r"{d}\nd{k}")),
+                        new_dir.clone(),
                         Some(seen_as(true, k % 2 == 0, 0)),
                     );
                     overlay.record(
-                        PathBuf::from(format!(r"{d}\nd{k}\in.txt")),
+                        new_dir.join("in.txt"),
                         Some(seen_as(false, false, 1)),
                     );
                 }
@@ -286,8 +301,18 @@ fn items_under_through_the_table_equals_the_full_pass() {
         let none = Overlay::default();
         let mut asked = dirs.clone();
         asked.extend(dirs.iter().map(|d| d.to_uppercase()));
-        asked.push(format!(r"{root}\missing"));
-        asked.push(format!(r"{root}\node_modules"));
+        asked.push(
+            PathBuf::from(&root)
+                .join("missing")
+                .to_string_lossy()
+                .into_owned(),
+        );
+        asked.push(
+            PathBuf::from(&root)
+                .join("node_modules")
+                .to_string_lossy()
+                .into_owned(),
+        );
         for d in &asked {
             for show_hidden in [false, true] {
                 for changes in [&none, &overlay] {
@@ -363,8 +388,8 @@ fn a_folder_is_found_through_the_table() {
         names(&table, "C:/A/DEEP"),
         Some(vec![
             "deeper".to_owned(),
-            "deeper/x.txt".to_owned(),
-            "deeper/y.txt".to_owned()
+            relative(&["deeper", "x.txt"]),
+            relative(&["deeper", "y.txt"]),
         ])
     );
     assert_eq!(
@@ -442,7 +467,7 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
         [
             ("#snapshot".to_owned(), EntryKind::Dir),
             ("docs".to_owned(), EntryKind::Dir),
-            ("docs/a.txt".to_owned(), EntryKind::File),
+            (relative(&["docs", "a.txt"]), EntryKind::File),
             ("node_modules".to_owned(), EntryKind::Dir),
             ("swap".to_owned(), EntryKind::Dir),
         ]
@@ -450,6 +475,106 @@ fn items_under_follow_changes_and_name_what_is_not_indexed() {
     assert_eq!(unindexed, ["node_modules"]);
     overlay.record(PathBuf::from("//nas/s/docs"), None);
     assert!(collect_under(&index, Path::new("//nas/s/docs"), &overlay, false, &cancel).is_none());
+}
+
+/// New overlay paths stay component-aware: nested additions retain just their own entry name,
+/// and a hidden or removed ancestor suppresses its fresh descendants.
+#[test]
+fn nested_fresh_items_respect_hidden_and_removed_ancestors() {
+    let root = Path::new("C:/root");
+    let fs = FakeFs::new();
+    fs.insert_dir(root, vec![]);
+    let index = Index::build(
+        fs.as_ref(),
+        &[root.to_path_buf()],
+        1,
+        &AtomicBool::new(false),
+        &BuildProgress::default(),
+        &|| {},
+        false,
+    );
+    let seen = |is_dir: bool, hidden: bool| Seen {
+        is_dir,
+        hidden,
+        cloud: false,
+        attrs: if hidden { 2 } else { 0 },
+        size: 0,
+        modified: 0,
+    };
+    let mut overlay = Overlay::default();
+    overlay.record(root.join("incoming"), Some(seen(true, false)));
+    overlay.record(root.join("incoming/sub"), Some(seen(true, false)));
+    overlay.record(
+        root.join("incoming/sub/file.txt"),
+        Some(seen(false, false)),
+    );
+    overlay.record(root.join(".hidden"), Some(seen(true, true)));
+    overlay.record(
+        root.join(".hidden/private.txt"),
+        Some(seen(false, false)),
+    );
+    overlay.record(root.join("gone"), None);
+    overlay.record(root.join("gone/lost.txt"), Some(seen(false, false)));
+
+    let names = |show_hidden| {
+        let (items, unindexed) = collect_under(
+            &index,
+            root,
+            &overlay,
+            show_hidden,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert!(unindexed.is_empty());
+        let mut items: Vec<_> = items
+            .into_iter()
+            .map(|(rel, entry)| (rel, entry.name.to_string(), entry.kind))
+            .collect();
+        items.sort();
+        items
+    };
+    assert_eq!(
+        names(false),
+        [
+            ("incoming".to_owned(), "incoming".to_owned(), EntryKind::Dir),
+            (
+                relative(&["incoming", "sub"]),
+                "sub".to_owned(),
+                EntryKind::Dir,
+            ),
+            (
+                relative(&["incoming", "sub", "file.txt"]),
+                "file.txt".to_owned(),
+                EntryKind::File,
+            ),
+        ]
+    );
+    assert_eq!(
+        names(true),
+        [
+            (
+                relative(&[".hidden"]),
+                ".hidden".to_owned(),
+                EntryKind::Dir,
+            ),
+            (
+                relative(&[".hidden", "private.txt"]),
+                "private.txt".to_owned(),
+                EntryKind::File,
+            ),
+            ("incoming".to_owned(), "incoming".to_owned(), EntryKind::Dir),
+            (
+                relative(&["incoming", "sub"]),
+                "sub".to_owned(),
+                EntryKind::Dir,
+            ),
+            (
+                relative(&["incoming", "sub", "file.txt"]),
+                "file.txt".to_owned(),
+                EntryKind::File,
+            ),
+        ]
+    );
 }
 
 /// The contents of several folders in one pass: names in any letter case find the folder,

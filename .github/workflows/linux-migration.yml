@@ -6,7 +6,7 @@ name: linux-migration
 
 on:
   push:
-    branches: [arena/a07e12fd-omafiles]
+    branches: [arena/dd24b906-omafiles]
     paths:
       - "linux/crates/**"
       - "linux/tools/**"
@@ -63,6 +63,8 @@ jobs:
       # sccache keeps what rust-cache can't: rust-cache drops path dependencies (the
       # third_party GPUI copies) before saving, so GPUI would rebuild every run.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      - name: format
+        run: cargo fmt --all --check
       - name: check portable crates
         run: |
           LOG=/tmp/check-portable.log

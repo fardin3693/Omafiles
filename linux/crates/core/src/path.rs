@@ -181,12 +181,9 @@ pub fn over_max_path(path: &Path) -> bool {
         .is_some()
 }
 
-/// UNC path (network share).
+/// UNC path (network share), with either platform's separator spelling.
 pub fn is_unc(path: &Path) -> bool {
-    matches!(
-        path.components().next(),
-        Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
-    )
+    crate::net::is_unc(path)
 }
 
 /// The `\\?\` form of an absolute path, which Windows' file functions take literally: no

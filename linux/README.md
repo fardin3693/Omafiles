@@ -41,7 +41,7 @@ The agent sandbox blocks `static.rust-lang.org` and `index.crates.io`, so it can
 Rust locally. Verification is done by **GitHub Actions**:
 
 ```bash
-git push origin arena/a07e12fd-omafiles     # triggers .github/workflows/linux-migration.yml
+git push origin arena/dd24b906-omafiles     # triggers .github/workflows/linux-migration.yml
 gh run watch   # or: gh run view --log-failed
 ```
 

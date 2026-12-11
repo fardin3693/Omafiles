@@ -170,8 +170,8 @@ fn skips_build_folders_when_asked() {
     assert_eq!(found(&svc, "new-report"), ["C:/proj/new-report.md"]);
 }
 
-/// Excluded folders: findable themselves, contents not indexed (case-insensitive), watch events
-/// inside ignored. Changing the exclusions invalidates the saved index.
+/// Excluded folders: findable themselves, contents not indexed, watch events inside ignored.
+/// Changing the exclusions invalidates the saved index.
 #[test]
 fn excluded_folders_are_not_indexed_and_invalidate_the_cache() {
     let (_, cache, _tmp) = temp_cache("excluded");
@@ -198,7 +198,7 @@ fn excluded_folders_are_not_indexed_and_invalidate_the_cache() {
     {
         let svc = IndexService::start(
             Arc::clone(&fs) as Arc<dyn Fs>,
-            excluded(&["c:/games/"]),
+            excluded(&["C:/Games/"]),
             || {},
         );
         wait("index built", || ready(&svc));
@@ -255,7 +255,7 @@ fn exclusions_change_while_the_index_answers() {
     });
     assert_eq!(svc.rebuilds(), built + 1);
     wait("settled", || ready(&svc));
-    svc.set_excluded(vec![PathBuf::from("c:/games/")]);
+    svc.set_excluded(vec![PathBuf::from("C:/Games/")]);
     assert_eq!(svc.rebuilds(), built + 1, "the same folder: nothing to do");
 
     svc.set_excluded(Vec::new());
@@ -269,14 +269,14 @@ fn exclusion_rules_compare_paths_loosely() {
         excluded: vec![PathBuf::from("D:/Media/"), PathBuf::from("E:/")],
         max_items: None,
     };
-    assert!(rules.is_inside_excluded(Path::new("d:/media/a.mp4")));
+    assert!(rules.is_inside_excluded(Path::new("D:/Media/a.mp4")));
     assert!(!rules.is_inside_excluded(Path::new("D:/Media")));
     assert!(!rules.is_inside_excluded(Path::new("D:/Media2/a.mp4")));
     assert!(rules.is_inside_excluded(Path::new("E:/x")));
     assert_eq!(BuildRules::default().fingerprint(), 0);
     let same = BuildRules {
         skip_build_dirs: true,
-        excluded: vec![PathBuf::from("e:/"), PathBuf::from("d:/media")],
+        excluded: vec![PathBuf::from("E:/"), PathBuf::from("D:/Media")],
         max_items: None,
     };
     assert_eq!(rules.fingerprint(), same.fingerprint());

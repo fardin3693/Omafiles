@@ -46,7 +46,7 @@ project's memory. Obey them.
 ## Verification loop (every task)
 
 ```bash
-git push origin arena/a07e12fd-omafiles    # triggers linux-migration.yml
+git push origin arena/dd24b906-omafiles    # triggers linux-migration.yml
 gh run watch                                # wait; on failure: gh run view --log-failed
 ```
 

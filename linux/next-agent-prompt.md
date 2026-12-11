@@ -42,7 +42,7 @@ possible in CI/sandbox along the way.
 
 ## How to verify (the sandbox has no Rust toolchain)
 
-- GitHub Actions **is** the compiler: `git push origin arena/a07e12fd-omafiles`
+- GitHub Actions **is** the compiler: `git push origin arena/dd24b906-omafiles`
   triggers `.github/workflows/linux-migration.yml` (path-filtered to
   `linux/**`). Then `gh run watch <id>` / `gh run list`.
 - Read failures from the **failure report** check run (raw logs are
@@ -55,7 +55,7 @@ possible in CI/sandbox along the way.
 
 ## State at handoff
 
-- Branch `arena/a07e12fd-omafiles`, base `588f330` of `main`.
+- Branch `arena/dd24b906-omafiles`, based on `fee31a86d3b8536dde133b3450a63165eec6b056` of `main`.
 - CI checks/builds green; **portable tests: 26 failures** (index 10,
   service 5, search 5, index_service 3, types 2, highlight 1).
 - App tests not yet reached. M0 code work not started.

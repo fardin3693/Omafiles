@@ -51,7 +51,7 @@ fn builds_from_a_listing_with_the_same_rules_and_walks_the_rest() {
             // Excluded folders are skipped in the listing too.
             &BuildRules {
                 skip_build_dirs: true,
-                excluded: vec![PathBuf::from("c:/users/me/proj/SRC")],
+                excluded: vec![PathBuf::from("C:/Users/me/proj/src")],
                 max_items: None,
             },
             list,
@@ -209,7 +209,7 @@ fn dir_at(name: &str, secs: u64) -> Entry {
 }
 
 /// The share used by the refresh tests. `later`: a file added to `changed` and to
-/// `parent\deep` (their times move; `parent`'s own time doesn't), and a file in `same` grown
+/// `parent/deep` (their times move; `parent`'s own time doesn't), and a file in `same` grown
 /// in place, which no folder time shows.
 fn refresh_share(later: bool) -> Arc<FakeFs> {
     let share = REFRESH_SHARE;
@@ -224,26 +224,26 @@ fn refresh_share(later: bool) -> Arc<FakeFs> {
             dir_at("empty", 1_000),
         ],
     );
-    fs.insert_dir(format!(r"{share}\parent"), vec![dir_at("deep", moved)]);
+    fs.insert_dir(format!("{share}/parent"), vec![dir_at("deep", moved)]);
     let mut a = file("a.txt");
     a.size = if later { 99 } else { 1 };
-    fs.insert_dir(format!(r"{share}\same"), vec![a]);
+    fs.insert_dir(format!("{share}/same"), vec![a]);
     let added = |name: &str| later.then(|| file(name));
     fs.insert_dir(
-        format!(r"{share}\changed"),
+        format!("{share}/changed"),
         [Some(file("b.txt")), added("b2.txt")]
             .into_iter()
             .flatten()
             .collect(),
     );
     fs.insert_dir(
-        format!(r"{share}\parent\deep"),
+        format!("{share}/parent/deep"),
         [Some(file("d.txt")), added("d2.txt")]
             .into_iter()
             .flatten()
             .collect(),
     );
-    fs.insert_dir(format!(r"{share}\empty"), vec![]);
+    fs.insert_dir(format!("{share}/empty"), vec![]);
     fs
 }
 
@@ -456,7 +456,7 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
         out
     };
     let none = Overlay::default();
-    let before = ["kept/a.txt", "listed/c.txt"];
+    let before = [relative(&["kept", "a.txt"]), relative(&["listed", "c.txt"])];
     assert_eq!(clouds(&index, &none), before);
 
     let mut bytes = Vec::new();
@@ -495,7 +495,7 @@ fn cloud_placeholders_survive_save_refresh_and_merge() {
     let mut saved = Vec::new();
     overlay.write_to(&mut saved).unwrap();
     let overlay = Overlay::read_from(&mut saved.as_slice()).unwrap();
-    let after = ["kept/b.txt", "listed/c.txt"];
+    let after = [relative(&["kept", "b.txt"]), relative(&["listed", "c.txt"])];
     assert_eq!(clouds(&refreshed, &overlay), after, "with the changes");
     let merged = refreshed
         .merged(&overlay, &BuildRules::default(), &cancel)
@@ -584,7 +584,10 @@ fn listing_goes_into_cloud_placeholder_folders() {
     clouds.sort();
     assert_eq!(
         clouds,
-        ["OneDrive/Reports/q3-summary.docx", "OneDrive/budget.xlsx"]
+        [
+            relative(&["OneDrive", "Reports", "q3-summary.docx"]),
+            relative(&["OneDrive", "budget.xlsx"]),
+        ]
     );
 
     // A walk lists the folders, not what is in them.

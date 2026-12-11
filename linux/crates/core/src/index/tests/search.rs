@@ -330,7 +330,7 @@ fn the_first_pass_over_names_finds_the_same() {
         "季報告",
         "longlong",
         "index.js",
-        "proj3/report",
+        r"proj3\report",
         "sub/docx",
         "report ext:txt",
         "ext:vhdx",

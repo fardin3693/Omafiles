@@ -751,9 +751,11 @@ fn gather(
     }
 }
 
-/// An index's relative `a\b` as a path relative to the root.
+/// An index's relative path as a path relative to the root, on either platform.
 fn rel_path(key: &str) -> PathBuf {
-    key.split('\\').filter(|part| !part.is_empty()).collect()
+    key.split(['\\', '/'])
+        .filter(|part| !part.is_empty())
+        .collect()
 }
 
 /// What the index made of a search's root.
@@ -1034,6 +1036,10 @@ mod tests {
         r.hits.iter().map(|h| h.rel.to_string()).collect()
     }
 
+    fn relative(parts: &[&str]) -> String {
+        parts.join(std::path::MAIN_SEPARATOR_STR)
+    }
+
     #[test]
     fn walks_subfolders_and_ranks_by_fuzzy_score() {
         let fs = FakeFs::new();
@@ -1057,7 +1063,7 @@ mod tests {
         // A new query does not rewalk.
         let g = svc.set_query("notes", Clock::default());
         let r = settle(&rx, g);
-        assert_eq!(rels(&r), ["docs/notes.md"]);
+        assert_eq!(rels(&r), [relative(&["docs", "notes.md"])]);
 
         // Name only: a file whose path happens to contain s-r-c does not count.
         let g = svc.set_query("src", Clock::default());
@@ -1066,7 +1072,13 @@ mod tests {
         let g = svc.set_query("src/exp", Clock::default());
         let mut found = rels(&settle(&rx, g));
         found.sort();
-        assert_eq!(found, ["src/deep/explorer_test.rs", "src/explorer.rs"]);
+        assert_eq!(
+            found,
+            [
+                relative(&["src", "deep", "explorer_test.rs"]),
+                relative(&["src", "explorer.rs"]),
+            ]
+        );
 
         // Blank query shows nothing.
         let g = svc.set_query("", Clock::default());
@@ -1087,18 +1099,25 @@ mod tests {
         let svc = SearchService::new(fs, sink);
         let g = svc.start(PathBuf::from("C:/p"), false, "bg", Clock::default());
         let r = settle(&rx, g);
-        assert_eq!(sorted(&r), ["bg.png", r"文档\報告.pdf", r"文档\报告.docx"]);
+        assert_eq!(
+            sorted(&r),
+            [
+                "bg.png".to_owned(),
+                relative(&["文档", "報告.pdf"]),
+                relative(&["文档", "报告.docx"]),
+            ]
+        );
         assert_eq!(r.matched, 3, "each hit once");
         let g = svc.set_query("yinhang", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["银行流水.xlsx"]);
         let g = svc.set_query("wendang", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["文档"]);
         let g = svc.set_query("报告", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), [r"文档\报告.docx"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["文档", "报告.docx"])]);
         // Filters alone match every item, spellings' too: still counted once.
         let g = svc.set_query("ext:pdf", Clock::default());
         let r = settle(&rx, g);
-        assert_eq!(rels(&r), [r"文档\報告.pdf"]);
+        assert_eq!(rels(&r), [relative(&["文档", "報告.pdf"])]);
         assert_eq!(r.matched, 1);
     }
 
@@ -1124,7 +1143,7 @@ mod tests {
             query("validrive", NameMatch::Exact),
         );
         let r = settle(&rx, g);
-        assert_eq!(rels(&r), ["tools/validrive.exe"]);
+        assert_eq!(rels(&r), [relative(&["tools", "validrive.exe"])]);
         assert_eq!((r.similar, r.matched), (0, 1));
         let listed = fs.read_dir_calls();
 
@@ -1132,12 +1151,15 @@ mod tests {
         let r = settle(&rx, g);
         assert_eq!(
             rels(&r),
-            ["tools/validrive.exe", "vacation_list_drive.txt"]
+            [
+                relative(&["tools", "validrive.exe"]),
+                "vacation_list_drive.txt".to_owned(),
+            ]
         );
         assert_eq!(r.similar, 1);
         // Back to exact.
         let g = svc.set_parsed(query("validrive", NameMatch::Exact));
-        assert_eq!(rels(&settle(&rx, g)), ["tools/validrive.exe"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["tools", "validrive.exe"])]);
         assert_eq!(fs.read_dir_calls(), listed, "no rewalk");
 
         // Short terms are substrings for both: nothing similar. A path query matches the path.
@@ -1150,7 +1172,7 @@ mod tests {
         let r = settle(&rx, g);
         assert_eq!(
             (rels(&r), r.similar),
-            (vec!["tools/validrive.exe".to_owned()], 1)
+            (vec![relative(&["tools", "validrive.exe"])], 1)
         );
     }
 
@@ -1212,12 +1234,12 @@ mod tests {
             "//nas/dad/docs".to_owned(),
         ] {
             fs.insert_dir(&folder, vec![file("plan.txt")]);
-            fs.set_content(format!(r"{folder}\plan.txt"), b"budget".to_vec());
+            fs.set_content(PathBuf::from(&folder).join("plan.txt"), b"budget".to_vec());
         }
         let (sink, rx) = collect();
         let svc = SearchService::new(Arc::clone(&fs) as Arc<dyn Fs>, sink);
         let g = svc.start(PathBuf::from("//nas/dad"), false, "plan", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), ["docs/plan.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["docs", "plan.txt"])]);
         let g = svc.set_query("#snapshot", Clock::default());
         assert_eq!(rels(&settle(&rx, g)), ["#snapshot"]);
         let g = svc.start(
@@ -1227,7 +1249,10 @@ mod tests {
             Clock::default(),
         );
         let r = settle(&rx, g);
-        assert_eq!((rels(&r), r.read), (vec!["docs/plan.txt".to_owned()], 1));
+        assert_eq!(
+            (rels(&r), r.read),
+            (vec![relative(&["docs", "plan.txt"])], 1)
+        );
     }
 
     /// Below a folder an index covers, a search takes the items from the index: nothing is
@@ -1262,7 +1287,7 @@ mod tests {
         let (sink, rx) = collect();
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
         let g = svc.start(PathBuf::from("//nas/s"), false, "plan", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), ["docs/plan.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["docs", "plan.txt"])]);
         let g = svc.start(
             PathBuf::from("//nas/s"),
             false,
@@ -1270,11 +1295,14 @@ mod tests {
             Clock::default(),
         );
         let r = settle(&rx, g);
-        assert_eq!((rels(&r), r.read), (vec!["docs/plan.txt".to_owned()], 1));
+        assert_eq!(
+            (rels(&r), r.read),
+            (vec![relative(&["docs", "plan.txt"])], 1)
+        );
         assert_eq!(fs.read_dir_calls(), 0, "the share was never listed");
 
         let g = svc.start(PathBuf::from("C:/local"), false, "plan", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), ["docs/plan.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["docs", "plan.txt"])]);
         assert_eq!(fs.read_dir_calls(), 0, "the local folder was never listed");
         let asked_before = asked.load(Ordering::SeqCst);
         let g = svc.start(
@@ -1284,7 +1312,10 @@ mod tests {
             Clock::default(),
         );
         let r = settle(&rx, g);
-        assert_eq!((rels(&r), r.read), (vec!["docs/plan.txt".to_owned()], 1));
+        assert_eq!(
+            (rels(&r), r.read),
+            (vec![relative(&["docs", "plan.txt"])], 1)
+        );
         assert_eq!(fs.read_dir_calls(), 0, "nor for a content search");
         assert!(asked.load(Ordering::SeqCst) > asked_before);
 
@@ -1306,7 +1337,7 @@ mod tests {
         let svc = SearchService::with_index(Arc::clone(&fs) as Arc<dyn Fs>, sink, Some(source));
         let g = svc.start(PathBuf::from("C:/big"), false, "plan", Clock::default());
         let r = settle(&rx, g);
-        assert_eq!(sorted(&r), ["a/plan-a.txt", "plan.txt"]);
+        assert_eq!(sorted(&r), [relative(&["a", "plan-a.txt"]), "plan.txt".to_owned()]);
         assert_eq!(asked.load(Ordering::SeqCst), 1);
         assert_eq!((fs.read_dir_calls(), r.scanned), (2, 3));
     }
@@ -1331,7 +1362,7 @@ mod tests {
         let g = svc.start(PathBuf::from("//nas/s"), false, "plan", Clock::default());
         assert_eq!(
             sorted(&settle(&rx, g)),
-            ["node_modules/plan-lib.js", "plan.txt"]
+            [relative(&["node_modules", "plan-lib.js"]), "plan.txt".to_owned()]
         );
         assert_eq!(fs.read_dir_calls(), 1, "only the skipped folder is listed");
     }
@@ -1517,7 +1548,10 @@ mod tests {
             "plan",
             Clock::default(),
         );
-        assert_eq!(rels(&settle(&rx, g)), [format!(r"{snapshot}\plan.txt")]);
+        assert_eq!(
+            rels(&settle(&rx, g)),
+            [format!("{snapshot}{}plan.txt", std::path::MAIN_SEPARATOR)]
+        );
     }
 
     /// A cancelled walk returns even while every lister is stuck on a share that never answers.
@@ -1582,7 +1616,14 @@ mod tests {
         fs.release_all();
         let mut found = rels(&settle(&rx, g));
         found.sort();
-        assert_eq!(found, ["a/one.txt", "b/two.txt", "slow/late.txt"]);
+        assert_eq!(
+            found,
+            [
+                relative(&["a", "one.txt"]),
+                relative(&["b", "two.txt"]),
+                relative(&["slow", "late.txt"]),
+            ]
+        );
     }
 
     #[test]
@@ -1601,14 +1642,14 @@ mod tests {
             "cat type:image",
             Clock::default(),
         );
-        assert_eq!(rels(&settle(&rx, g)), ["pics/cat.jpg"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["pics", "cat.jpg"])]);
         let walks = fs.read_dir_calls();
         // Filters alone list everything that passes them.
         let g = svc.set_query("type:image", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), ["pics/cat.jpg"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["pics", "cat.jpg"])]);
         assert_eq!(fs.read_dir_calls(), walks, "same filters: no rewalk");
         let g = svc.set_query("cat ext:txt", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), ["pics/cat.txt"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["pics", "cat.txt"])]);
         assert!(fs.read_dir_calls() > walks, "new filters walk again");
     }
 
@@ -1648,14 +1689,14 @@ mod tests {
             found,
             [
                 ("b.txt".to_string(), "Invoice 42 due".to_string()),
-                ("sub/deep.md".to_string(), "see INVOICE list".to_string()),
+                (relative(&["sub", "deep.md"]), "see INVOICE list".to_string()),
             ],
             "the big file and the cloud placeholder are never read"
         );
         assert_eq!(r.read, 3);
         // Name text narrows which files are opened.
         let g = svc.set_query("deep content:invoice", Clock::default());
-        assert_eq!(rels(&settle(&rx, g)), ["sub/deep.md"]);
+        assert_eq!(rels(&settle(&rx, g)), [relative(&["sub", "deep.md"])]);
     }
 
     #[test]
@@ -1729,7 +1770,10 @@ mod tests {
         let g = svc.start(PathBuf::from("C:/r"), true, "keep", Clock::default());
         let mut found = rels(&settle(&rx, g));
         found.sort();
-        assert_eq!(found, ["keep.txt", "secret/keep_hidden.txt"]);
+        assert_eq!(
+            found,
+            ["keep.txt".to_owned(), relative(&["secret", "keep_hidden.txt"])]
+        );
     }
 
     /// Content search over a few hundred generated documents on disk, timed. Run with

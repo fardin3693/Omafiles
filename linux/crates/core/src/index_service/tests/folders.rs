@@ -126,7 +126,14 @@ fn a_search_below_a_local_drive_takes_the_index() {
         found.sort();
         found
     };
-    let all = ["docs/plan-b.txt", "node_modules/plan-lib.js", "plan.txt"];
+    let all = [
+        PathBuf::from("docs").join("plan-b.txt").to_string_lossy().into_owned(),
+        PathBuf::from("node_modules")
+            .join("plan-lib.js")
+            .to_string_lossy()
+            .into_owned(),
+        "plan.txt".to_owned(),
+    ];
     let listed = fs.read_dir_calls();
     assert_eq!(find("plan"), all);
     assert_eq!(
