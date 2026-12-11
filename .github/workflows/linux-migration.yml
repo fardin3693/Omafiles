@@ -163,6 +163,9 @@ jobs:
               [ -f "$f" ] && { echo; cat "$f"; }
             done
             echo; echo "## step log tails"
+            for f in /tmp/check-portable.log /tmp/check-app.log /tmp/build-app.log; do
+              [ -f "$f" ] && { echo "### $f"; tail -120 "$f"; }
+            done
             if [ -f /tmp/format.log ]; then
               echo "### /tmp/format.log"
               cat /tmp/format.log

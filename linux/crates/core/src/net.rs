@@ -148,12 +148,11 @@ pub fn bare_server(path: &Path) -> Option<&str> {
 
 /// `\\server\share` itself (with or without the trailing separator), not a folder inside it.
 pub fn is_share_root(path: &Path) -> bool {
-    let mut parts = unc_rest(path)?
-        .split(['/', '\\'])
-        .filter(|part| !part.is_empty());
-    parts.next()?;
-    parts.next()?;
-    parts.next().is_none()
+    let Some(rest) = unc_rest(path) else {
+        return false;
+    };
+    let mut parts = rest.split(['/', '\\']).filter(|part| !part.is_empty());
+    parts.next().is_some() && parts.next().is_some() && parts.next().is_none()
 }
 
 /// The server of a bare server path whose shares can be listed with `NetShareEnum`: not WSL
