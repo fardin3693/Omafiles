@@ -16,6 +16,12 @@ on:
       - "linux/rust-toolchain.toml"
       - ".github/workflows/linux-migration.yml"
   workflow_dispatch:
+    inputs:
+      app_test_filter:
+        description: "Optional nextest filter expression for app-test debugging; leave blank for the full suite."
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -138,10 +144,17 @@ jobs:
       - name: app tests (fakes + source checks)
         env:
           ARKE_UNPORTED: "1"
+          APP_TEST_FILTER: ${{ inputs.app_test_filter }}
         run: |
           LOG=/tmp/test-app.log
-          cargo nextest run --locked --profile ci -p arke-app >"$LOG" 2>&1 && exit 0
-          code=$?
+          if [[ -n "$APP_TEST_FILTER" ]]; then
+            echo "Debug filter (manual runs only): $APP_TEST_FILTER"
+            cargo nextest run --locked --profile ci -p arke-app -E "$APP_TEST_FILTER" >"$LOG" 2>&1 && exit 0
+            code=$?
+          else
+            cargo nextest run --locked --profile ci -p arke-app >"$LOG" 2>&1 && exit 0
+            code=$?
+          fi
           grep -m1 -B3 -A40 '^error' "$LOG" | head -4000 | sed 's/^/::error ::/' ; echo
           { echo "### app tests FAILED"; echo '```'; tail -300 "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           python3 "$GITHUB_WORKSPACE/.github/scripts/linux-failure-report.py" \
