@@ -557,11 +557,31 @@ pub(crate) struct MediaStore {
 
 /// Drive root (`C:\`); `None` for UNC or relative paths (never thumbnailed).
 fn drive_root(path: &Path) -> Option<PathBuf> {
-    match path.components().next()? {
-        Component::Prefix(p) if matches!(p.kind(), std::path::Prefix::Disk(_)) => Some(
-            PathBuf::from(format!("{}\\", p.as_os_str().to_string_lossy())),
-        ),
-        _ => None,
+    #[cfg(windows)]
+    {
+        return match path.components().next()? {
+            Component::Prefix(p) if matches!(p.kind(), std::path::Prefix::Disk(_)) => Some(
+                PathBuf::from(format!("{}\\", p.as_os_str().to_string_lossy())),
+            ),
+            _ => None,
+        };
+    }
+
+    // App tests use Windows-style drive paths in their fake file system. On Unix, `std::path`
+    // treats `C:/...` as ordinary components rather than a drive prefix, so recognize that
+    // spelling lexically and return the same slash-normalized key the fake shell expects.
+    #[cfg(not(windows))]
+    {
+        let path = path.as_os_str().to_string_lossy();
+        let bytes = path.as_bytes();
+        if bytes.len() < 3
+            || !bytes[0].is_ascii_alphabetic()
+            || bytes[1] != b':'
+            || !matches!(bytes[2], b'/' | b'\\')
+        {
+            return None;
+        }
+        Some(PathBuf::from(format!("{}:/", char::from(bytes[0].to_ascii_uppercase()))))
     }
 }
 
@@ -1487,9 +1507,25 @@ mod dark_mono_tests {
 
 #[cfg(test)]
 mod icon_fit_tests {
-    use super::{MediaKey, MediaKind, fit_icon, icon_request_px, icon_source_px};
+    use super::{MediaKey, MediaKind, drive_root, fit_icon, icon_request_px, icon_source_px};
     use arke_core::thumbs::Thumbnail;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn drive_roots_are_recognized_for_windows_path_spellings() {
+        let root = drive_root(Path::new("C:/photos")).expect("the C: drive root");
+        assert_eq!(
+            root,
+            if cfg!(windows) {
+                PathBuf::from(r"C:\")
+            } else {
+                PathBuf::from("C:/")
+            }
+        );
+        assert_eq!(drive_root(Path::new(r"C:\photos")), Some(root));
+        assert_eq!(drive_root(Path::new("//nas/share")), None);
+        assert_eq!(drive_root(Path::new("relative/photos")), None);
+    }
 
     /// `side` x `side`, opaque `ink` in the first `stripe` columns, transparent elsewhere.
     fn left_stripe(side: u32, stripe: u32, ink: [u8; 4]) -> Thumbnail {
