@@ -141,7 +141,6 @@ mod listing;
 mod network;
 mod path_bar;
 mod preview_pane;
-#[cfg(windows)]
 mod recycle_bin;
 mod redraw;
 mod rename;
