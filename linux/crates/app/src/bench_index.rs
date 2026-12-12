@@ -174,7 +174,11 @@ fn leftover_pid(name: &str) -> Option<u32> {
 /// Deletes temp folders of earlier runs that ended without cleaning up (Ctrl+C, crash). Folders
 /// of runs still going are kept.
 fn remove_leftovers(base: &Path) {
-    remove_leftovers_if(base, std::process::id(), crate::platform::sys::process_running);
+    remove_leftovers_if(
+        base,
+        std::process::id(),
+        crate::platform::sys::process_running,
+    );
 }
 
 /// Removes stale folders using the supplied process check. Kept separate so cleanup behavior can
