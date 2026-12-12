@@ -2541,8 +2541,9 @@ impl Explorer {
 mod tests {
     use super::*;
 
+    #[cfg(windows)]
     #[test]
-    fn a_volume_is_a_drive_a_share_or_a_server() {
+    fn a_windows_volume_is_a_drive_a_share_or_a_server() {
         assert_eq!(volume(Path::new("C:/a/x.txt")).as_deref(), Some("c:"));
         assert_eq!(
             volume(Path::new("c:/B")),
@@ -2550,6 +2551,17 @@ mod tests {
             "drive letter case doesn't matter"
         );
         assert_ne!(volume(Path::new("C:/a")), volume(Path::new("D:/a")));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_posix_path_has_no_lexical_volume() {
+        // Mount identity is not inferable from path components alone.
+        assert_eq!(volume(Path::new("/home/user/file.txt")), None);
+    }
+
+    #[test]
+    fn remote_urls_are_grouped_by_origin() {
         assert_eq!(
             volume(Path::new("sftp://u@h/a/x.txt")),
             volume(Path::new("sftp://u@h/b"))
@@ -2560,8 +2572,9 @@ mod tests {
         );
     }
 
+    #[cfg(windows)]
     #[test]
-    fn items_on_several_volumes_have_none_in_common() {
+    fn windows_items_on_several_volumes_have_none_in_common() {
         let one = [PathBuf::from("C:/a/x"), PathBuf::from("c:/b/y")];
         assert_eq!(common_volume(&one).as_deref(), Some("c:"));
         let two = [PathBuf::from("C:/a/x"), PathBuf::from("D:/b/y")];
@@ -2569,15 +2582,35 @@ mod tests {
         assert_eq!(common_volume(&[]), None);
     }
 
+    #[cfg(not(windows))]
     #[test]
-    fn the_kind_of_a_folder_comes_from_its_path() {
-        assert_eq!(dest_kind(Path::new("C:/a")), DestKind::Local);
-        assert_eq!(dest_kind(Path::new("//nas/share/a")), DestKind::Unc);
+    fn a_posix_path_with_an_unknown_mount_has_no_common_volume() {
+        let paths = [PathBuf::from("/home/a"), PathBuf::from("/home/b")];
+        assert_eq!(common_volume(&paths), None);
+        assert_eq!(common_volume(&[]), None);
+    }
+
+    #[test]
+    fn the_kind_of_a_native_folder_comes_from_its_path() {
+        assert_eq!(dest_kind(Path::new("/home/user")), DestKind::Local);
         assert_eq!(dest_kind(Path::new("sftp://u@h/a")), DestKind::Remote);
         assert_eq!(
             dest_kind(Path::new("mtp://phone/Internal")),
             DestKind::Phone
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_unc_path_is_a_network_destination_on_windows() {
+        assert_eq!(dest_kind(Path::new("//nas/share/a")), DestKind::Unc);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_double_slash_path_is_still_posix_local() {
+        // `//name` is not a Windows UNC prefix when interpreted by the Linux Path API.
+        assert_eq!(dest_kind(Path::new("//nas/share/a")), DestKind::Local);
     }
 
     #[test]

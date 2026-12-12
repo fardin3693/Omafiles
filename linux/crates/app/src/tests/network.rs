@@ -60,6 +60,7 @@ pub(super) fn alerts(cx: &mut VisualTestContext) -> Vec<String> {
 
 /// #1007: a share whose root holds a folder shortcut's two files, pointing back at the share, was
 /// opened over and over. It is listed as it is, and F5 keeps it on screen.
+#[cfg(windows)]
 #[gpui::test]
 fn a_folder_shortcut_to_itself_is_listed(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -114,6 +115,7 @@ fn a_folder_shortcut_to_itself_is_listed(cx: &mut TestAppContext) {
 /// Map network drive: Arke's dialog collects folder, letter and credentials and connects in the
 /// background. Failures show in the dialog for editing; it closes only on success. The password
 /// never appears in debug output.
+#[cfg(windows)]
 #[gpui::test]
 fn network_drive_dialog_connects_in_the_background(cx: &mut TestAppContext) {
     use crate::net_dialog::NetDialogKind;
@@ -203,22 +205,23 @@ fn network_drive_dialog_connects_in_the_background(cx: &mut TestAppContext) {
     );
 }
 
-/// Remote folders compare exactly (a server may tell `Docs` from `docs`), local ones ignoring
-/// case and a trailing separator, and a local path is never the same as a remote one.
+/// Remote folders compare exactly (a server may tell `Docs` from `docs`), local ones using the
+/// host's path rules, and a local path is never the same as a remote one.
 #[test]
 fn same_folder_tells_remote_and_local_paths_apart() {
     use crate::explorer::same_folder;
     let same = |a: &str, b: &str| same_folder(Path::new(a), Path::new(b));
-    assert!(same("C:/Docs", "c:/docs/"));
+    assert!(same("/tmp/Docs", "/tmp/Docs/"));
     assert!(same("sftp://u@nas/docs", "sftp://u@nas/docs/"));
     assert!(!same("sftp://u@nas/Docs", "sftp://u@nas/docs"));
-    assert!(!same("C:/docs", "sftp://u@nas/docs"));
+    assert!(!same("/tmp/docs", "sftp://u@nas/docs"));
     assert!(!same("sftp://u@nas/docs", "//nas/docs"));
 }
 
-/// The remote wrapper must pass every local call through to the Windows shell: trait methods with
-/// a default (PDF pages, cloud states, drive keys) are easy to miss there and would quietly turn
+/// The remote wrapper must pass every local call through to the host shell: trait methods with a
+/// default (PDF pages, cloud states, drive keys) are easy to miss there and would quietly turn
 /// the feature off.
+#[cfg(windows)]
 #[test]
 fn remote_shell_passes_local_calls_through_and_keeps_servers_out() {
     let inner = Arc::new(FakeShell::default());
@@ -243,6 +246,7 @@ fn remote_shell_passes_local_calls_through_and_keeps_servers_out() {
 
 /// `\\server` lists its disk shares (no `$` shares while hidden items are off); Up from a share
 /// goes back to the server with the share selected.
+#[cfg(windows)]
 #[gpui::test]
 fn server_lists_its_shares_and_up_returns_to_it(cx: &mut TestAppContext) {
     use arke_core::net::{STYPE_DISKTREE, Share};
@@ -289,6 +293,7 @@ fn server_lists_its_shares_and_up_returns_to_it(cx: &mut TestAppContext) {
 
 /// #676: a bare server typed in the address bar, a name or an IP address with no share, lists its
 /// shares here; File Explorer is not asked.
+#[cfg(windows)]
 #[gpui::test]
 fn a_server_typed_in_the_address_bar_lists_its_shares(cx: &mut TestAppContext) {
     use arke_core::net::{STYPE_DISKTREE, Share};
@@ -314,6 +319,7 @@ fn a_server_typed_in_the_address_bar_lists_its_shares(cx: &mut TestAppContext) {
 
 /// A server's shares are only listed: nothing deletes, renames or moves a share root, or creates
 /// items straight in a server. Copying a share elsewhere and working inside a share still run.
+#[cfg(windows)]
 #[test]
 fn share_roots_are_never_changed() {
     use crate::explorer::changes_share_list;

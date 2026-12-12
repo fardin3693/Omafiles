@@ -205,6 +205,7 @@ mod arg_tests {
         assert_eq!(kept, wide, "the folder argument is read as it is");
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_shells_drive_root_argument_gets_its_backslash_back() {
         // `"arke.exe" "C:\"` arrives as `C:"`.

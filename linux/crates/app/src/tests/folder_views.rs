@@ -284,7 +284,8 @@ fn oldest_folder_is_forgotten_past_the_cap(cx: &mut TestAppContext) {
     assert_eq!(view_mode(&view, cx), ViewMode::Details);
 }
 
-/// The same folder written with another case or a trailing separator is one entry.
+/// Windows treats case variants and trailing separators as the same folder.
+#[cfg(windows)]
 #[gpui::test]
 fn folders_match_regardless_of_case_and_trailing_separators(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
@@ -311,6 +312,25 @@ fn folders_match_regardless_of_case_and_trailing_separators(cx: &mut TestAppCont
     assert_eq!(view_mode(&view, cx), ViewMode::Columns);
     assert_eq!(sort_of(&view, cx), (SortColumn::Type, true));
     assert_eq!(remembered_count(cx), 2);
+}
+
+/// Linux preserves case in path identity: `/Data` and `/data` are separate folders.
+#[cfg(not(windows))]
+#[gpui::test]
+fn folders_keep_case_sensitive_views(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir("/Data", vec![file("upper.txt", 1)]);
+    fs.insert_dir("/data", vec![file("lower.txt", 1)]);
+    let (view, cx) = setup(cx, fs, Arc::default(), "/Data");
+    wait_until(cx, &view, "load /Data", loaded("/Data"));
+    cx.simulate_keystrokes("ctrl-shift-2");
+    assert!(remembered(cx, "/Data/").is_some());
+    assert_eq!(remembered(cx, "/data"), None);
+
+    go(&view, cx, "/data");
+    assert_eq!(view_mode(&view, cx), ViewMode::Details);
+    assert!(remembered(cx, "/Data").is_some());
+    assert_eq!(remembered_count(cx), 1);
 }
 
 /// Columns view browses: going into a subfolder and back up keeps the columns, and doesn't save

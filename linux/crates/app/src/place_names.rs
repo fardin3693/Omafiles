@@ -236,6 +236,7 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
 
+    #[cfg(windows)]
     #[test]
     fn keys_ignore_case_and_trailing_separators() {
         // A drive root is saved as older versions read it.
@@ -248,6 +249,15 @@ mod tests {
         assert_eq!(key(Path::new("//nas/docs")), key(Path::new("//NAS/DOCS")));
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn keys_preserve_case_and_remove_trailing_separators() {
+        assert_eq!(key(Path::new("/home/Me/")), "/home/Me");
+        assert_eq!(key(Path::new("/home/Me")), "/home/Me");
+        assert_ne!(key(Path::new("/home/Me")), key(Path::new("/home/me")));
+    }
+
+    #[cfg(windows)]
     #[test]
     fn only_drive_roots_have_a_letter() {
         assert_eq!(drive_letter(Path::new("z:/")), Some('Z'));
@@ -256,6 +266,14 @@ mod tests {
         assert_eq!(drive_letter(Path::new("//nas/docs")), None);
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn native_paths_have_no_drive_letter() {
+        assert_eq!(drive_letter(Path::new("/")), None);
+        assert_eq!(drive_letter(Path::new("/mnt/data")), None);
+    }
+
+    #[cfg(windows)]
     #[test]
     fn a_drive_name_keeps_its_letter_apart() {
         assert_eq!(letter_suffix("Lokaler Datenträger (C:)"), Some(20));
@@ -269,17 +287,14 @@ mod tests {
     #[test]
     fn a_custom_name_replaces_the_default_and_empty_restores_it() {
         let mut s = Settings::default();
-        let drive = PathBuf::from("Z:/");
-        s.rename_place(&drive, "  Backup\n ", "docs");
-        assert_eq!(s.place_name(&drive), Some("Backup"));
-        assert_eq!(
-            shown_name(&s.place_names, &drive).as_deref(),
-            Some("Backup (Z:)")
-        );
-        s.rename_place(&drive, "  ", "docs");
-        assert_eq!(s.place_name(&drive), None);
-        s.rename_place(&drive, "Backup", "docs");
-        s.rename_place(&drive, "docs", "docs");
+        let place = PathBuf::from("/mnt/backup");
+        s.rename_place(&place, "  Backup\n ", "docs");
+        assert_eq!(s.place_name(&place), Some("Backup"));
+        assert_eq!(shown_name(&s.place_names, &place).as_deref(), Some("Backup"));
+        s.rename_place(&place, "  ", "docs");
+        assert_eq!(s.place_name(&place), None);
+        s.rename_place(&place, "Backup", "docs");
+        s.rename_place(&place, "docs", "docs");
         assert!(
             s.place_names.is_empty(),
             "typing the default name restores it"
@@ -289,9 +304,10 @@ mod tests {
     #[test]
     fn a_favorite_name_is_kept_apart_from_place_names() {
         let mut s = Settings::default();
-        let folder = PathBuf::from("C:/Work/Reports");
+        let folder = PathBuf::from("/work/Reports");
         s.rename_favorite(&folder, " Q4 ", "Reports");
-        assert_eq!(s.favorite_name(Path::new("c:/work/reports/")), Some("Q4"));
+        assert_eq!(s.favorite_name(Path::new("/work/Reports/")), Some("Q4"));
+        assert_eq!(s.favorite_name(Path::new("/work/reports")), None);
         assert!(
             s.place_names.is_empty(),
             "tab titles and the path bar keep the folder's name"
@@ -303,6 +319,7 @@ mod tests {
         assert_eq!(s.favorite_name(&folder), None, "an empty name restores it");
     }
 
+    #[cfg(windows)]
     #[test]
     fn a_drive_keeps_its_letter_out_of_the_editable_name() {
         let place = Place {

@@ -571,24 +571,31 @@ mod compress_name_tests {
 
     #[test]
     fn several_items_take_the_folder_name() {
-        let targets = items(&[r"C:\Work\Report\a.txt", r"C:\Work\Report\b.txt"]);
+        let targets = items(&["/Work/Report/a.txt", "/Work/Report/b.txt"]);
         assert_eq!(
-            zip_stem_for_selection(Path::new(r"C:\Work\Report"), &targets).as_deref(),
+            zip_stem_for_selection(Path::new("/Work/Report"), &targets).as_deref(),
             Some("Report")
         );
     }
 
     #[test]
     fn one_item_keeps_its_own_name() {
-        let targets = items(&[r"C:\Work\Report\a.txt"]);
+        let targets = items(&["/Work/Report/a.txt"]);
         assert_eq!(
-            zip_stem_for_selection(Path::new(r"C:\Work\Report"), &targets),
+            zip_stem_for_selection(Path::new("/Work/Report"), &targets),
             None
         );
     }
 
     #[test]
     fn a_root_has_no_folder_name() {
+        let targets = items(&["/a.txt", "/b.txt"]);
+        assert_eq!(zip_stem_for_selection(Path::new("/"), &targets), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn drive_and_share_roots_have_no_folder_name() {
         let targets = items(&[r"C:\a.txt", r"C:\b.txt"]);
         assert_eq!(zip_stem_for_selection(Path::new(r"C:\"), &targets), None);
         let share = items(&[r"\\srv\share\a.txt", r"\\srv\share\b.txt"]);
@@ -600,9 +607,9 @@ mod compress_name_tests {
 
     #[test]
     fn items_from_other_folders_keep_the_first_name() {
-        let targets = items(&[r"C:\Work\Report\a.txt", r"C:\Work\Report\sub\b.txt"]);
+        let targets = items(&["/Work/Report/a.txt", "/Work/Report/sub/b.txt"]);
         assert_eq!(
-            zip_stem_for_selection(Path::new(r"C:\Work\Report"), &targets),
+            zip_stem_for_selection(Path::new("/Work/Report"), &targets),
             None
         );
     }

@@ -174,16 +174,21 @@ fn leftover_pid(name: &str) -> Option<u32> {
 /// Deletes temp folders of earlier runs that ended without cleaning up (Ctrl+C, crash). Folders
 /// of runs still going are kept.
 fn remove_leftovers(base: &Path) {
+    remove_leftovers_if(base, std::process::id(), crate::platform::sys::process_running);
+}
+
+/// Removes stale folders using the supplied process check. Kept separate so cleanup behavior can
+/// be tested without requiring a platform process-query API.
+fn remove_leftovers_if(base: &Path, own: u32, process_running: impl Fn(u32) -> bool) {
     let Ok(entries) = std::fs::read_dir(base) else {
         return;
     };
-    let own = std::process::id();
     for entry in entries.flatten() {
         let name = entry.file_name();
         let Some(pid) = name.to_str().and_then(leftover_pid) else {
             continue;
         };
-        if pid != own && !crate::platform::sys::process_running(pid) {
+        if pid != own && !process_running(pid) {
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
@@ -477,6 +482,7 @@ mod tests {
         assert_eq!(megabytes(1024 * 1024 / 2), "1 MB");
     }
 
+    #[cfg(windows)]
     #[test]
     fn report_lists_volumes_and_numbers() {
         let mb = 1024 * 1024;
@@ -508,10 +514,60 @@ mod tests {
         );
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn report_lists_native_mount_paths_and_numbers() {
+        let mb = 1024 * 1024;
+        let report = Report {
+            volumes: vec![
+                (PathBuf::from("/"), Source::Walk(WalkReason::NoService)),
+                (
+                    PathBuf::from("/mnt/data"),
+                    Source::Walk(WalkReason::NoJournal),
+                ),
+            ],
+            items: 3_992_215,
+            elapsed: Duration::from_millis(8_240),
+            memory: Memory {
+                peak_working_set: 437 * mb,
+                working_set: 171 * mb,
+                peak_private: 400 * mb,
+                private: 120 * mb,
+            },
+            index_file: Some(159 * mb),
+        };
+        let body = report.body();
+        let lines: Vec<_> = body.lines().collect();
+        let width = "/mnt/data".len();
+        assert_eq!(
+            lines[0],
+            format!(
+                "  {:<width$}  {}",
+                "/",
+                describe(&Source::Walk(WalkReason::NoService)),
+                width = width
+            )
+        );
+        assert_eq!(
+            lines[1],
+            format!(
+                "  {:<width$}  {}",
+                "/mnt/data",
+                describe(&Source::Walk(WalkReason::NoJournal)),
+                width = width
+            )
+        );
+        assert_eq!(lines[2], "  items      3,992,215");
+        assert_eq!(lines[3], "  time       8.2 s");
+        assert_eq!(lines[4], "  memory     peak 437 MB, after 171 MB (working set)");
+        assert_eq!(lines[5], "  private    peak 400 MB, after 120 MB");
+        assert_eq!(lines[6], "  index file 159 MB");
+    }
+
     #[test]
     fn walking_without_the_service_points_to_the_setting() {
         let report = Report {
-            volumes: vec![(PathBuf::from("C:/"), Source::Walk(WalkReason::NoService))],
+            volumes: vec![(PathBuf::from("/"), Source::Walk(WalkReason::NoService))],
             items: 10,
             elapsed: Duration::from_secs(60),
             memory: Memory::default(),
@@ -538,7 +594,7 @@ mod tests {
 
     #[test]
     fn temp_folders_are_per_process_and_recognized_later() {
-        let base = Path::new("C:/Users/me/AppData/Local/Temp");
+        let base = Path::new("/tmp");
         let dir = temp_dir_in(base, 4242);
         assert_eq!(dir, base.join("arke-bench-index-4242"));
         let name = dir.file_name().and_then(|n| n.to_str()).unwrap();
@@ -565,12 +621,14 @@ mod tests {
     fn leftovers_of_finished_runs_are_removed() {
         let tmp_dir = tempfile::tempdir().unwrap();
         let base = tmp_dir.path().to_path_buf();
-        // u32::MAX is never a live process id; our own id is always kept.
         let dead = temp_dir_in(&base, u32::MAX);
-        let own = temp_dir_in(&base, std::process::id());
+        let own_pid = std::process::id();
+        let own = temp_dir_in(&base, own_pid);
         std::fs::create_dir_all(&dead).unwrap();
         std::fs::create_dir_all(&own).unwrap();
-        remove_leftovers(&base);
+        // This test targets cleanup policy; inject a deterministic process query instead of relying
+        // on the platform API's process-query support.
+        remove_leftovers_if(&base, own_pid, |_| false);
         assert!(!dead.exists());
         assert!(own.exists());
     }

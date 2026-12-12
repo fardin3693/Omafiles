@@ -1661,11 +1661,11 @@ mod folder_picture_tests {
 
     #[test]
     fn only_plain_local_folders_get_their_pictures() {
-        let dir = Path::new(r"C:\album");
+        let dir = Path::new("/album");
         let key = |entry: &Entry| MediaKey::folder_pictures(dir, entry, 192);
         let plain = key(&folder(EntryKind::Dir, 0x10, 1)).expect("a plain folder");
         assert_eq!(plain.kind, MediaKind::FolderPictures);
-        assert_eq!(plain.path, PathBuf::from(r"C:\album\Trip"));
+        assert_eq!(plain.path, PathBuf::from("/album/Trip"));
         assert_eq!(plain.px, 192);
         // A custom icon of its own (read-only or system: Windows reads its desktop.ini).
         assert!(key(&folder(EntryKind::Dir, 0x11, 1)).is_none());
@@ -1679,7 +1679,7 @@ mod folder_picture_tests {
 
     #[test]
     fn a_changed_folder_is_asked_again_and_an_empty_one_is_remembered_until_then() {
-        let dir = Path::new(r"C:\album-key");
+        let dir = Path::new("/album-key");
         let at = |secs, px| MediaKey::folder_pictures(dir, &folder(EntryKind::Dir, 0x10, secs), px);
         let before = at(1, 96).expect("a key");
         assert_ne!(

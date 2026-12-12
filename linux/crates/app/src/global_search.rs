@@ -1244,6 +1244,7 @@ mod tests {
 
     /// A drive letter mapped to another share gets another cache (its old index is another
     /// share's); a `\\server\share` location keeps the name it always had.
+    #[cfg(windows)]
     #[test]
     fn a_remapped_drive_letter_gets_its_own_cache() {
         let p = PathBuf::from;
@@ -1260,6 +1261,7 @@ mod tests {
 
     /// A share opened both through its mapped drive and as `\\server\share` (both added
     /// automatically) is walked once; so is a folder inside another location.
+    #[cfg(windows)]
     #[test]
     fn each_share_is_indexed_once() {
         let p = PathBuf::from;
@@ -1287,6 +1289,29 @@ mod tests {
         );
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn nested_remote_roots_are_indexed_once() {
+        let p = PathBuf::from;
+        let roots = vec![
+            p("sftp://user@host/home"),
+            p("sftp://user@host/home/projects"),
+            p("sftp://other@host/home"),
+            p("/mnt/data"),
+            p("/mnt/data2"),
+        ];
+        assert_eq!(
+            one_walk_per_share(roots, |_| None),
+            [
+                p("sftp://user@host/home"),
+                p("sftp://other@host/home"),
+                p("/mnt/data"),
+                p("/mnt/data2"),
+            ]
+        );
+    }
+
+    #[cfg(windows)]
     #[test]
     fn local_folders_can_be_excluded_only_where_they_were_excluded() {
         let p = PathBuf::from;
@@ -1313,8 +1338,32 @@ mod tests {
         ));
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn local_folders_can_be_excluded_with_case_sensitive_paths() {
+        let mut st = crate::settings::Settings {
+            global_search: true,
+            search_excluded: vec![PathBuf::from("/home/Games")],
+            search_skipped_drives: vec![PathBuf::from("/mnt/data")],
+            ..crate::settings::Settings::default()
+        };
+        assert_eq!(local_search_state(&st, Path::new("/home/Work")), Some(true));
+        assert_eq!(local_search_state(&st, Path::new("/home/Games")), Some(false));
+        assert_eq!(local_search_state(&st, Path::new("/home/Games/Steam")), None);
+        assert_eq!(local_search_state(&st, Path::new("/mnt/data/Media")), None);
+        assert_eq!(local_search_state(&st, Path::new("/home/GamesBackup")), Some(true));
+        assert_eq!(local_search_state(&st, Path::new("/home/games")), Some(true));
+        st.global_search = false;
+        assert_eq!(local_search_state(&st, Path::new("/home/Work")), None);
+        assert!(!arke_core::path::same(
+            Path::new("/home/Games/"),
+            Path::new("/home/games")
+        ));
+    }
+
     /// A `subst` drive is a folder of another drive, and a volume can have more than one letter:
     /// each volume is indexed once (a `subst` drive used to be walked a second time).
+    #[cfg(windows)]
     #[test]
     fn each_volume_is_indexed_once() {
         let p = PathBuf::from;
@@ -1350,7 +1399,19 @@ mod tests {
         );
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn roots_with_unknown_native_device_identity_are_kept() {
+        let roots = ["/", "/mnt/data", "/mnt/backup"].map(PathBuf::from);
+        assert_eq!(
+            distinct_volumes(roots.to_vec(), |_| None),
+            roots,
+            "unknown targets are kept rather than guessed to be the same volume"
+        );
+    }
+
     /// The real DOS device table: a fixed drive maps to a volume device, never to a folder.
+    #[cfg(windows)]
     #[test]
     fn the_system_drive_is_a_volume() {
         let device = crate::platform::sys::dos_device('C').expect("C: exists");

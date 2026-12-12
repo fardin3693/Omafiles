@@ -2061,12 +2061,22 @@ mod tests {
     #[test]
     fn the_recent_list_shows_each_place_once_and_at_most_twenty() {
         let paths = |list: &[&str]| list.iter().map(PathBuf::from).collect::<Vec<_>>();
-        assert_eq!(
-            recent_locations(&paths(&["C:/a", "c:/A/", "C:/b", "C:/a"])),
-            paths(&["C:/a", "C:/b"])
-        );
+        let (recent, expected) = if cfg!(windows) {
+            (paths(&["C:/a", "c:/A/", "C:/b", "C:/a"]), paths(&["C:/a", "C:/b"]))
+        } else {
+            // Linux paths are case-sensitive; only spelling differences that preserve identity
+            // (like a trailing separator) collapse.
+            (paths(&["/a", "/a/", "/b", "/A"]), paths(&["/a", "/b", "/A"]))
+        };
+        assert_eq!(recent_locations(&recent), expected);
         let many: Vec<PathBuf> = (0..50)
-            .map(|n| PathBuf::from(format!("D:/f{n}")))
+            .map(|n| {
+                if cfg!(windows) {
+                    PathBuf::from(format!("D:/f{n}"))
+                } else {
+                    PathBuf::from(format!("/mnt/data/f{n}"))
+                }
+            })
             .collect();
         let shown = recent_locations(&many);
         assert_eq!(shown.len(), RECENT_SHOWN);
@@ -2074,8 +2084,9 @@ mod tests {
         assert!(recent_locations(&[]).is_empty());
     }
 
+    #[cfg(windows)]
     #[test]
-    fn splits_typed_paths() {
+    fn splits_typed_windows_paths() {
         let base = Path::new("C:/home");
         assert_eq!(
             split_input(base, "C:/Users/al"),
@@ -2088,6 +2099,17 @@ mod tests {
         assert_eq!(
             split_input(base, "docs"),
             Some((PathBuf::from("C:/home"), "docs".to_owned()))
+        );
+        assert_eq!(split_input(base, "  "), None);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_plain_name_is_completed_in_the_current_linux_folder() {
+        let base = Path::new("/home/user");
+        assert_eq!(
+            split_input(base, "docs"),
+            Some((PathBuf::from("/home/user"), "docs".to_owned()))
         );
         assert_eq!(split_input(base, "  "), None);
     }

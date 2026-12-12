@@ -1317,7 +1317,7 @@ mod tests {
             "unknown_command"
         );
         assert_eq!(code(r#"{"v":1,"cmd":"run","id":"delete"}"#), "not_allowed");
-        let (value, action) = reply(r#"{"v":1,"cmd":"open","path":"C:/gone"}"#, Probe::Missing);
+        let (value, action) = reply(r#"{"v":1,"cmd":"open","path":"/gone"}"#, Probe::Missing);
         assert_eq!(value["error"]["code"], "not_found");
         assert!(value["error"]["message"].as_str().is_some());
         assert!(action.is_none());
@@ -1326,7 +1326,7 @@ mod tests {
     #[test]
     fn open_queues_the_folder_and_what_to_select() {
         let (value, action) = reply(
-            r#"{"v":1,"cmd":"open","path":"C:/work","new_tab":true,"select":["a.txt"]}"#,
+            r#"{"v":1,"cmd":"open","path":"/work","new_tab":true,"select":["a.txt"]}"#,
             Probe::Folder,
         );
         assert_eq!(value, json!({ "v": 1, "ok": true }));
@@ -1334,28 +1334,28 @@ mod tests {
             action,
             Some(Action::Open {
                 target: Target::LastUsed,
-                path: PathBuf::from("C:/work"),
+                path: PathBuf::from("/work"),
                 new_tab: true,
                 select: vec!["a.txt".into()],
             })
         );
         // A file: its folder, with it selected.
         let (_, action) = reply(
-            r#"{"v":1,"cmd":"open","path":"C:/work/report.docx"}"#,
+            r#"{"v":1,"cmd":"open","path":"/work/report.docx"}"#,
             Probe::File,
         );
         assert_eq!(
             action,
             Some(Action::Open {
                 target: Target::LastUsed,
-                path: PathBuf::from("C:/work"),
+                path: PathBuf::from("/work"),
                 new_tab: false,
                 select: vec!["report.docx".into()],
             })
         );
-        // A share that doesn't answer in time is opened as it is.
+        // A folder that doesn't answer in time is opened as it is.
         let (value, action) = reply(
-            r#"{"v":1,"cmd":"open","path":"\\\\nas\\x"}"#,
+            r#"{"v":1,"cmd":"open","path":"/mnt/unreachable"}"#,
             Probe::Unknown,
         );
         assert_eq!(value["ok"], true);

@@ -31,6 +31,7 @@ use crate::workspace::{CloseTab, NewTab, Workspace};
 mod a11y_tree;
 mod archive_password;
 mod arrange;
+#[cfg(windows)]
 mod blank_disc;
 mod check_over_thumbnail;
 mod click_parity;
@@ -44,6 +45,7 @@ mod drag_threshold;
 mod edit_layout;
 mod elevate;
 mod expanded_more_options;
+#[cfg(windows)]
 mod external_programs;
 mod extract_queue;
 mod favorites;
@@ -55,6 +57,7 @@ mod follow_rename;
 mod idle;
 mod integration_api;
 mod keyboard_reach;
+#[cfg(windows)]
 mod known_folder_icons;
 mod layout_entry;
 mod lazy_submenus;
@@ -73,6 +76,7 @@ mod ops_panel;
 mod page_filter;
 mod paste_data;
 mod photo_wall;
+#[cfg(windows)]
 mod place_names;
 mod popup_menus;
 mod preview_info;
@@ -137,6 +141,7 @@ mod listing;
 mod network;
 mod path_bar;
 mod preview_pane;
+#[cfg(windows)]
 mod recycle_bin;
 mod redraw;
 mod rename;

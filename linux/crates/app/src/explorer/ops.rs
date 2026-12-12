@@ -3338,6 +3338,7 @@ mod tests {
         assert_eq!(batch_names("x", &["", ".jpg"]), ["x", "x.jpg"]);
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_recycle_bin_is_asked_about_once_per_drive() {
         let asked = std::cell::RefCell::new(Vec::new());

@@ -686,7 +686,7 @@ fn remove_old_lists(dir: &Path) {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

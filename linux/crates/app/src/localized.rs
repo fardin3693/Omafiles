@@ -421,6 +421,7 @@ mod tests {
 
     /// `IconResource` (quoted or not, with or without an index) wins over the older
     /// `IconFile`/`IconIndex`; only the `[.ShellClassInfo]` section counts.
+    #[cfg(windows)]
     #[test]
     fn the_icon_is_read_from_the_shell_class_info_section() {
         assert_eq!(
@@ -482,6 +483,7 @@ mod tests {
 
     /// The icons Windows gives its own folders (a resource id in a library of its own) are told
     /// apart from icons the user picked.
+    #[cfg(windows)]
     #[test]
     fn windows_own_folder_icons_are_told_apart() {
         let windows = Path::new("C:/WINDOWS");

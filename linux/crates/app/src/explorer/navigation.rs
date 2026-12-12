@@ -873,7 +873,15 @@ mod tab_title_tests {
     use std::path::Path;
 
     #[test]
-    fn tab_titles_name_the_folder_share_or_drive() {
+    fn tab_titles_name_the_last_native_path_component() {
+        assert_eq!(tab_title_for(Path::new("/home/me")), "me");
+        assert_eq!(tab_title_for(Path::new("/mnt/data/2026")), "2026");
+        assert_eq!(tab_title_for(Path::new("/")), "/");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn tab_titles_name_a_share_or_drive_root() {
         assert_eq!(tab_title_for(Path::new(r"C:\Users\me")), "me");
         assert_eq!(tab_title_for(Path::new(r"C:\")), r"C:\");
         assert_eq!(

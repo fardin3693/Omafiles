@@ -1225,19 +1225,19 @@ mod code_tests {
     #[test]
     fn markdown_pictures_come_from_the_folder_and_are_limited() {
         let fs = arke_core::fake::FakeFs::new();
-        fs.set_content(r"C:\docs\img\a.png", png(8, 6));
-        fs.set_content(r"C:\docs\b.png", png(4, 4));
-        fs.set_content(r"C:\up.png", png(4, 4));
-        fs.set_content(r"C:\abs.png", png(4, 4));
-        fs.set_content(r"C:\docs\broken.png", b"not a picture".to_vec());
+        fs.set_content("/docs/img/a.png", png(8, 6));
+        fs.set_content("/docs/b.png", png(4, 4));
+        fs.set_content("/up.png", png(4, 4));
+        fs.set_content("/abs.png", png(4, 4));
+        fs.set_content("/docs/broken.png", b"not a picture".to_vec());
         fs.set_content(
-            r"C:\docs\huge.png",
+            "/docs/huge.png",
             vec![0; arke_core::filetype::MAX_THUMBNAIL_SOURCE as usize + 1],
         );
         let sources: Vec<String> = [
             "img/a.png",
             "../up.png",
-            r"C:\abs.png",
+            "/abs.png",
             "//srv/share/n.png",
             "https://example.com/w.png",
             "gone.png",
@@ -1247,7 +1247,7 @@ mod code_tests {
         ]
         .map(String::from)
         .to_vec();
-        let found = load::load_markdown_images(&*fs, Path::new(r"C:\docs"), &sources);
+        let found = load::load_markdown_images(&*fs, Path::new("/docs"), &sources);
         let names: Vec<&str> = found.iter().map(|(src, _)| src.as_str()).collect();
         assert_eq!(names, ["img/a.png", "b.png"]);
         assert_eq!((found[0].1.width, found[0].1.height), (8, 6));
@@ -1259,11 +1259,11 @@ mod code_tests {
         let fs = arke_core::fake::FakeFs::new();
         let sources: Vec<String> = (0..load::MD_IMAGES_MAX + 10)
             .map(|i| {
-                fs.set_content(format!(r"C:\docs\{i}.png"), png(2, 2));
+                fs.set_content(format!("/docs/{i}.png"), png(2, 2));
                 format!("{i}.png")
             })
             .collect();
-        let found = load::load_markdown_images(&*fs, Path::new(r"C:\docs"), &sources);
+        let found = load::load_markdown_images(&*fs, Path::new("/docs"), &sources);
         assert_eq!(found.len(), load::MD_IMAGES_MAX);
     }
 

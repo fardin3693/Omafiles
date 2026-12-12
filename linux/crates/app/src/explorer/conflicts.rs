@@ -805,14 +805,14 @@ mod tests {
     #[test]
     fn own_folder_and_same_names_within_the_operation() {
         let fs = tree();
-        let own = copy(&["C:/DST/A.TXT"], "C:/dst");
+        let own = copy(&["C:/dst/A.TXT"], "C:/dst");
         let scan = scanned(&fs, &own);
         assert!(scan.conflicts.is_empty());
         assert_eq!(
             settle(&scan, &[]).unwrap().items,
-            [placed("C:/DST/A.TXT", "C:/dst", Landing::Duplicate)]
+            [placed("C:/dst/A.TXT", "C:/dst", Landing::Duplicate)]
         );
-        let back = moving(&["C:/dst/A.TXT"], "C:/DST");
+        let back = moving(&["C:/dst/A.TXT"], "C:/dst");
         let scan = scanned(&fs, &back);
         assert!(scan.conflicts.is_empty());
         assert_eq!(settle(&scan, &[]), None);
@@ -906,7 +906,7 @@ mod tests {
     #[test]
     fn links_that_cant_be_merged_are_asked_about_as_a_whole() {
         let fs = linked_tree();
-        fs.insert_link("C:/dst/Skill", "C:/SRC/Skill/");
+        fs.insert_link("C:/dst/Skill", "C:/src/Skill/");
         let scan = scanned(&fs, &moving(&["C:/src/Skill"], "C:/dst"));
         assert!(!scan.merges);
         assert_eq!(rels(&scan), ["Skill"]);

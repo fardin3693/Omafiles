@@ -2095,40 +2095,32 @@ mod tests {
         let places = vec![
             place(
                 "Me",
-                "C:/Users/me",
+                "/home/me",
                 PlaceKind::Folder(KnownFolder::Profile),
             ),
             place(
                 "Pictures",
-                "C:/Users/me/Pictures",
+                "/home/me/Pictures",
                 PlaceKind::Folder(KnownFolder::Pictures),
-            ),
-            place(
-                "Local Disk (C:)",
-                "C:/",
-                PlaceKind::Drive {
-                    remote: false,
-                    space: None,
-                },
             ),
         ];
         let short = |p: &str| short_folder(Path::new(p), &places);
         // The deepest place wins.
-        assert_eq!(short("C:/Users/me/Pictures"), "Pictures");
+        assert_eq!(short("/home/me/Pictures"), "Pictures");
         assert_eq!(
-            short("C:/Users/me/Pictures/Screenshots"),
+            short("/home/me/Pictures/Screenshots"),
             "Pictures › Screenshots"
         );
         assert_eq!(
-            short("C:/Users/me/Projects/garden-planner/docs"),
+            short("/home/me/Projects/garden-planner/docs"),
             "Me › … › garden-planner › docs"
         );
-        assert_eq!(short("C:/tools"), "Local Disk (C:) › tools");
-        // No place: the share root and the last two folders.
+        assert_eq!(short("/tools"), "/ › tools");
+        // No known place: show the local root and the last two folders.
         assert_eq!(
-            short("//nas/team/Weekly/2026/Meeting"),
-            "//nas/team › … › 2026 › Meeting"
+            short("/mnt/share/Weekly/2026/Meeting"),
+            "/ › … › 2026 › Meeting"
         );
-        assert_eq!(short("D:/a"), "D:/ › a");
+        assert_eq!(short("/a"), "/ › a");
     }
 }

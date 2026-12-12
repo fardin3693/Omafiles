@@ -811,6 +811,7 @@ fn extract_single_top_level_folder_is_not_wrapped_again(cx: &mut TestAppContext)
     assert!(!sandbox.join("album").join("album").exists());
 }
 
+#[cfg(windows)]
 #[test]
 fn shortcut_names_follow_windows_and_never_overwrite() {
     let label = |name: &str| format!("{name} - Shortcut");

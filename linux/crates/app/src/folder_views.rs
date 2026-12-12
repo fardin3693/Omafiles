@@ -552,7 +552,9 @@ mod tests {
         fv(ViewMode::Icons, SortColumn::Name, true)
     }
 
-    /// Case, trailing separators, forward slashes, `.`/`..` and `\\?\` all reach the same folder.
+    /// Windows ignores case; trailing separators, `.`/`..`, and the `\\?\` prefix reach the same
+    /// folder too.
+    #[cfg(windows)]
     #[test]
     fn keys_ignore_case_and_trailing_separators() {
         let key = |p: &str| folder_key(Path::new(p));
@@ -576,6 +578,25 @@ mod tests {
         assert_eq!(key("D:/Ärger"), key("d:/ärger"));
     }
 
+    /// Linux keeps case significant while normalizing equivalent spellings of the same path.
+    #[cfg(not(windows))]
+    #[test]
+    fn keys_preserve_case_and_normalize_path_spelling() {
+        let key = |p: &str| folder_key(Path::new(p));
+        let want = key("/home/me/Photos");
+        for same in [
+            "/home/me/Photos/",
+            "/home/me/Photos//",
+            "/home/me/./Photos",
+            "/home/me/Other/../Photos",
+        ] {
+            assert_eq!(key(same), want, "{same}");
+        }
+        assert_ne!(key("/home/me/photos"), want);
+        assert_ne!(key("/home/me/Photos2"), want);
+    }
+
+    #[cfg(windows)]
     #[test]
     fn records_and_looks_up_case_insensitively() {
         let mut views = FolderViews::default();
@@ -587,6 +608,23 @@ mod tests {
         views.insert(Path::new("C:/a"), size);
         assert_eq!(views.len(), 1);
         assert_eq!(views.peek(Path::new("C:/A")), Some(size));
+        views.clear();
+        assert!(views.is_empty());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn records_and_looks_up_case_sensitively() {
+        let mut views = FolderViews::default();
+        assert_eq!(views.get(Path::new("/home/a")), None);
+        views.insert(Path::new("/home/A/"), icons());
+        assert_eq!(views.get(Path::new("/home/A")), Some(icons()));
+        assert_eq!(views.get(Path::new("/home/a")), None);
+        let size = fv(ViewMode::Details, SortColumn::Size, false);
+        views.insert(Path::new("/home/A"), size);
+        assert_eq!(views.len(), 1);
+        assert_eq!(views.peek(Path::new("/home/A/")), Some(size));
+        assert_eq!(views.peek(Path::new("/home/a")), None);
         views.clear();
         assert!(views.is_empty());
     }
@@ -625,30 +663,30 @@ mod tests {
         let dir = tmp_dir.path().to_path_buf();
         let path = dir.join("folder_views.json");
         let mut views = FolderViews::default();
-        views.insert(Path::new("C:/Old"), icons());
+        views.insert(Path::new("/home/Old"), icons());
         views.insert(
-            Path::new("D:/Music"),
+            Path::new("/home/Music"),
             fv(ViewMode::Columns, SortColumn::Modified, false),
         );
         save(&path, &views.to_file()).unwrap();
 
         let text = std::fs::read_to_string(&path).unwrap();
-        let music = text.find("D://Music").unwrap();
-        let old = text.find("C://Old").unwrap();
+        let music = text.find("/home/Music").unwrap();
+        let old = text.find("/home/Old").unwrap();
         assert!(music < old, "most recent first:\n{text}");
         assert!(text.contains(r#""sort_by": "modified""#), "{text}");
 
         let mut back = load(&path).unwrap();
         assert_eq!(back.to_file(), views.to_file());
         assert_eq!(
-            back.get(Path::new("d:/music/")),
+            back.get(Path::new("/home/Music/")),
             Some(fv(ViewMode::Columns, SortColumn::Modified, false))
         );
-        // Order survived: with room for one more, the oldest (C:\Old) is the one evicted
+        // Order survived: with room for one more, the oldest (/home/Old) is evicted.
         let mut tight = FolderViews::from_folders(parse(text.as_bytes(), &path).unwrap(), 2);
-        tight.insert(Path::new("E:/new"), icons());
-        assert!(tight.peek(Path::new("C:/Old")).is_none());
-        assert!(tight.peek(Path::new("D:/Music")).is_some());
+        tight.insert(Path::new("/home/new"), icons());
+        assert!(tight.peek(Path::new("/home/Old")).is_none());
+        assert!(tight.peek(Path::new("/home/Music")).is_some());
 
         // No file yet: empty, not an error
         std::fs::remove_file(&path).unwrap();
