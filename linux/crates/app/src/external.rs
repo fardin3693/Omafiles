@@ -891,10 +891,7 @@ mod tests {
 
     #[test]
     fn the_stored_command_line_reads_back() {
-        let line = command_line(
-            Path::new("C:/Program Files/T/T.exe"),
-            "{op} *{list} {dest}",
-        );
+        let line = command_line(Path::new("C:/Program Files/T/T.exe"), "{op} *{list} {dest}");
         assert_eq!(line, r#""C:\Program Files\T\T.exe" {op} *{list} {dest}"#);
         let cmd = copy(&line);
         assert_eq!(cmd.program, PathBuf::from("C:/Program Files/T/T.exe"));

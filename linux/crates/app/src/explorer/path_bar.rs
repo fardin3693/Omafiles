@@ -2062,11 +2062,17 @@ mod tests {
     fn the_recent_list_shows_each_place_once_and_at_most_twenty() {
         let paths = |list: &[&str]| list.iter().map(PathBuf::from).collect::<Vec<_>>();
         let (recent, expected) = if cfg!(windows) {
-            (paths(&["C:/a", "c:/A/", "C:/b", "C:/a"]), paths(&["C:/a", "C:/b"]))
+            (
+                paths(&["C:/a", "c:/A/", "C:/b", "C:/a"]),
+                paths(&["C:/a", "C:/b"]),
+            )
         } else {
             // Linux paths are case-sensitive; only spelling differences that preserve identity
             // (like a trailing separator) collapse.
-            (paths(&["/a", "/a/", "/b", "/A"]), paths(&["/a", "/b", "/A"]))
+            (
+                paths(&["/a", "/a/", "/b", "/A"]),
+                paths(&["/a", "/b", "/A"]),
+            )
         };
         assert_eq!(recent_locations(&recent), expected);
         let many: Vec<PathBuf> = (0..50)

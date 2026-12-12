@@ -290,7 +290,10 @@ mod tests {
         let place = PathBuf::from("/mnt/backup");
         s.rename_place(&place, "  Backup\n ", "docs");
         assert_eq!(s.place_name(&place), Some("Backup"));
-        assert_eq!(shown_name(&s.place_names, &place).as_deref(), Some("Backup"));
+        assert_eq!(
+            shown_name(&s.place_names, &place).as_deref(),
+            Some("Backup")
+        );
         s.rename_place(&place, "  ", "docs");
         assert_eq!(s.place_name(&place), None);
         s.rename_place(&place, "Backup", "docs");

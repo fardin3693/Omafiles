@@ -893,10 +893,7 @@ mod tests {
                 placed("C:/src/Skill/SKILL.md", "C:/dst/Skill", Landing::Replaces),
             ]
         );
-        assert_eq!(
-            settled.replaced[0].path,
-            Path::new("C:/dst/Skill/SKILL.md")
-        );
+        assert_eq!(settled.replaced[0].path, Path::new("C:/dst/Skill/SKILL.md"));
         assert_eq!(settled.emptied, [PathBuf::from("C:/src/Skill")]);
     }
 

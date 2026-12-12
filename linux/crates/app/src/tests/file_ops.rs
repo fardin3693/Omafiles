@@ -145,10 +145,7 @@ fn copy_cut_paste_through_clipboard(cx: &mut TestAppContext) {
 #[gpui::test]
 fn copied_items_flash_and_cut_items_fade_in_the_parent_column(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(
-        "C:/m",
-        vec![dir("one"), file("a.txt", 1), file("b.txt", 1)],
-    );
+    fs.insert_dir("C:/m", vec![dir("one"), file("a.txt", 1), file("b.txt", 1)]);
     fs.insert_dir("C:/m/one", vec![file("x.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), "C:/m");

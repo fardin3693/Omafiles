@@ -559,7 +559,10 @@ mod tests {
         );
         assert_eq!(lines[2], "  items      3,992,215");
         assert_eq!(lines[3], "  time       8.2 s");
-        assert_eq!(lines[4], "  memory     peak 437 MB, after 171 MB (working set)");
+        assert_eq!(
+            lines[4],
+            "  memory     peak 437 MB, after 171 MB (working set)"
+        );
         assert_eq!(lines[5], "  private    peak 400 MB, after 120 MB");
         assert_eq!(lines[6], "  index file 159 MB");
     }

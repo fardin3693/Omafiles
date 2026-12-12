@@ -1348,11 +1348,23 @@ mod tests {
             ..crate::settings::Settings::default()
         };
         assert_eq!(local_search_state(&st, Path::new("/home/Work")), Some(true));
-        assert_eq!(local_search_state(&st, Path::new("/home/Games")), Some(false));
-        assert_eq!(local_search_state(&st, Path::new("/home/Games/Steam")), None);
+        assert_eq!(
+            local_search_state(&st, Path::new("/home/Games")),
+            Some(false)
+        );
+        assert_eq!(
+            local_search_state(&st, Path::new("/home/Games/Steam")),
+            None
+        );
         assert_eq!(local_search_state(&st, Path::new("/mnt/data/Media")), None);
-        assert_eq!(local_search_state(&st, Path::new("/home/GamesBackup")), Some(true));
-        assert_eq!(local_search_state(&st, Path::new("/home/games")), Some(true));
+        assert_eq!(
+            local_search_state(&st, Path::new("/home/GamesBackup")),
+            Some(true)
+        );
+        assert_eq!(
+            local_search_state(&st, Path::new("/home/games")),
+            Some(true)
+        );
         st.global_search = false;
         assert_eq!(local_search_state(&st, Path::new("/home/Work")), None);
         assert!(!arke_core::path::same(

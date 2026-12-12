@@ -2093,11 +2093,7 @@ mod tests {
     #[test]
     fn recent_folders_are_shortened_to_places() {
         let places = vec![
-            place(
-                "Me",
-                "/home/me",
-                PlaceKind::Folder(KnownFolder::Profile),
-            ),
+            place("Me", "/home/me", PlaceKind::Folder(KnownFolder::Profile)),
             place(
                 "Pictures",
                 "/home/me/Pictures",
