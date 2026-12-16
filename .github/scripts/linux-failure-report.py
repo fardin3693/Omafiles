@@ -26,16 +26,22 @@ for case in root.iter("testcase"):
         if child.tag in ("failure", "error"):
             name = f"{case.get('classname', '')}::{case.get('name', '')}"
             text = (child.get("message") or "") + "\n" + (child.text or "")
-            failures.append((name, text.strip()))
+            # nextest repeats the panic header twice in a row; keep one copy so every message fits.
+    kept = []
+    for line in text.splitlines():
+        if not line or (kept and line.strip() == kept[-1].strip()):
+            continue
+        kept.append(line)
+    failures.append((name, "\n".join(kept)))
 
 with open(report_out, "w") as fh:
     fh.write(f"# {label} test failures ({len(failures)})\n")
     fh.write("\n## all failed tests\n")
     for name, _ in failures:
         fh.write(f"- {name}\n")
-    fh.write("\n## failure messages (first 30)\n")
-    for name, text in failures[:30]:
-        fh.write(f"\n## {name}\n```\n{text[:1500]}\n```\n")
+    fh.write(f"\n## failure messages ({len(failures)})\n")
+    for name, text in failures:
+        fh.write(f"\n## {name}\n```\n{text[:450]}\n```\n")
 
 # Annotation: names only (GitHub caps annotation messages near 4 KB).
 names = " | ".join(name for name, _ in failures[:45])

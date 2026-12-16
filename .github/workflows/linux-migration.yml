@@ -180,7 +180,7 @@ jobs:
             done
             echo; echo "## step log tails"
             for f in /tmp/check-portable.log /tmp/check-app.log /tmp/build-app.log; do
-              [ -f "$f" ] && { echo "### $f"; tail -120 "$f"; }
+              [ -f "$f" ] && { echo "### $f"; grep -m1 -B2 -A30 '^error' "$f" || tail -15 "$f"; }
             done
             if [ -f /tmp/format.log ]; then
               echo "### /tmp/format.log"
@@ -189,12 +189,12 @@ jobs:
             for f in /tmp/test-portable.log /tmp/test-app.log; do
               if [ -f "$f" ]; then
                 echo "### $f"
-                grep -m1 -B4 -A40 '^error' "$f" || tail -60 "$f"
+                grep -m1 -B4 -A20 '^error' "$f" || tail -10 "$f"
               fi
             done
           } > "$REPORT"
           # Keep under the 64 KB output.summary limit.
-          head -c 60000 "$REPORT" > "$REPORT.trim" && mv "$REPORT.trim" "$REPORT"
+          head -c 63000 "$REPORT" > "$REPORT.trim" && mv "$REPORT.trim" "$REPORT"
           gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
             -f name="failure report" -f head_sha="$GITHUB_SHA" -f status=completed \
             -f conclusion=failure -f output[title]="test failures" \
